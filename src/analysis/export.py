@@ -13,15 +13,20 @@ import numpy as np
 import pandas as pd
 
 from src.analysis.clinical_records import profile_clinical_records
+from src.analysis.cohort_context import profile_cohort_context
 from src.analysis.current_encounters import profile_current_encounters
 from src.analysis.data import ANALYSIS_CONFIG_PATH, AnalysisInputs, load_analysis_inputs
 from src.analysis.evaluation import build_evaluation_map
 from src.analysis.prior_visits import profile_prior_visits
 from src.analysis.rule_comparisons import compare_rule_conditions
+from src.analysis.service_context import profile_service_context
 from src.io_utils import input_checksums, write_artifacts
-from src.paths import OUTPUT_DIR, PROJECT_ROOT
+from src.paths import IDS_MAPPING_PATH, OUTPUT_DIR, PROJECT_ROOT
+from src.preparation.data_cleaning import CLEANED_DATA_PATH
 from src.preparation.dataset_export import CLASS_LABELS, TARGET_MAPPING_CONFIG_PATH
 from src.preparation.dataset_preparation import (
+    COHORT_AUDIT_PATH,
+    COHORT_DATA_PATH,
     FULL_PREPARED_PATH,
     PREPARATION_CONFIG_PATH,
     PREPARATION_MANIFEST_PATH,
@@ -38,6 +43,10 @@ INPUT_PATHS = {
     "preparation_manifest": PREPARATION_MANIFEST_PATH,
     "preparation_config": PREPARATION_CONFIG_PATH,
     "target_config": TARGET_MAPPING_CONFIG_PATH,
+    "cleaned_encounters": CLEANED_DATA_PATH,
+    "source_cohort": COHORT_DATA_PATH,
+    "cohort_audit": COHORT_AUDIT_PATH,
+    "ids_mapping": IDS_MAPPING_PATH,
 }
 LF_INPUTS = ("analysis_config", "preparation_config", "target_config")
 
@@ -60,18 +69,23 @@ def _analysis_tables(analysis: AnalysisInputs) -> dict[str, pd.DataFrame]:
         "treatment_by_outcome": clinical.treatment_by_outcome,
         "rule_comparisons": rules,
         "analysis_evaluation_map": build_evaluation_map(analysis, prior, encounters, clinical, rules),
+        **profile_cohort_context(analysis),
+        **profile_service_context(analysis, prior.prior_visit_summary),
     }
 
 
 def _figure_artifacts(tables: dict[str, pd.DataFrame]) -> dict[Path, bytes]:
     from matplotlib import pyplot as plt
 
-    from src.analysis.plots import plot_lab_recording_by_outcome, plot_prior_visit_summary, plot_stay_by_history
+    from src.analysis.plots import (
+        plot_history_gap_by_admission, plot_lab_recording_by_outcome, plot_prior_visit_summary, plot_stay_by_history,
+    )
 
     plotters = {
         "prior_visit_summary": plot_prior_visit_summary,
         "stay_by_history": plot_stay_by_history,
         "lab_recording_by_outcome": plot_lab_recording_by_outcome,
+        "prior_history_by_admission_type": plot_history_gap_by_admission,
     }
     artifacts = {}
     with matplotlib.rc_context(matplotlib.rcParamsDefault):
@@ -113,6 +127,9 @@ def _analysis_manifest(analysis: AnalysisInputs, inputs: dict, artifacts: dict[P
                 "coverage_percent": "All cohort patients",
                 "readmission_rate_percent": "Patients in the group",
                 "share_of_readmissions_percent": "All cohort patients with recorded readmission",
+                "percent_of_stage": "Encounters at Cleaned and Eligible stages, patients at Cohort",
+                "percent_of_history_group": "All cohort patients in the corresponding history group",
+                "readmission_rate_difference_pp": "Difference from the displayed reference group within the same stratum",
                 "precision_percent": "Patients alerted by the rule among complete histories",
                 "recall_percent": "Patients with recorded readmission among complete histories",
                 "percent_of_recorded_results": "Patients with a recorded result for the corresponding test",
@@ -147,7 +164,7 @@ def export_analysis(output_dir: Path = OUTPUT_DIR, *, overwrite: bool = False) -
     """Export the notebook's aggregate results using the verified cohort."""
     matplotlib.use("Agg")
     inputs = input_checksums(INPUT_PATHS, root=PROJECT_ROOT, normalize_lf=LF_INPUTS)
-    analysis = load_analysis_inputs()
+    analysis = load_analysis_inputs(include_context=True)
     tables = _analysis_tables(analysis)
     artifacts = {
         TABLE_DIR / f"{name}.csv": table.to_csv(index=False, lineterminator="\n").encode("utf-8")

@@ -7,6 +7,11 @@
     "minimum_patients": 30,
     "minimum_per_class": 5
   },
+  "admission_context": {
+    "detail_admission_type_count": 3,
+    "selection": "Rank observed nonblank admission type codes by patient count, then by code for ties.",
+    "current_service_columns": ["num_lab_procedures", "num_procedures", "num_medications"]
+  },
   "questions": {
     "Q1": {
       "question": "How many recorded readmissions does a prior service use alert capture or miss?",

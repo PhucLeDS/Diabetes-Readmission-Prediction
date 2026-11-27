@@ -116,3 +116,26 @@ def plot_lab_recording_by_outcome(summary: pd.DataFrame) -> Figure:
         cohort_size = summary["cohort_size"].iloc[0]
         figure.suptitle(f"Laboratory result recording and Any Readmission\nFull cohort of {cohort_size:,} patients")
     return figure
+
+
+def plot_history_gap_by_admission(table: pd.DataFrame) -> Figure:
+    """Show how the history-group gap changes in common admission types."""
+    groups = table.loc[table["selected_for_detail"] & table["history_group"].ne(table["reference_group"])]
+    groups = groups.loc[groups["history_group"].ne("unknown")]
+    supported = ~groups["small_group"] & ~groups["reference_small_group"]
+    groups = groups.loc[supported].sort_values("admission_type_id")
+    with plt.rc_context({"axes.spines.top": False, "axes.spines.right": False}):
+        figure, ax = plt.subplots(figsize=(8.4, 4.1), layout="constrained")
+        if not groups.empty:
+            labels = groups["admission_type_id"] + " · " + groups["description"].replace("", "No description")
+            reference = groups["overall_difference_pp"].iloc[0]
+            ax.axvline(reference, color="#A8501F", linestyle="--", label=f"Full cohort ({reference:+.1f} pp)")
+            ax.scatter(groups["readmission_rate_difference_pp"], labels, color="#2F6786", s=56, zorder=3)
+            ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.18))
+            ax.invert_yaxis()
+        ax.axvline(0, color="#9A9A9A", linewidth=0.8)
+        ax.set(
+            title="Readmission gap by admission type",
+            xlabel="Any prior visit minus no recorded prior visits (percentage points)",
+        )
+    return figure

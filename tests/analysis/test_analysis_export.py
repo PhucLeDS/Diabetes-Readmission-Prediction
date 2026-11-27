@@ -1,6 +1,6 @@
 """Check artifact reconciliation and read-back for Analysis."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -39,7 +39,7 @@ class AnalysisExportTests(TestCase):
             for path in self.output_dir.rglob("*") if path.is_file()
         }
         files.pop(MANIFEST_PATH)
-        self.assertEqual(Counter(path.suffix for path in files), {".csv": 12, ".png": 3})
+        self.assertEqual(Counter(path.suffix for path in files), {".csv": 20, ".png": 4})
         self.assertEqual({path.as_posix(): digest for path, digest in files.items()}, self.manifest["artifact_sha256"])
         for path in (p for p in files if p.suffix == ".csv"):
             content = (self.output_dir / path).read_bytes()
@@ -62,3 +62,40 @@ class AnalysisExportTests(TestCase):
         for row in evaluation:
             self.assertTrue(all((self.output_dir / TABLE_DIR / name).is_file()
                                 for name in row["source_tables"].split(", ")))
+
+    def test_stage_and_readmission_counts_reconcile(self):
+        def read_table(name):
+            return read_csv(self.output_dir / TABLE_DIR / f"{name}.csv")
+
+        grouped = defaultdict(int)
+        expected = {"cleaned": 101766, "eligible": 99343, "cohort": 69990}
+        for row in read_table("cohort_stage_composition").to_dict(orient="records"):
+            stage = row["stage"]
+            grouped[stage, row["attribute"]] += int(row["count"])
+            self.assertEqual(int(row["stage_total"]), expected[stage])
+            self.assertEqual(row["unit"], "patients" if stage == "cohort" else "encounters")
+        self.assertEqual(grouped, {
+            (stage, attribute): count for stage, count in expected.items()
+            for attribute in ("age", "discharge_disposition_id", "discharge_status")
+        })
+
+        status = read_table("discharge_status_sensitivity").set_index("discharge_status")
+        self.assertEqual(status.loc["unclear_description", ["patients", "readmissions"]].tolist(), ["3252", "1136"])
+        self.assertAlmostEqual(
+            float(status.at["all_patients", "readmission_rate_difference_pp"]),
+            100 * (28511 / 69990 - 27375 / 66738),
+        )
+        baseline = {"no_recorded_prior_visits": (51784, 18662), "any_recorded_prior_visit": (18206, 9849)}
+        summary = read_table("prior_history_by_admission_type")
+        counts = summary.astype({"patients": int, "readmissions": int})
+        observed = counts.groupby("history_group")[["patients", "readmissions"]].sum()
+        self.assertEqual({key: tuple(row) for key, row in observed.iterrows()}, baseline)
+        selected = counts.loc[counts["selected_for_detail"].eq("True")]
+        self.assertEqual(set(selected["admission_type_id"]), {"1", "2", "3"})
+        stays = read_table("stay_by_admission_type_and_history").astype({"patients": int, "readmissions": int})
+        keys = ["admission_type_id", "history_group"]
+        self.assertEqual(
+            stays.groupby(keys)[["patients", "readmissions"]].sum().to_dict(),
+            selected.set_index(keys)[["patients", "readmissions"]].to_dict(),
+        )
+        self.assertTrue(stays["cohort_size"].eq("69990").all())
