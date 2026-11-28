@@ -58,7 +58,21 @@ class AnalysisExportTests(TestCase):
         evaluation_table = read_table("analysis_evaluation_map")
         self.assertNotIn("status", evaluation_table.columns)
         evaluation = evaluation_table.to_dict(orient="records")
-        self.assertEqual([row["question_id"] for row in evaluation], ["Q1", "Q2", "Q3", "Q4"])
+        self.assertEqual(evaluation_table.columns.tolist(), [
+            "direction_id", "direction", "finding", "limitation", "weka_comparison", "metrics",
+            "evaluation_dataset", "source_tables",
+        ])
+        self.assertEqual([row["direction_id"] for row in evaluation], [
+            "cohort_composition", "prior_service_use", "clinical_documentation", "diagnosis_coding",
+        ])
+        self.assertEqual([row["direction"] for row in evaluation], [
+            "Cohort composition and outcome coverage",
+            "Prior service use and admission context",
+            "Laboratory recording and treatment documentation",
+            "Diagnosis burden and coding coverage",
+        ])
+        self.assertIn("9,849 of 28,511", evaluation[1]["finding"])
+        self.assertIn("215/246", evaluation[2]["finding"])
         for row in evaluation:
             self.assertTrue(all((self.output_dir / TABLE_DIR / name).is_file()
                                 for name in row["source_tables"].split(", ")))

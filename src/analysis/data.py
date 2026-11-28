@@ -99,15 +99,15 @@ def load_analysis_inputs(*, project_root: Path = PROJECT_ROOT, include_context: 
 
     cohort = load_full_prepared(project_root=project_root)
     predictors = cohort.drop(columns=[*ID_COLUMNS, TARGET_COLUMN])
-    questions = config["questions"]
+    directions = config["directions"]
     validate_required_columns(predictors.columns, (
-        *questions["Q1"]["visit_columns"],
-        questions["Q1"]["inpatient_column"],
-        questions["Q2"]["stay_column"],
-        questions["Q2"]["diagnoses_count_column"],
-        questions["Q2"]["primary_diagnosis_column"],
-        *questions["Q3"]["result_levels"],
-        *questions["Q3"]["treatment_levels"],
+        *directions["prior_service_use"]["visit_columns"],
+        directions["prior_service_use"]["inpatient_column"],
+        directions["prior_service_use"]["stay_column"],
+        directions["diagnosis_coding"]["diagnoses_count_column"],
+        directions["diagnosis_coding"]["primary_diagnosis_column"],
+        *directions["clinical_documentation"]["result_levels"],
+        *directions["clinical_documentation"]["treatment_levels"],
     ))
 
     predictors = parse_count_columns(predictors)

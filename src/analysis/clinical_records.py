@@ -27,30 +27,30 @@ class ClinicalRecordProfile:
     treatment_by_outcome: pd.DataFrame
 
 
-def laboratory_patterns(analysis: AnalysisInputs, question: dict) -> tuple[pd.Series, list[str]]:
+def laboratory_patterns(analysis: AnalysisInputs, clinical: dict) -> tuple[pd.Series, list[str]]:
     """Classify which of the two results are recorded for each patient."""
     a1c = analysis.predictors["A1Cresult"]
     glucose = analysis.predictors["max_glu_serum"]
-    no_result = question["no_recorded_result"]
+    no_result = clinical["no_recorded_result"]
     a1c_recorded = laboratory_result_recorded(
-        a1c, a1c.name, levels=tuple(question["result_levels"][a1c.name]), no_result=no_result,
+        a1c, a1c.name, levels=tuple(clinical["result_levels"][a1c.name]), no_result=no_result,
     )
     glucose_recorded = laboratory_result_recorded(
-        glucose, glucose.name, levels=tuple(question["result_levels"][glucose.name]), no_result=no_result,
+        glucose, glucose.name, levels=tuple(clinical["result_levels"][glucose.name]), no_result=no_result,
     )
     known = a1c_recorded.notna() & glucose_recorded.notna()
 
     patterns = pd.Series(UNKNOWN_RECORDING, index=a1c.index, name="recording_pattern", dtype="string")
     order = []
-    for group in question["recording_groups"]:
+    for group in clinical["recording_groups"]:
         matches = a1c_recorded.eq(group["a1c_recorded"]) & glucose_recorded.eq(group["glucose_recorded"])
         patterns.loc[known & matches] = group["label"]
         order.append(group["label"])
     return patterns, [*order, UNKNOWN_RECORDING]
 
 
-def _lab_recording(analysis: AnalysisInputs, question: dict) -> pd.DataFrame:
-    patterns, order = laboratory_patterns(analysis, question)
+def _lab_recording(analysis: AnalysisInputs, clinical: dict) -> pd.DataFrame:
+    patterns, order = laboratory_patterns(analysis, clinical)
     if not patterns.eq(UNKNOWN_RECORDING).any():
         order.remove(UNKNOWN_RECORDING)
     return summarize_group_outcomes(
@@ -82,25 +82,25 @@ def _lab_result_levels(analysis: AnalysisInputs, column: str, levels: list[str],
 
 def profile_clinical_records(analysis: AnalysisInputs) -> ClinicalRecordProfile:
     """Summarize laboratory recording, result levels, and treatment statuses."""
-    question = analysis.config["questions"]["Q3"]
+    clinical = analysis.config["directions"]["clinical_documentation"]
     laboratory = [
-        _lab_result_levels(analysis, column, levels, question["no_recorded_result"])
-        for column, levels in question["result_levels"].items()
+        _lab_result_levels(analysis, column, levels, clinical["no_recorded_result"])
+        for column, levels in clinical["result_levels"].items()
     ]
     treatment = [
         _source_level_outcomes(analysis, column, levels)
-        for column, levels in question["treatment_levels"].items()
+        for column, levels in clinical["treatment_levels"].items()
     ]
     return ClinicalRecordProfile(
-        lab_recording_by_outcome=_lab_recording(analysis, question),
+        lab_recording_by_outcome=_lab_recording(analysis, clinical),
         lab_results_by_outcome=pd.concat(laboratory, ignore_index=True),
         treatment_by_outcome=pd.concat(treatment, ignore_index=True),
     )
 
 
 def _lab_recording_by_context(analysis: AnalysisInputs, descriptions: dict[str, str]) -> pd.DataFrame:
-    question = analysis.config["questions"]["Q3"]
-    patterns, pattern_order = laboratory_patterns(analysis, question)
+    clinical = analysis.config["directions"]["clinical_documentation"]
+    patterns, pattern_order = laboratory_patterns(analysis, clinical)
     type_column = ADMISSION_COLUMNS[0]
     admission_type = analysis.predictors[type_column].fillna("").replace("", "missing")
     history = prior_visit_groups(analysis)
@@ -111,7 +111,7 @@ def _lab_recording_by_context(analysis: AnalysisInputs, descriptions: dict[str, 
         order = levels.merge(pd.DataFrame({patterns.name: pattern_order}), how="cross")
         table = summarize_group_outcomes(groups, order, analysis.target, **analysis.config["small_groups"])
         table = compare_to_reference(
-            table, patterns.name, question["recording_reference_group"], within=(stratum.name,),
+            table, patterns.name, clinical["recording_reference_group"], within=(stratum.name,),
         )
         stratum_count = table.groupby(stratum.name)["patients"].transform("sum")
         pattern_count = table.groupby(patterns.name)["patients"].transform("sum")

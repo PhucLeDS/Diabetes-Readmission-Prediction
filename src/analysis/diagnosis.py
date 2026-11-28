@@ -31,7 +31,7 @@ def profile_diagnosis_outcomes(analysis: AnalysisInputs) -> dict[str, pd.DataFra
         counts["patients_with_incomplete_coding"] = counts["patients_with_incomplete_coding"].fillna(0).astype("int64")
         return counts
 
-    count_column = analysis.config["questions"]["Q2"]["diagnoses_count_column"]
+    count_column = analysis.config["directions"]["diagnosis_coding"]["diagnoses_count_column"]
     counts = predictors[count_column].astype("string").fillna("missing").rename(count_column)
     levels = sorted(set(predictors[count_column].dropna()) | {9})
     order = pd.DataFrame({count_column: [*(str(value) for value in levels), "missing"]})

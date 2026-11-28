@@ -42,15 +42,15 @@ def profile_service_context(
     target = analysis.target
     predictors = analysis.predictors
     thresholds = config["small_groups"]
-    history_question = config["questions"]["Q1"]
-    no_visits, any_visit = history_question["comparison_groups"]
+    service = config["directions"]["prior_service_use"]
+    no_visits, any_visit = service["comparison_groups"]
     history = prior_visit_groups(analysis)
     histories = [no_visits, any_visit]
     if history.eq(UNKNOWN_HISTORY).any():
         histories.append(UNKNOWN_HISTORY)
 
     service_tables = []
-    for measure in history_question["visit_columns"]:
+    for measure in service["visit_columns"]:
         values = predictors[measure]
         levels = ["0", *values.dropna().loc[values.gt(0)].sort_values().astype("string").unique()]
         if values.isna().any():
@@ -84,7 +84,7 @@ def profile_service_context(
             history_patients.gt(0),
         )
 
-    context_config = config["admission_context"]
+    context_config = service["admission_context"]
     type_counts = types.loc[types.ne("missing")].value_counts().rename_axis(type_column).reset_index(name="patients")
     selected = type_counts.sort_values(["patients", type_column], ascending=[False, True]).head(
         context_config["detail_admission_type_count"],
@@ -99,8 +99,7 @@ def profile_service_context(
         admission_type["readmission_rate_difference_pp"] - admission_type["overall_difference_pp"]
     )
 
-    encounter_question = config["questions"]["Q2"]
-    stays = stay_groups(predictors[encounter_question["stay_column"]], encounter_question["stay_groups"])
+    stays = stay_groups(predictors[service["stay_column"]], service["stay_groups"])
     detail_index = target.index[types.isin(selected)]
     stay_by_type = with_admission_lookup(
         by_history(types, stays, scope=detail_index), type_column, descriptions[type_column],

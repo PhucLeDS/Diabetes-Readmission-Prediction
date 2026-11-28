@@ -52,12 +52,12 @@ INPUT_PATHS = {
 LF_INPUTS = ("analysis_config", "preparation_config", "target_config")
 
 
-def _analysis_tables(analysis: AnalysisInputs) -> dict[str, pd.DataFrame]:
+def build_analysis_tables(analysis: AnalysisInputs) -> dict[str, pd.DataFrame]:
+    """Build the evidence tables shared by the notebook and CLI export."""
     prior = profile_prior_visits(analysis)
     encounters = profile_current_encounters(analysis)
     clinical = profile_clinical_records(analysis)
-    rules = compare_rule_conditions(analysis)
-    return {
+    tables = {
         "prior_visit_summary": prior.prior_visit_summary,
         "prior_visit_combinations": prior.prior_visit_combinations,
         "prior_inpatient_levels": prior.prior_inpatient_levels,
@@ -68,13 +68,14 @@ def _analysis_tables(analysis: AnalysisInputs) -> dict[str, pd.DataFrame]:
         "lab_recording_by_outcome": clinical.lab_recording_by_outcome,
         "lab_results_by_outcome": clinical.lab_results_by_outcome,
         "treatment_by_outcome": clinical.treatment_by_outcome,
-        "rule_comparisons": rules,
-        "analysis_evaluation_map": build_evaluation_map(analysis, prior, encounters, clinical, rules),
+        "rule_comparisons": compare_rule_conditions(analysis),
         **profile_cohort_context(analysis),
         **profile_service_context(analysis, prior.prior_visit_summary),
         **profile_clinical_context(analysis),
         **profile_diagnosis_outcomes(analysis),
     }
+    tables["analysis_evaluation_map"] = build_evaluation_map(analysis.config, tables)
+    return tables
 
 
 def _figure_artifacts(tables: dict[str, pd.DataFrame]) -> dict[Path, bytes]:
@@ -107,7 +108,7 @@ def _figure_artifacts(tables: dict[str, pd.DataFrame]) -> dict[Path, bytes]:
 
 def _analysis_manifest(analysis: AnalysisInputs, inputs: dict, artifacts: dict[Path, bytes]) -> dict:
     return {
-        "manifest_version": 1,
+        "manifest_version": 2,
         "scope": {
             "dataset": analysis.config["dataset"],
             "unit": analysis.config["unit"],
@@ -153,7 +154,7 @@ def _analysis_manifest(analysis: AnalysisInputs, inputs: dict, artifacts: dict[P
                 "line_endings": "LF",
                 "index": False,
                 "undefined": "Empty field",
-                "laboratory_no_result": analysis.config["questions"]["Q3"]["no_recorded_result"],
+                "laboratory_no_result": analysis.config["directions"]["clinical_documentation"]["no_recorded_result"],
                 "float_rounding": "Display only",
             },
             "figures": {"format": "PNG", "dpi": FIGURE_DPI, "backend": "Agg"},
@@ -176,7 +177,7 @@ def export_analysis(output_dir: Path = OUTPUT_DIR, *, overwrite: bool = False) -
     matplotlib.use("Agg")
     inputs = input_checksums(INPUT_PATHS, root=PROJECT_ROOT, normalize_lf=LF_INPUTS)
     analysis = load_analysis_inputs(include_context=True)
-    tables = _analysis_tables(analysis)
+    tables = build_analysis_tables(analysis)
     artifacts = {
         TABLE_DIR / f"{name}.csv": table.to_csv(index=False, lineterminator="\n").encode("utf-8")
         for name, table in tables.items()

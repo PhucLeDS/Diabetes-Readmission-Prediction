@@ -76,7 +76,7 @@ EDA uses the entire prepared cohort, including patients assigned to Test. Record
 
 ## Readmission Analysis
 
-The Analysis notebook uses the full cohort of **69,990 patients** to examine how prior service use, encounter information, and combined conditions relate to Any Readmission. A rule that alerts on at least one recorded prior service visit identifies **9,849/28,511 positive cases (34.54%)** and misses **18,662 cases**. The analysis also compares length of stay, laboratory result coverage, and the confidence of two combined conditions. The generated `analysis_evaluation_map.csv` links each finding to Weka comparisons, metrics, and evaluation data. [Analysis notebook](notebooks/04_analysis.ipynb) · [Analysis Report](reports/03_analysis.md)
+The Analysis notebook follows four directions from EDA across **69,990 patients**. It describes cohort composition, compares prior service use within admission contexts, measures laboratory and treatment documentation, and examines diagnosis burden and coding coverage. A fixed alert based on any recorded prior visit identifies **9,849/28,511 positive cases (34.54%)** and misses **18,662 cases**. The generated `analysis_evaluation_map.csv` connects the four directions to evidence, metrics, and comparisons on the same evaluation patients in Weka. [Analysis notebook](notebooks/04_analysis.ipynb) · [Analysis Report](reports/03_analysis.md)
 
 The descriptive analysis includes patients assigned to Test. Record any influence of the full-cohort results on development choices and disclose it when interpreting the final evaluation.
 
@@ -154,13 +154,13 @@ The command creates **42 CSV tables, 14 PNG figures, and one manifest**, includi
 
 ### Analyze Readmission
 
-After generating `full_prepared.csv` and the preparation manifest, open [04_analysis.ipynb](notebooks/04_analysis.ipynb), select the **Python (Diabetes Readmission)** kernel, and run every cell. From the repository root with the environment active, generate the Analysis outputs with the following command.
+Run the Preparation notebooks to generate the cleaned encounters, source cohort, prepared CSV, cohort audit, and Preparation manifest. Open [04_analysis.ipynb](notebooks/04_analysis.ipynb), select the **Python (Diabetes Readmission)** kernel, and run every cell. From the repository root with the environment active, generate the Analysis outputs with the following command.
 
 ```bash
 python -m src.analysis.export
 ```
 
-The command creates **12 CSV tables, 3 PNG figures, and one manifest** in the Analysis output directories. These files are generated locally and ignored by Git. Use `--output-dir` for a separate destination and `--overwrite` to replace files with different contents after reviewing the change.
+The command creates **29 CSV tables, 5 PNG figures, and one manifest** in the Analysis output directories. These files are generated locally and ignored by Git. Use `--output-dir` for a separate destination and `--overwrite` to replace files with different contents after reviewing the change.
 
 ### Use the ARFF files in Weka
 
@@ -174,9 +174,9 @@ Run the suite from the repository root with the project environment active.
 python -m unittest discover -s tests -v
 ```
 
-The tests cover source integrity, attribute order, partition membership, CSV and ARFF values, checksums, reconciliation across tables, and output protection. Integration tests require the corresponding input data. The extended EDA passed **17 tests**, and an independent export matched the 56 locally generated tables and figures. [Data Preparation validation](reports/01_data_preparation.md#10-final-validation) · [EDA validation](reports/02_eda.md#9-reproduction-and-validation) · [Analysis validation](reports/03_analysis.md#8-reproduction-and-validation)
+The tests cover source integrity, attribute order, partition membership, CSV and ARFF values, checksums, reconciliation across tables, and output protection. Integration tests require the corresponding input data. [Data Preparation validation](reports/01_data_preparation.md#10-final-validation) · [EDA validation](reports/02_eda.md#9-reproduction-and-validation) · [Analysis validation](reports/03_analysis.md#reproduction-and-validation)
 
-At the pandas refactor, two independent runs executed all five notebooks in fresh kernels and reproduced **19 Preparation files, 35 then-current EDA files, and 16 Analysis files** byte for byte against the pre-refactor baseline and each other. EDA was subsequently expanded to 56 tables and figures plus a manifest. Both raw files retained their approved checksums during the refactor validation. Weka **3.9.7** loaded all six ARFF files and verified compatible headers for each training stage. [Data Preparation validation](reports/01_data_preparation.md#10-final-validation)
+Two independent Preparation runs reproduced **19 files** byte for byte against the pre-refactor baseline and each other. Both raw files retained their approved checksums. Weka **3.9.7** loaded all six ARFF files and verified compatible headers for each training stage. [Data Preparation validation](reports/01_data_preparation.md#10-final-validation)
 
 ## Limitations
 
