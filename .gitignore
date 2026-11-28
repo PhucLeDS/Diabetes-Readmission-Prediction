@@ -22,6 +22,7 @@ Thumbs.db
 # Java build files and temporary artifacts
 *.class
 /build/
+/weka_java/eda_analysis/target/
 *.tmp
 *.temp
 
