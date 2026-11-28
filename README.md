@@ -93,10 +93,10 @@ Develop rules and models on Train. Fit data-dependent transforms on Train or wit
 | `notebooks/` | Workflow entry points and displayed results |
 | `config/` | Cleaning, cohort, predictor, target, split, and Analysis policies |
 | `outputs/preparation/` | Generated audits and manifests |
-| `outputs/tables/eda/` | Locally generated aggregate EDA tables and manifest |
-| `outputs/figures/eda/` | Locally generated EDA figures |
-| `outputs/tables/analysis/` | Locally generated Analysis tables, Weka evaluation reference, and manifest |
-| `outputs/figures/analysis/` | Locally generated Analysis figures |
+| `outputs/tables/eda/python/` | Locally generated aggregate EDA tables and manifest |
+| `outputs/figures/eda/python/` | Locally generated EDA figures |
+| `outputs/tables/analysis/python/` | Locally generated Analysis tables, Weka evaluation reference, and manifest |
+| `outputs/figures/analysis/python/` | Locally generated Analysis figures |
 | `reports/` | Methods and verified preparation, EDA, and Analysis results |
 | `tests/` | Unit and end-to-end tests |
 | `weka_java/` | Weka Java code: `model_training/` (classifier pipeline and tests) and `data_mining/` (reserved) |

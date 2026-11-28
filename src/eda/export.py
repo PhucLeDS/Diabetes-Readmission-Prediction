@@ -35,8 +35,8 @@ from src.preparation.dataset_preparation import (
 )
 
 
-TABLE_DIR = Path("tables/eda")
-FIGURE_DIR = Path("figures/eda")
+TABLE_DIR = Path("tables/eda/python")
+FIGURE_DIR = Path("figures/eda/python")
 MANIFEST_PATH = TABLE_DIR / "eda_manifest.json"
 FIGURE_DPI = 150
 INPUT_PATHS = {

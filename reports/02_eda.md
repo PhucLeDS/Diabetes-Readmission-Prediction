@@ -133,6 +133,6 @@ Run [03_eda.ipynb](../notebooks/03_eda.ipynb) to view the results. Generate the 
 python -m src.eda.export
 ```
 
-`outputs/tables/eda/` contains **42 CSV tables** and `eda_manifest.json`. `outputs/figures/eda/` contains **14 PNG figures**. Git ignores these generated outputs, which can be recreated with the export command. The manifest records input and artifact checksums, cohort scope, statistical conventions, and runtime versions. Use `--output-dir` for a separate export, or `--overwrite` after reviewing an intended replacement of existing artifacts.
+`outputs/tables/eda/python/` contains **42 CSV tables** and `eda_manifest.json`. `outputs/figures/eda/python/` contains **14 PNG figures**. Git ignores these generated outputs, which can be recreated with the export command. The manifest records input and artifact checksums, cohort scope, statistical conventions, and runtime versions. Use `--output-dir` for a separate export, or `--overwrite` after reviewing an intended replacement of existing artifacts.
 
 An independent EDA export reproduced all **56 tables and figures** byte for byte against the local artifacts, and its manifest matched. The EDA notebook executed **30 code cells** in a fresh kernel, displayed **14 figures**, and produced both handoff tables with the same values as the export. All **17 EDA tests** passed. The verified environment used Python **3.13.5**, pandas **3.1.1**, NumPy **2.5.5**, Matplotlib **3.11.2**, and FreeType **2.14.3**. [EDA tests](../tests/eda/)

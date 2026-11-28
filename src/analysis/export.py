@@ -34,8 +34,8 @@ from src.preparation.dataset_preparation import (
 )
 
 
-TABLE_DIR = Path("tables/analysis")
-FIGURE_DIR = Path("figures/analysis")
+TABLE_DIR = Path("tables/analysis/python")
+FIGURE_DIR = Path("figures/analysis/python")
 MANIFEST_PATH = TABLE_DIR / "analysis_manifest.json"
 FIGURE_DPI = 150
 INPUT_PATHS = {
