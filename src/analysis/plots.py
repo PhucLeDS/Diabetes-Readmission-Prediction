@@ -126,6 +126,7 @@ def plot_history_gap_by_admission(table: pd.DataFrame) -> Figure:
     groups = groups.loc[supported].sort_values("admission_type_id")
     with plt.rc_context({"axes.spines.top": False, "axes.spines.right": False}):
         figure, ax = plt.subplots(figsize=(8.4, 4.1), layout="constrained")
+        title = "Readmission gap by admission type"
         if not groups.empty:
             labels = groups["admission_type_id"] + " · " + groups["description"].replace("", "No description")
             reference = groups["overall_difference_pp"].iloc[0]
@@ -133,9 +134,13 @@ def plot_history_gap_by_admission(table: pd.DataFrame) -> Figure:
             ax.scatter(groups["readmission_rate_difference_pp"], labels, color="#2F6786", s=56, zorder=3)
             ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.18))
             ax.invert_yaxis()
+            shown = table["admission_type_id"].isin(groups["admission_type_id"])
+            patients = table.loc[shown, "patients"].sum()
+            cohort_size = table["cohort_size"].iloc[0]
+            title += f"\nAdmission types shown cover {patients:,} of {cohort_size:,} patients"
         ax.axvline(0, color="#9A9A9A", linewidth=0.8)
         ax.set(
-            title="Readmission gap by admission type",
+            title=title,
             xlabel="Any prior visit minus no recorded prior visits (percentage points)",
         )
     return figure
