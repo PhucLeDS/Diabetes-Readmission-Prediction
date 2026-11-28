@@ -12,10 +12,11 @@ from matplotlib import ft2font
 import numpy as np
 import pandas as pd
 
-from src.analysis.clinical_records import profile_clinical_records
+from src.analysis.clinical_records import profile_clinical_context, profile_clinical_records
 from src.analysis.cohort_context import profile_cohort_context
 from src.analysis.current_encounters import profile_current_encounters
 from src.analysis.data import ANALYSIS_CONFIG_PATH, AnalysisInputs, load_analysis_inputs
+from src.analysis.diagnosis import profile_diagnosis_outcomes
 from src.analysis.evaluation import build_evaluation_map
 from src.analysis.prior_visits import profile_prior_visits
 from src.analysis.rule_comparisons import compare_rule_conditions
@@ -71,6 +72,8 @@ def _analysis_tables(analysis: AnalysisInputs) -> dict[str, pd.DataFrame]:
         "analysis_evaluation_map": build_evaluation_map(analysis, prior, encounters, clinical, rules),
         **profile_cohort_context(analysis),
         **profile_service_context(analysis, prior.prior_visit_summary),
+        **profile_clinical_context(analysis),
+        **profile_diagnosis_outcomes(analysis),
     }
 
 
@@ -78,7 +81,8 @@ def _figure_artifacts(tables: dict[str, pd.DataFrame]) -> dict[Path, bytes]:
     from matplotlib import pyplot as plt
 
     from src.analysis.plots import (
-        plot_history_gap_by_admission, plot_lab_recording_by_outcome, plot_prior_visit_summary, plot_stay_by_history,
+        plot_diabetes_diagnosis_positions, plot_history_gap_by_admission, plot_lab_recording_by_outcome,
+        plot_prior_visit_summary, plot_stay_by_history,
     )
 
     plotters = {
@@ -86,6 +90,7 @@ def _figure_artifacts(tables: dict[str, pd.DataFrame]) -> dict[Path, bytes]:
         "stay_by_history": plot_stay_by_history,
         "lab_recording_by_outcome": plot_lab_recording_by_outcome,
         "prior_history_by_admission_type": plot_history_gap_by_admission,
+        "diabetes_diagnosis_position_outcomes": plot_diabetes_diagnosis_positions,
     }
     artifacts = {}
     with matplotlib.rc_context(matplotlib.rcParamsDefault):
@@ -133,6 +138,10 @@ def _analysis_manifest(analysis: AnalysisInputs, inputs: dict, artifacts: dict[P
                 "precision_percent": "Patients alerted by the rule among complete histories",
                 "recall_percent": "Patients with recorded readmission among complete histories",
                 "percent_of_recorded_results": "Patients with a recorded result for the corresponding test",
+                "percent_of_stratum": "Patients in the corresponding admission type or prior-service group",
+                "percent_of_pattern": "All cohort patients with the same laboratory recording pattern",
+                "percent_of_insulin_patients": "Patients with insulin status Steady, Up, or Down",
+                "percent_of_comparison_group": "Patients in the flag group without the specified retained status",
                 "support_percent": "All cohort patients",
                 "confidence_percent": "Patients with a confirmed antecedent match",
                 "lift": "Cohort readmission rate, with rule confidence as the numerator",
@@ -153,6 +162,8 @@ def _analysis_manifest(analysis: AnalysisInputs, inputs: dict, artifacts: dict[P
             "cohort": "The smallest eligible encounter ID selects a representative encounter. Chronology is unavailable.",
             "evaluation": "The Analysis includes Test patients. Record any influence on later development decisions.",
             "predictor_availability": "Availability of encounter features at the intended prediction point is unverified.",
+            "clinical_documentation": "Recorded results and medication statuses describe documentation, not treatment effects.",
+            "diagnoses": "The total diagnosis count and three supplied ICD-9 positions describe different fields.",
         },
         "artifact_sha256": {
             path.as_posix(): sha256(content).hexdigest() for path, content in artifacts.items()

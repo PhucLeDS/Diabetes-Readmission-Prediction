@@ -39,7 +39,7 @@ class AnalysisExportTests(TestCase):
             for path in self.output_dir.rglob("*") if path.is_file()
         }
         files.pop(MANIFEST_PATH)
-        self.assertEqual(Counter(path.suffix for path in files), {".csv": 20, ".png": 4})
+        self.assertEqual(Counter(path.suffix for path in files), {".csv": 29, ".png": 5})
         self.assertEqual({path.as_posix(): digest for path, digest in files.items()}, self.manifest["artifact_sha256"])
         for path in (p for p in files if p.suffix == ".csv"):
             content = (self.output_dir / path).read_bytes()
@@ -99,3 +99,46 @@ class AnalysisExportTests(TestCase):
             selected.set_index(keys)[["patients", "readmissions"]].to_dict(),
         )
         self.assertTrue(stays["cohort_size"].eq("69990").all())
+
+    def test_clinical_context_reconciles_with_eda_counts(self):
+        recording = read_csv(self.output_dir / TABLE_DIR / "lab_recording_by_context.csv")
+        counts = recording.astype({"patients": int, "readmissions": int})
+        totals = counts.groupby("stratification")[["patients", "readmissions"]].sum()
+        self.assertTrue(totals["patients"].eq(69990).all())
+        self.assertTrue(totals["readmissions"].eq(28511).all())
+        both = counts.loc[counts["recording_pattern"].eq("both")].set_index(["stratification", "stratum"])
+        group = both.loc[("admission_type_id", "6")]
+        self.assertEqual(group[["patients", "pattern_patients", "stratum_patients"]].tolist(), [215, "246", "4516"])
+        self.assertEqual(group["description"], "NULL")
+        self.assertAlmostEqual(float(group["percent_of_pattern"]), 100 * 215 / 246)
+        self.assertAlmostEqual(float(group["percent_of_stratum"]), 100 * 215 / 4516)
+
+        insulin = read_csv(self.output_dir / TABLE_DIR / "insulin_metformin_outcomes.csv").set_index("metformin_status")
+        self.assertEqual(insulin.loc["recorded", ["patients", "insulin_patients"]].tolist(), ["7298", "35722"])
+        flag = read_csv(self.output_dir / TABLE_DIR / "medication_flag_reconciliation.csv")
+        matches = flag.loc[flag["excluded_status"].eq("matching_status_recorded")].set_index("source_flag")
+        self.assertEqual(matches["patients"].to_dict(), {"diabetesMed": "34", "change": "1"})
+
+    def test_diagnosis_partitions_and_coverage_reconcile(self):
+        counts = read_csv(self.output_dir / TABLE_DIR / "diagnosis_count_outcomes.csv").set_index("number_diagnoses")
+        self.assertEqual(counts.at["9", "patients"], "30719")
+        self.assertEqual(sum(int(counts.at[str(level), "patients"]) for level in range(10, 17)), 73)
+        positions = read_csv(self.output_dir / TABLE_DIR / "diabetes_diagnosis_position_outcomes.csv").astype(
+            {"patients": int, "patients_with_incomplete_coding": int},
+        )
+        full = positions.loc[positions["scope"].eq("full_cohort")].set_index("diabetes_position")
+        mapped = positions.loc[positions["scope"].eq("all_three_mapped")].set_index("diabetes_position")
+        self.assertEqual(full["patients"].sum(), 69990)
+        self.assertEqual(full["patients"].to_dict(), {"primary": 5748, "secondary_only": 21830, "not_observed": 42412})
+        self.assertEqual(mapped["patients"].sum(), 68706)
+        self.assertTrue((full["patients"] - full["patients_with_incomplete_coding"]).eq(mapped["patients"]).all())
+        pair = read_csv(self.output_dir / TABLE_DIR / "diagnosis_pair_outcomes.csv").astype(
+            {"patients": int, "readmissions": int},
+        )
+        overall = pair.loc[pair["history_group"].eq("all_patients")].set_index("diagnosis_pair")
+        stratified = pair.loc[pair["history_group"].ne("all_patients")]
+        self.assertEqual(overall.at["both", "patients"], 13607)
+        self.assertEqual(
+            stratified.groupby("diagnosis_pair")[["patients", "readmissions"]].sum().to_dict(),
+            overall[["patients", "readmissions"]].to_dict(),
+        )

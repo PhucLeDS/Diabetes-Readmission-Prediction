@@ -139,3 +139,36 @@ def plot_history_gap_by_admission(table: pd.DataFrame) -> Figure:
             xlabel="Any prior visit minus no recorded prior visits (percentage points)",
         )
     return figure
+
+
+def plot_diabetes_diagnosis_positions(table: pd.DataFrame) -> Figure:
+    """Show coverage and rates for mutually exclusive diabetes coding groups."""
+    rows = table.loc[table["scope"].eq("full_cohort")].copy()
+    labels = rows["diabetes_position"].map({
+        "primary": "Primary position",
+        "secondary_only": "Secondary positions only",
+        "not_observed": "No Diabetes code observed",
+    })
+    labels += rows["small_group"].map({True: " (small group)", False: ""})
+    with plt.rc_context({"axes.spines.top": False, "axes.spines.right": False}):
+        figure, (coverage_ax, outcome_ax) = plt.subplots(1, 2, figsize=(11.3, 3.8), sharey=True, layout="constrained")
+        coverage = rows["coverage_percent"]
+        bars = coverage_ax.barh(labels, coverage, color="#2F6786")
+        coverage_ax.bar_label(
+            bars, labels=[f"{rate:.1f}% (n={count:,})" for rate, count in zip(coverage, rows["patients"], strict=True)],
+            padding=4, fontsize=9,
+        )
+        coverage_ax.set(title="Coverage in the full cohort", xlabel="Share of all patients")
+
+        rates = rows["readmission_rate_percent"]
+        bars = outcome_ax.barh(labels, rates.fillna(0), color="#A8501F")
+        outcome_ax.bar_label(
+            bars, labels=[f"{rate:.1f}%" if pd.notna(rate) else "Undefined" for rate in rates], padding=4, fontsize=9,
+        )
+        outcome_ax.set(title="Readmission rate within each group", xlabel="Share of patients in group")
+        for ax in (coverage_ax, outcome_ax):
+            ax.set(xlim=(0, 115), xticks=range(0, 101, 25))
+            ax.xaxis.set_major_formatter(PercentFormatter(xmax=100))
+        coverage_ax.invert_yaxis()
+        figure.suptitle("Diabetes codes in the three supplied diagnosis positions")
+    return figure

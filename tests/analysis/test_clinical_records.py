@@ -4,8 +4,10 @@ from unittest import TestCase
 
 import pandas as pd
 
-from src.analysis.clinical_records import profile_clinical_records
-from src.analysis.data import ANALYSIS_CONFIG_PATH, AnalysisInputs
+from src.analysis.clinical_records import profile_clinical_context, profile_clinical_records
+from src.analysis.data import ANALYSIS_CONFIG_PATH, AnalysisInputs, CohortContext
+from src.eda.data import MEDICATION_COLUMNS
+from src.eda.medication_detail import EXCLUDED_MEDICATION_COLUMNS
 from src.io_utils import read_json
 
 
@@ -58,3 +60,39 @@ class ClinicalRecordTests(TestCase):
         self.assertTrue(profile.lab_results_by_outcome["recorded_result_patients"].eq(0).all())
         self.assertTrue(profile.lab_results_by_outcome["percent_of_recorded_results"].isna().all())
         self.assertEqual(profile.lab_recording_by_outcome["patients"].tolist(), [1, 0, 0, 0])
+
+    def test_context_retains_unknown_labs_and_medications(self):
+        index = [4, 9, 12]
+        predictors = pd.DataFrame({
+            **dict.fromkeys(MEDICATION_COLUMNS, "No"),
+            "A1Cresult": ["None", "", "invalid"], "max_glu_serum": ["None", "Norm", "None"],
+            "insulin": ["Steady", "No", "No"], "metformin": ["invalid", "invalid", "No"],
+            "change": ["No", "Ch", "Ch"], "diabetesMed": ["Yes", "Yes", "Yes"],
+            "admission_type_id": ["6", "6", ""],
+            "number_outpatient": [0, 1, 0], "number_emergency": [0, 0, 0], "number_inpatient": [0, 0, 0],
+        }, index=index)
+        source = pd.DataFrame(dict.fromkeys(EXCLUDED_MEDICATION_COLUMNS, "No"), index=index)
+        source.loc[9, "miglitol"] = ""
+        target = pd.Series(["not_readmitted", "not_readmitted", "not_readmitted"], index=index)
+        analysis = AnalysisInputs(predictors, target, read_json(ANALYSIS_CONFIG_PATH), CohortContext(
+            source, source, source, {"admission_type_id": {"6": "NULL"}},
+        ))
+        tables = profile_clinical_context(analysis)
+        recording = tables["lab_recording_by_context"].set_index(["stratification", "stratum", "recording_pattern"])
+        unknown = recording.loc[("admission_type_id", "6", "unknown")]
+        self.assertEqual(unknown["patients"], 1)
+        self.assertEqual(unknown["percent_of_stratum"], 50)
+        self.assertTrue(pd.isna(unknown["share_of_readmissions_percent"]))
+        self.assertTrue(unknown["small_group"])
+        self.assertTrue(pd.isna(recording.loc[("admission_type_id", "6", "both"), "percent_of_pattern"]))
+        self.assertEqual(recording.loc[("admission_type_id", "missing", "unknown"), "lookup_status"], "missing")
+
+        counts = tables["medication_count_outcomes"].set_index(["measure", "medication_count"])
+        self.assertEqual(counts.loc[("recorded_status", "unknown"), "patients"], 2)
+        insulin = tables["insulin_metformin_outcomes"].set_index("metformin_status")
+        self.assertEqual(insulin.loc["unknown", "patients"], 1)
+        self.assertTrue(pd.isna(insulin.loc["unknown", "readmission_rate_difference_pp"]))
+        flags = tables["medication_flag_reconciliation"].set_index(["source_flag", "excluded_status"])
+        candidate = flags.loc[("diabetesMed", "unknown")]
+        self.assertEqual(candidate["patients"], 1)
+        self.assertEqual(candidate["patients_with_unknown_retained_status"], 1)

@@ -3,18 +3,9 @@
 import pandas as pd
 
 from src.analysis.current_encounters import stay_groups
-from src.analysis.data import ADMISSION_COLUMNS, AnalysisInputs
+from src.analysis.data import ADMISSION_COLUMNS, AnalysisInputs, with_admission_lookup
 from src.analysis.outcomes import compare_to_reference, summarize_group_outcomes
 from src.analysis.prior_visits import UNKNOWN_HISTORY, prior_visit_groups
-from src.preparation.dataset_preparation import UNCLEAR_DISCHARGE_DESCRIPTIONS
-
-
-def _with_lookup(table: pd.DataFrame, column: str, descriptions: dict[str, str]) -> pd.DataFrame:
-    labels = table[column].map(descriptions)
-    status = pd.Series("mapped", index=table.index)
-    status = status.mask(labels.isin(UNCLEAR_DISCHARGE_DESCRIPTIONS), "unclear_description")
-    status = status.mask(labels.isna(), "unmapped_code").mask(table[column].eq("missing"), "missing")
-    return table.assign(description=labels.fillna(""), lookup_status=status)
 
 
 def _current_service_summary(
@@ -86,7 +77,7 @@ def profile_service_context(
     origins = source[source_column].fillna("").replace("", "missing")
     descriptions = analysis.context.descriptions
     age_summary = by_history(age)
-    admission_source = _with_lookup(by_history(origins), source_column, descriptions[source_column])
+    admission_source = with_admission_lookup(by_history(origins), source_column, descriptions[source_column])
     for composition in (age_summary, admission_source):
         history_patients = composition.groupby(history.name)["patients"].transform("sum")
         composition["percent_of_history_group"] = 100 * composition["patients"] / history_patients.where(
@@ -98,7 +89,7 @@ def profile_service_context(
     selected = type_counts.sort_values(["patients", type_column], ascending=[False, True]).head(
         context_config["detail_admission_type_count"],
     )[type_column]
-    admission_type = _with_lookup(by_history(types), type_column, descriptions[type_column])
+    admission_type = with_admission_lookup(by_history(types), type_column, descriptions[type_column])
     history_gaps = compare_to_reference(prior_visit_summary, history.name, no_visits).set_index(history.name)
     admission_type["selected_for_detail"] = admission_type[type_column].isin(selected)
     admission_type["overall_difference_pp"] = admission_type[history.name].map(
@@ -111,11 +102,11 @@ def profile_service_context(
     encounter_question = config["questions"]["Q2"]
     stays = stay_groups(predictors[encounter_question["stay_column"]], encounter_question["stay_groups"])
     detail_index = target.index[types.isin(selected)]
-    stay_by_type = _with_lookup(
+    stay_by_type = with_admission_lookup(
         by_history(types, stays, scope=detail_index), type_column, descriptions[type_column],
     )
     detail_groups = pd.concat([types, history, stays], axis=1).loc[detail_index]
-    current_services = _with_lookup(
+    current_services = with_admission_lookup(
         _current_service_summary(
             detail_groups, predictors, context_config["current_service_columns"], thresholds["minimum_patients"],
         ),

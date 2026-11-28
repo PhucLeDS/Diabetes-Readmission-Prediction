@@ -20,13 +20,22 @@ from src.preparation.dataset_export import (
 )
 from src.preparation.dataset_preparation import (
     AUDIT_COLUMNS, COHORT_AUDIT_PATH, COHORT_DATA_PATH, DISCHARGE_COLUMN, PREPARATION_CONFIG_PATH,
-    PREPARATION_MANIFEST_PATH, align_source_cohort, read_preparation_artifact,
+    PREPARATION_MANIFEST_PATH, UNCLEAR_DISCHARGE_DESCRIPTIONS, align_source_cohort, read_preparation_artifact,
 )
 from src.validation import validate_required_columns
 
 
 ANALYSIS_CONFIG_PATH = CONFIG_DIR / "analysis.json"
 ADMISSION_COLUMNS = ("admission_type_id", "admission_source_id")
+
+
+def with_admission_lookup(table: pd.DataFrame, column: str, descriptions: dict[str, str]) -> pd.DataFrame:
+    """Attach the description and mapping status of an admission code."""
+    labels = table[column].map(descriptions)
+    status = pd.Series("mapped", index=table.index)
+    status = status.mask(labels.isin(UNCLEAR_DISCHARGE_DESCRIPTIONS), "unclear_description")
+    status = status.mask(labels.isna(), "unmapped_code").mask(table[column].eq("missing"), "missing")
+    return table.assign(description=labels.fillna(""), lookup_status=status)
 
 
 @dataclass
