@@ -5,11 +5,9 @@ from itertools import product
 
 import pandas as pd
 
+from src.analysis.config import UNKNOWN_HISTORY, validate_history_reference, validate_inpatient_groups
 from src.analysis.data import AnalysisInputs
 from src.analysis.outcomes import summarize_group_outcomes
-
-
-UNKNOWN_HISTORY = "unknown"
 
 
 @dataclass
@@ -25,6 +23,7 @@ class PriorVisitProfile:
 def prior_visit_groups(analysis: AnalysisInputs) -> pd.Series:
     """Classify the three service counts using the configured joint missing policy."""
     service = analysis.config["directions"]["prior_service_use"]
+    validate_history_reference(service)
     no_visits, any_visit = service["comparison_groups"]
     visits = analysis.predictors[service["visit_columns"]]
     complete = visits.notna().all(axis=1)
@@ -49,6 +48,7 @@ def _visit_combinations(visits: pd.DataFrame, history: pd.Series) -> tuple[pd.Da
 
 
 def _inpatient_levels(counts: pd.Series, intervals: list[dict]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    validate_inpatient_groups(intervals)
     levels = pd.Series(UNKNOWN_HISTORY, index=counts.index, dtype="string", name="inpatient_level")
     labels = []
     for interval in intervals:

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from src.analysis.config import UNKNOWN_RECORDING, validate_recording_groups
 from src.analysis.data import ADMISSION_COLUMNS, AnalysisInputs, with_admission_lookup
 from src.analysis.outcomes import compare_to_reference, summarize_group_outcomes
 from src.analysis.prior_visits import prior_visit_groups
@@ -13,9 +14,6 @@ from src.eda.medication_detail import (
     ADJUSTED_STATUSES, EXCLUDED_MEDICATION_COLUMNS, RECORDED_STATUSES, reconcile_medication_flags,
 )
 from src.eda.nominal import MEDICATION_LEVELS
-
-
-UNKNOWN_RECORDING = "unknown"
 
 
 @dataclass
@@ -29,6 +27,8 @@ class ClinicalRecordProfile:
 
 def laboratory_patterns(analysis: AnalysisInputs, clinical: dict) -> tuple[pd.Series, list[str]]:
     """Classify which of the two results are recorded for each patient."""
+    groups = clinical["recording_groups"]
+    validate_recording_groups(groups)
     a1c = analysis.predictors["A1Cresult"]
     glucose = analysis.predictors["max_glu_serum"]
     no_result = clinical["no_recorded_result"]
@@ -42,7 +42,7 @@ def laboratory_patterns(analysis: AnalysisInputs, clinical: dict) -> tuple[pd.Se
 
     patterns = pd.Series(UNKNOWN_RECORDING, index=a1c.index, name="recording_pattern", dtype="string")
     order = []
-    for group in clinical["recording_groups"]:
+    for group in groups:
         matches = a1c_recorded.eq(group["a1c_recorded"]) & glucose_recorded.eq(group["glucose_recorded"])
         patterns.loc[known & matches] = group["label"]
         order.append(group["label"])

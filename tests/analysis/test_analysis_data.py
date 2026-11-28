@@ -66,6 +66,52 @@ class AnalysisInputTests(TestCase):
         self.assertEqual(analysis.predictors["number_inpatient"].fillna(-1).tolist(), [0, -1, 2])
         self.assertTrue(pd.isna(analysis.predictors.loc[1, "number_inpatient"]))
 
+    def assert_invalid_analysis_config(self, config, message):
+        path = self.root / ANALYSIS_CONFIG_PATH.relative_to(PROJECT_ROOT)
+        write_json(path, config, overwrite=True)
+        # Do not create a prepared fixture. The loader must reject the config before reading data.
+        with self.assertRaisesRegex(ValueError, message):
+            load_analysis_inputs(project_root=self.root)
+
+    def test_history_reference_must_be_the_zero_visit_group(self):
+        config = read_json(ANALYSIS_CONFIG_PATH)
+        config["directions"]["prior_service_use"]["reference_group"] = "any_recorded_prior_visit"
+        self.assert_invalid_analysis_config(config, "reference_group must be no_recorded_prior_visits")
+
+    def test_inpatient_intervals_must_cover_each_count_once(self):
+        config = read_json(ANALYSIS_CONFIG_PATH)
+        service = config["directions"]["prior_service_use"]
+        cases = {
+            "overlap": [(0, 1), (1, None)],
+            "gap": [(0, 0), (2, None)],
+            "finite_end": [(0, 0), (1, 100)],
+            "negative_start": [(-1, 0), (1, None)],
+            "fractional_boundary": [(0, 1.5), (2, None)],
+            "invalid_bounds": [(0, -1), (0, None)],
+            "empty": [],
+        }
+        for name, bounds in cases.items():
+            with self.subTest(case=name):
+                service["inpatient_groups"] = [
+                    {"label": str(index), "minimum": lower, "maximum": upper}
+                    for index, (lower, upper) in enumerate(bounds)
+                ]
+                self.assert_invalid_analysis_config(config, "inpatient_groups.*exactly once")
+
+    def test_lab_recording_groups_must_cover_each_boolean_pair_once(self):
+        config = read_json(ANALYSIS_CONFIG_PATH)
+        clinical = config["directions"]["clinical_documentation"]
+        groups = clinical["recording_groups"]
+        cases = {
+            "missing_both": groups[:-1],
+            "duplicate_pair": [*groups[:-1], {**groups[-1], "glucose_recorded": False}],
+            "non_boolean_status": [*groups[:-1], {**groups[-1], "glucose_recorded": 1}],
+        }
+        for name, definitions in cases.items():
+            with self.subTest(case=name):
+                clinical["recording_groups"] = definitions
+                self.assert_invalid_analysis_config(config, "recording_groups.*exactly once")
+
     def test_duplicate_encounter_or_patient_is_rejected(self):
         for key in ID_COLUMNS:
             with self.subTest(key=key):

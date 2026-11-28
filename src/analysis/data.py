@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.analysis.config import validate_history_reference, validate_inpatient_groups, validate_recording_groups
 from src.io_utils import read_json
 from src.paths import CONFIG_DIR, IDS_MAPPING_PATH, PROJECT_ROOT
 from src.preparation.data_cleaning import CLEANED_DATA_PATH
@@ -97,13 +98,18 @@ def load_analysis_inputs(*, project_root: Path = PROJECT_ROOT, include_context: 
     if config["dataset"] != "full_prepared" or config["scope"] != "full_cohort_including_test":
         raise ValueError("Analysis requires the full prepared cohort, including the test patients.")
 
+    directions = config["directions"]
+    service = directions["prior_service_use"]
+    validate_history_reference(service)
+    validate_inpatient_groups(service["inpatient_groups"])
+    validate_recording_groups(directions["clinical_documentation"]["recording_groups"])
+
     cohort = load_full_prepared(project_root=project_root)
     predictors = cohort.drop(columns=[*ID_COLUMNS, TARGET_COLUMN])
-    directions = config["directions"]
     validate_required_columns(predictors.columns, (
-        *directions["prior_service_use"]["visit_columns"],
-        directions["prior_service_use"]["inpatient_column"],
-        directions["prior_service_use"]["stay_column"],
+        *service["visit_columns"],
+        service["inpatient_column"],
+        service["stay_column"],
         directions["diagnosis_coding"]["diagnoses_count_column"],
         directions["diagnosis_coding"]["primary_diagnosis_column"],
         *directions["clinical_documentation"]["result_levels"],
