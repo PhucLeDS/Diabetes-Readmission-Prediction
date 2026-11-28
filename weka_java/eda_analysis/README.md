@@ -52,6 +52,20 @@ one CSV, one PNG, and a manifest under `target/smoke`. The manifest records the
 input and output checksums. Running the command again preserves identical files.
 Pass `--overwrite` as the last argument to replace a differing sample deliberately.
 
+## Export the EDA overview for verification
+
+From the repository root after building the module:
+
+```bash
+java -cp "$MODULE/target/classes;$MODULE/target/dependency/*" \
+  readmission.eda.EdaOverview . "$MODULE/target/eda-overview-check"
+```
+
+The overview includes 28 tables for cohort selection, field definitions, completeness,
+distributions, admission context, and laboratory recording. The requested verification
+directory contains the CSV files and `eda_overview_manifest.json` under
+`tables/eda/java`.
+
 ## Display the sample in Jupyter
 
 Install the [JJava 1.0-a8 kernel](https://github.com/dflib/jjava/releases/tag/1.0-a8)
