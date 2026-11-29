@@ -106,3 +106,50 @@ Use `--output-dir <directory>` to write a separate copy or `--overwrite` to
 replace differing generated artifacts after reviewing the changes. Analysis
 describes the full prepared cohort, including Test patients. Apply the comparison
 protocol on the appropriate evaluation split.
+
+## Verify Python and Java results
+
+Run these commands from the repository root with the project Python environment active.
+Build the module first. Choose an empty output directory so all four exports are fresh.
+
+```bash
+MODULE="weka_java/eda_analysis"
+CHECK="$MODULE/target/parity-check"
+CP="$MODULE/target/classes;$MODULE/target/dependency/*"
+
+python -m src.eda.export --output-dir "$CHECK"
+python -m src.analysis.export --output-dir "$CHECK"
+java -Djava.awt.headless=true -cp "$CP" readmission.eda.EdaExport --output-dir "$CHECK"
+java -Djava.awt.headless=true -cp "$CP" readmission.analysis.AnalysisExport --output-dir "$CHECK"
+python "$MODULE/verify_exports.py" --output-dir "$CHECK"
+```
+
+On macOS and Linux use a colon between the two classpath entries.
+The same verifier can check the regular exports with `--output-dir outputs`.
+
+| Phase | CSV tables | Data rows | Data cells | Figures | Java HTML pages |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| EDA | 42 | 2,817 | 20,124 | 14 | 7 |
+| Analysis | 29 | 592 | 8,411 | 5 | 5 |
+
+The verifier compares headers, row order, labels, missing fields and numeric values.
+Designated numeric columns accept equivalent decimal representations such as `1` and
+`1.0` with zero tolerance. It verifies manifest checksums for inputs and artifacts,
+plus offline navigation, source table links and figure coverage. Maven runs the two
+chart evidence tests when the prepared cohort is available. They compare the Java
+plot datasets with the source tables. Each backend renders its own PNG files.
+
+For presentation, open `eda/java/index.html` and `analysis/java/index.html` under
+the chosen output directory. Start with the cohort and follow the four Analysis
+directions. Read the within-group readmission rate alongside the number of cases
+the group covers. Compare the two laboratory recording rates within admission type
+6 as well as across the cohort. For diagnoses, distinguish codes seen in three
+positions from the total number of diagnoses recorded. All of these comparisons
+describe the full cohort, including Test patients. Use Train and Validation for
+model or rule selection.
+
+**Reading note for the original Python Analysis notebook.** In the Zero prior visits
+stratum, the Diabetes-only minus neither-observed difference is **−1.32 percentage
+points** at two decimal places. The notebook commentary displays −1.31. The exported
+table (`diagnosis_pair_outcomes.csv`), Java report and written Analysis report give
+the underlying value or its corrected rounding.

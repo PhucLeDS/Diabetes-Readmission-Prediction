@@ -123,7 +123,9 @@ final class AnalysisNarrative {
                         pct(combined.number("confidence_percent")), integer(combined.count("matched_readmissions")), integer(combined.count("matched_patients")))
                 + "The combined condition reached %s fewer recorded readmissions and covered %s of the cohort."
                 .formatted(integer(baseline.count("matched_readmissions") - combined.count("matched_readmissions")),
-                        pct(combined.number("coverage_percent")));
+                        pct(combined.number("coverage_percent")))
+                + "Its confidence differed from the stay condition alone by %s percentage points."
+                .formatted(signed(combined.number("confidence_difference_vs_b_pp")));
     }
 
     List<Finding> clinical() {
@@ -193,6 +195,14 @@ final class AnalysisNarrative {
         var nine = find(counts, data.diagnosisCount, "9");
         int above = counts.stream().filter(row -> !row.matches(data.diagnosisCount, "missing")
                 && row.number(data.diagnosisCount) > 9).mapToInt(row -> row.count("patients")).sum();
+        var nineByHistory = rows(tables, "diagnoses_count_by_history").stream()
+                .filter(row -> row.matches(data.diagnosisCount, "9")).toList();
+        String historyContrast = "";
+        if (has(nineByHistory, "history_group", data.noVisits(), data.anyVisit())) {
+            historyContrast = "At nine diagnoses, the rates were %s with zero recorded prior visits and %s with at least one. "
+                    .formatted(rate(find(nineByHistory, "history_group", data.noVisits())),
+                            rate(find(nineByHistory, "history_group", data.anyVisit())));
+        }
         var positions = rows(tables, "diabetes_diagnosis_position_outcomes");
         var coverage = rows(tables, "diagnosis_position_coverage");
         int complete = coverage.stream().filter(row -> row.count("mapped_positions") == 3).mapToInt(row -> row.count("patients")).sum();
@@ -201,9 +211,10 @@ final class AnalysisNarrative {
         return List.of(new Finding("Total diagnosis count and supplied positions",
                 "Exactly nine diagnoses accounted for %s patients with a readmission rate of %s. "
                         .formatted(integer(nine.count("patients")), rate(nine))
+                        + historyContrast
                         + "%s patients had more than nine diagnoses. The source supplies only three ICD-9 positions for code-level analysis."
                         .formatted(integer(above)),
-                "diagnosis_count_outcomes", "diagnosis_position_coverage"),
+                "diagnosis_count_outcomes", "diagnoses_count_by_history", "diagnosis_position_coverage"),
                 new Finding("Coverage sensitivity and Diabetes code position",
                         "Patients with at least one missing or unmapped position had a readmission rate of %s. "
                                 .formatted(share(data.totalPositive - completePositive, data.patients.size() - complete))

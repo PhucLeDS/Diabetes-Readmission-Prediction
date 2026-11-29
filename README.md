@@ -182,6 +182,8 @@ python -m unittest discover -s tests -v
 
 The tests cover source integrity, attribute order, partition membership, CSV and ARFF values, checksums, reconciliation across tables, and output protection. Integration tests require the corresponding input data. [Data Preparation validation](reports/01_data_preparation.md#10-final-validation) · [EDA validation](reports/02_eda.md#9-reproduction-and-validation) · [Analysis validation](reports/03_analysis.md#reproduction-and-validation)
 
+To reproduce the cross-language check, export both implementations into one verification directory and run the comparison tool. It checks every cell of the 71 EDA and Analysis tables, the input and output checksums, and the HTML links to all 19 Java figures. [Python–Java verification instructions](weka_java/eda_analysis/README.md#verify-python-and-java-results)
+
 Two independent Preparation runs reproduced **19 files** byte for byte against the pre-refactor baseline and each other. Both raw files retained their approved checksums. Weka **3.9.7** loaded all six ARFF files and verified compatible headers for each training stage. [Data Preparation validation](reports/01_data_preparation.md#10-final-validation)
 
 ## Limitations
