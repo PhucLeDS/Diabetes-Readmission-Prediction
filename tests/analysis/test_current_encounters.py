@@ -12,7 +12,7 @@ from src.io_utils import read_json
 class CurrentEncounterTests(TestCase):
     def test_stay_boundaries_and_values_requiring_separate_reporting(self):
         days = pd.Series([0, 1, 3, 4, 7, 8, 14, 15, None], dtype="Int64")
-        intervals = read_json(ANALYSIS_CONFIG_PATH)["questions"]["Q2"]["stay_groups"]
+        intervals = read_json(ANALYSIS_CONFIG_PATH)["directions"]["prior_service_use"]["stay_groups"]
         self.assertEqual(stay_groups(days, intervals).tolist(), [
             "outside_configured_range", "1-3", "1-3", "4-7", "4-7", "8-14", "8-14",
             "outside_configured_range", "missing",
@@ -33,7 +33,7 @@ class CurrentEncounterTests(TestCase):
         })
         outcomes = pd.Series(["readmitted", "not_readmitted", "readmitted", "readmitted"], dtype="string")
         profile = profile_current_encounters(AnalysisInputs(predictors, outcomes, config))
-        history = config["questions"]["Q1"]["comparison_groups"]
+        history = config["directions"]["prior_service_use"]["comparison_groups"]
 
         for table in (profile.stay_by_history, profile.diagnoses_count_by_history, profile.primary_diagnosis_by_history):
             totals = table.groupby("history_group")[["patients", "readmissions"]].sum()

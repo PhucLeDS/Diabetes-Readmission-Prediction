@@ -121,7 +121,7 @@ The two recorded readmission categories combine to **28,511/69,990 patients (40.
 | Laboratory recording and treatment documentation | Examine result coverage and recorded treatment alongside prior use and admission type. Report subgroup sizes, unknown values, sparse statuses, and the limits of absent treatment timing. |
 | Diagnosis burden and coding coverage | Compare diagnosis counts, positions, and common co-occurring groups. Track missing positions and overlapping patient groups when interpreting readmission patterns. |
 
-Synthesize the results across these directions and report both group-specific rates and the number of recorded cases represented. The existing [Analysis notebook](../notebooks/04_analysis.ipynb) and [Analysis Report](03_analysis.md) contain earlier readmission analyses. The directions above identify further comparisons to consider in a later Analysis revision.
+The integrated readmission analysis follows these four directions. It reports group-specific rates alongside the number of recorded cases represented and connects the resulting comparisons to Weka evaluation. [Analysis notebook](../notebooks/04_analysis.ipynb) · [Integrated Results](03_analysis.md#results)
 
 ## 9. Reproduction and Validation
 

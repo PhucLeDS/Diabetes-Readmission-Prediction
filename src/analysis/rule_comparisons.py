@@ -41,23 +41,23 @@ def compare_rule_conditions(analysis: AnalysisInputs) -> pd.DataFrame:
     if not analysis.predictors.index.equals(analysis.target.index):
         raise ValueError("Rule conditions and outcomes must refer to the same rows.")
 
-    questions = analysis.config["questions"]
-    q1, q2, q4 = (questions[key] for key in ("Q1", "Q2", "Q4"))
-    if q4["lift_reference"] != "full_cohort_readmission_rate":
+    service = analysis.config["directions"]["prior_service_use"]
+    conditions_config = service["combined_conditions"]
+    if conditions_config["lift_reference"] != "full_cohort_readmission_rate":
         raise ValueError("Rule lift requires the full cohort readmission rate.")
     history = prior_visit_groups(analysis)
-    no_visits = q1["comparison_groups"][0]
+    no_visits = service["comparison_groups"][0]
     conditions = {
-        "prior_inpatient": analysis.predictors[q1["inpatient_column"]].gt(0),
+        "prior_inpatient": analysis.predictors[service["inpatient_column"]].gt(0),
         "no_recorded_prior_visits": history.eq(no_visits).mask(history.eq(UNKNOWN_HISTORY)),
     }
-    stays = stay_groups(analysis.predictors[q2["stay_column"]], q2["stay_groups"])
-    stay_labels = {interval["label"] for interval in q2["stay_groups"]}
+    stays = stay_groups(analysis.predictors[service["stay_column"]], service["stay_groups"])
+    stay_labels = {interval["label"] for interval in service["stay_groups"]}
     positive = analysis.target.eq(CLASS_LABELS[1])
     thresholds = analysis.config["small_groups"]
     records = []
 
-    for rule in q4["rules"]:
+    for rule in conditions_config["rules"]:
         history_condition = rule["history_condition"]
         stay_group = rule["stay_group"]
         if history_condition not in conditions or stay_group not in stay_labels:

@@ -74,12 +74,14 @@ def _insulin_pairs(recorded: pd.DataFrame, unknown: pd.DataFrame) -> pd.DataFram
     }).sort_values("pair_patients", ascending=False, kind="stable", ignore_index=True)
 
 
-def _flag_reconciliation(
-    cohort: pd.DataFrame, retained: pd.DataFrame, excluded: pd.DataFrame, unknown: pd.DataFrame,
+def reconcile_medication_flags(
+    cohort: pd.DataFrame, retained: pd.DataFrame, excluded: pd.DataFrame,
 ) -> pd.DataFrame:
-    non_no_count, has_up_or_down = retained_medication_flag_measures(retained)
+    """Check source flag discrepancies against retained and excluded medication records."""
+    has_recorded = retained.isin(RECORDED_STATUSES).any(axis=1)
+    has_up_or_down = retained.isin(ADJUSTED_STATUSES).any(axis=1)
     comparisons = (
-        ("diabetesMed", "Yes", "no recorded non-No status", non_no_count.eq(0), RECORDED_STATUSES),
+        ("diabetesMed", "Yes", "no recorded non-No status", ~has_recorded, RECORDED_STATUSES),
         ("change", "Ch", "no recorded Up or Down status", ~has_up_or_down, ADJUSTED_STATUSES),
     )
     records = []
@@ -92,7 +94,7 @@ def _flag_reconciliation(
         states = pd.Series("no_matching_status_recorded", index=excluded_cases.index, dtype="string")
         states.loc[unknown_excluded] = "unknown"
         states.loc[matches.any(axis=1)] = "matching_status_recorded"
-        unknown_retained = unknown.loc[compare].any(axis=1)
+        unknown_retained = ~retained.loc[compare].isin(MEDICATION_LEVELS).all(axis=1)
         for state in ("matching_status_recorded", "no_matching_status_recorded", "unknown"):
             mask = states.eq(state)
             patients = int(mask.sum())
@@ -125,5 +127,5 @@ def profile_medication_detail(cohort: pd.DataFrame, source_cohort: pd.DataFrame)
     return MedicationDetail(
         medication_count_distribution=_medication_distribution(recorded, adjusted, unknown),
         insulin_medication_pairs=_insulin_pairs(recorded, unknown),
-        medication_flag_reconciliation=_flag_reconciliation(cohort, retained, excluded, unknown),
+        medication_flag_reconciliation=reconcile_medication_flags(cohort, retained, excluded),
     )

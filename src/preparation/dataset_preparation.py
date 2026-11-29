@@ -19,7 +19,9 @@ from src.preparation.data_loading import (
     COUNT_COLUMNS, ENCOUNTER_COLUMNS, ENCOUNTER_SHA256, ID_COLUMNS,
     MAPPING_SHA256, TARGET_COLUMN, TARGET_LABELS, RawTable, parse_ids_mapping,
 )
-from src.validation import validate_required_columns, validate_schema, validate_target, validate_unique_ids
+from src.validation import (
+    validate_partitions, validate_required_columns, validate_schema, validate_target, validate_unique_ids,
+)
 
 
 COHORT_DATA_PATH = INTERIM_DIR / "cohort.csv"
@@ -32,6 +34,26 @@ AUDIT_COLUMNS = (
     "cleaned_empty", "eligible_empty", "cohort_empty",
     "cleaned_missing_rate", "eligible_missing_rate", "cohort_missing_rate",
 )
+
+
+def read_preparation_artifact(
+    path: Path, project_root: Path, manifest: dict, *, expected_columns: tuple[str, ...] | None = None,
+) -> pd.DataFrame:
+    """Read a CSV after checking it against the Preparation manifest."""
+    key = path.relative_to(PROJECT_ROOT).as_posix()
+    artifact = project_root / key
+    if sha256_file(artifact) != manifest["artifact_sha256"][key]:
+        raise ValueError(f"{key} differs from the preparation manifest.")
+    return read_csv(artifact, expected_columns=expected_columns)
+
+
+def align_source_cohort(cohort: pd.DataFrame, source: pd.DataFrame) -> pd.DataFrame:
+    """Align matching source encounters to a cohort with one encounter per patient."""
+    cohort_keys = cohort.loc[:, list(ID_COLUMNS)].itertuples(index=False, name=None)
+    source_keys = source.loc[:, list(ID_COLUMNS)].itertuples(index=False, name=None)
+    validate_partitions(cohort_keys, {"source cohort": source_keys})
+    validate_unique_ids(cohort["patient_nbr"], name="cohort patient_nbr")
+    return source.set_index("encounter_id", drop=False).loc[cohort["encounter_id"]].set_axis(cohort.index)
 
 
 @dataclass

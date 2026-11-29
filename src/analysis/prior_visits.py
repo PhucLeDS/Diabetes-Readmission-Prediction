@@ -5,16 +5,14 @@ from itertools import product
 
 import pandas as pd
 
+from src.analysis.config import UNKNOWN_HISTORY, validate_history_reference, validate_inpatient_groups
 from src.analysis.data import AnalysisInputs
 from src.analysis.outcomes import summarize_group_outcomes
 
 
-UNKNOWN_HISTORY = "unknown"
-
-
 @dataclass
 class PriorVisitProfile:
-    """The four aggregate tables used to answer Q1."""
+    """Outcome summaries for prior service use and the history alert."""
 
     prior_visit_summary: pd.DataFrame
     prior_visit_combinations: pd.DataFrame
@@ -24,9 +22,10 @@ class PriorVisitProfile:
 
 def prior_visit_groups(analysis: AnalysisInputs) -> pd.Series:
     """Classify the three service counts using the configured joint missing policy."""
-    question = analysis.config["questions"]["Q1"]
-    no_visits, any_visit = question["comparison_groups"]
-    visits = analysis.predictors[question["visit_columns"]]
+    service = analysis.config["directions"]["prior_service_use"]
+    validate_history_reference(service)
+    no_visits, any_visit = service["comparison_groups"]
+    visits = analysis.predictors[service["visit_columns"]]
     complete = visits.notna().all(axis=1)
     has_visit = visits.gt(0).any(axis=1)
     return (
@@ -49,6 +48,7 @@ def _visit_combinations(visits: pd.DataFrame, history: pd.Series) -> tuple[pd.Da
 
 
 def _inpatient_levels(counts: pd.Series, intervals: list[dict]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    validate_inpatient_groups(intervals)
     levels = pd.Series(UNKNOWN_HISTORY, index=counts.index, dtype="string", name="inpatient_level")
     labels = []
     for interval in intervals:
@@ -90,10 +90,10 @@ def _history_rule_metrics(summary: pd.DataFrame, comparison_groups: list[str]) -
 
 def profile_prior_visits(analysis: AnalysisInputs) -> PriorVisitProfile:
     """Compare service history groups and measure the fixed alert on complete histories."""
-    question = analysis.config["questions"]["Q1"]
+    service = analysis.config["directions"]["prior_service_use"]
     thresholds = analysis.config["small_groups"]
     history = prior_visit_groups(analysis)
-    comparison_groups = question["comparison_groups"]
+    comparison_groups = service["comparison_groups"]
     history_order = list(comparison_groups)
     if history.eq(UNKNOWN_HISTORY).any():
         history_order.append(UNKNOWN_HISTORY)
@@ -101,10 +101,10 @@ def profile_prior_visits(analysis: AnalysisInputs) -> PriorVisitProfile:
         history.to_frame(), pd.DataFrame({history.name: history_order}), analysis.target, **thresholds,
     )
 
-    flags, flag_order = _visit_combinations(analysis.predictors[question["visit_columns"]], history)
+    flags, flag_order = _visit_combinations(analysis.predictors[service["visit_columns"]], history)
     combinations = summarize_group_outcomes(flags, flag_order, analysis.target, **thresholds)
     levels, level_order = _inpatient_levels(
-        analysis.predictors[question["inpatient_column"]], question["inpatient_groups"],
+        analysis.predictors[service["inpatient_column"]], service["inpatient_groups"],
     )
     inpatient = summarize_group_outcomes(levels, level_order, analysis.target, **thresholds)
     return PriorVisitProfile(summary, combinations, inpatient, _history_rule_metrics(summary, comparison_groups))

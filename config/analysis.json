@@ -7,9 +7,13 @@
     "minimum_patients": 30,
     "minimum_per_class": 5
   },
-  "questions": {
-    "Q1": {
-      "question": "How many recorded readmissions does a prior service use alert capture or miss?",
+  "directions": {
+    "cohort_composition": {
+      "title": "Cohort composition and outcome coverage",
+      "evaluation": "Verify patient counts and class prevalence for the comparison split. If a discharge-description sensitivity check is reported, apply the same scope to all approaches without changing the evaluation cohort."
+    },
+    "prior_service_use": {
+      "title": "Prior service use and admission context",
       "visit_columns": [
         "number_outpatient",
         "number_emergency",
@@ -40,10 +44,6 @@
       ],
       "alert_rule": "Alert when any of the three counts is greater than zero.",
       "missing_policy": "Flag rows with an empty history count as unknown for joint groups. Report them separately from rule metrics.",
-      "evaluation": "Compare precision, recall, alert counts and missed cases on the same evaluation patients, including errors among patients with no recorded prior visits."
-    },
-    "Q2": {
-      "question": "How do current encounter characteristics relate to recorded readmission within each prior service group?",
       "stay_column": "time_in_hospital",
       "stay_groups": [
         {
@@ -62,15 +62,37 @@
           "maximum": 14
         }
       ],
-      "diagnoses_count_column": "number_diagnoses",
-      "primary_diagnosis_column": "diag_1_group",
-      "focus_group": "no_recorded_prior_visits",
-      "comparison_group": "any_recorded_prior_visit",
-      "grouping_policy": "The stay intervals include both endpoints. Keep each observed diagnosis count and diagnosis group, including the source grouping labels Missing and Unmapped. Report blank fields or stay values outside the configured intervals.",
-      "evaluation": "Compare a model using only the three history counts with the same approach after adding the current encounter predictors specified here. Compare recall and false positives among patients with no recorded prior visits."
+      "grouping_policy": "Stay intervals include both endpoints. Keep missing or out-of-range stays separate.",
+      "admission_context": {
+        "detail_admission_type_count": 3,
+        "selection": "Rank observed nonblank admission type codes by patient count, then by code for ties.",
+        "current_service_columns": [
+          "num_lab_procedures",
+          "num_procedures",
+          "num_medications"
+        ]
+      },
+      "combined_conditions": {
+        "rules": [
+          {
+            "history_condition": "prior_inpatient",
+            "stay_group": "8-14"
+          },
+          {
+            "history_condition": "no_recorded_prior_visits",
+            "stay_group": "8-14"
+          }
+        ],
+        "history_condition_definitions": {
+          "prior_inpatient": "At least one prior inpatient visit is recorded.",
+          "no_recorded_prior_visits": "All three prior service counts are zero."
+        },
+        "lift_reference": "full_cohort_readmission_rate"
+      },
+      "evaluation": "Compare the fixed prior-visit alert with the model on the same patients and examine errors among patients with zero recorded visits. For mined history and stay rules, compare the intersection with its component conditions."
     },
-    "Q3": {
-      "question": "How much of the cohort do laboratory results and treatment records cover, and what readmission rates do these groups have?",
+    "clinical_documentation": {
+      "title": "Laboratory recording and treatment documentation",
       "result_levels": {
         "A1Cresult": [
           "Norm",
@@ -124,26 +146,13 @@
         ]
       },
       "missing_policy": "Preserve the source levels. Report empty or invalid values separately from the laboratory category None.",
-      "evaluation": "Check coverage and readmission counts for rules involving these attributes. Compare model performance by recorded laboratory result status."
+      "evaluation": "Compare model performance across laboratory recording groups and assess coverage and positive cases reached by rules involving recorded tests or medications."
     },
-    "Q4": {
-      "question": "How does confidence for each combined condition compare with confidence for its individual conditions?",
-      "rules": [
-        {
-          "history_condition": "prior_inpatient",
-          "stay_group": "8-14"
-        },
-        {
-          "history_condition": "no_recorded_prior_visits",
-          "stay_group": "8-14"
-        }
-      ],
-      "history_condition_definitions": {
-        "prior_inpatient": "At least one prior inpatient visit is recorded.",
-        "no_recorded_prior_visits": "All three prior service counts are zero."
-      },
-      "lift_reference": "full_cohort_readmission_rate",
-      "evaluation": "Compare rule coverage, support, confidence and lift with rules mined on Train and checked on Validation using the same counting definitions."
+    "diagnosis_coding": {
+      "title": "Diagnosis burden and coding coverage",
+      "diagnoses_count_column": "number_diagnoses",
+      "primary_diagnosis_column": "diag_1_group",
+      "evaluation": "Compare errors across diagnosis coding groups. When testing an alternative diagnosis representation, use the same development patients and report coverage alongside performance."
     }
   }
 }

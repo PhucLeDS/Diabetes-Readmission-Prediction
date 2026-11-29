@@ -41,21 +41,23 @@ def stay_groups(days: pd.Series, intervals: list[dict]) -> pd.Series:
 
 
 def profile_current_encounters(analysis: AnalysisInputs) -> CurrentEncounterProfile:
-    """Summarize all three characteristics using the same Q1 history assignments."""
-    question = analysis.config["questions"]["Q2"]
+    """Summarize stay and diagnosis characteristics by recorded service history."""
+    directions = analysis.config["directions"]
+    service = directions["prior_service_use"]
+    diagnosis = directions["diagnosis_coding"]
     history = prior_visit_groups(analysis)
-    history_order = [question["focus_group"], question["comparison_group"]]
+    history_order = list(service["comparison_groups"])
     if history.eq(UNKNOWN_HISTORY).any():
         history_order.append(UNKNOWN_HISTORY)
 
-    stays = stay_groups(analysis.predictors[question["stay_column"]], question["stay_groups"])
-    stay_order = [interval["label"] for interval in question["stay_groups"]]
+    stays = stay_groups(analysis.predictors[service["stay_column"]], service["stay_groups"])
+    stay_order = [interval["label"] for interval in service["stay_groups"]]
     stay_order.extend(label for label in (MISSING_STAY, OUTSIDE_STAY_RANGE) if stays.eq(label).any())
 
-    diagnosis_counts = analysis.predictors[question["diagnoses_count_column"]]
+    diagnosis_counts = analysis.predictors[diagnosis["diagnoses_count_column"]]
     count_order = diagnosis_counts.drop_duplicates().sort_values().tolist()
     primary_diagnosis = (
-        analysis.predictors[question["primary_diagnosis_column"]].fillna("").replace("", "Blank field")
+        analysis.predictors[diagnosis["primary_diagnosis_column"]].fillna("").replace("", "Blank field")
     )
     diagnosis_order = sorted(primary_diagnosis.unique())
 

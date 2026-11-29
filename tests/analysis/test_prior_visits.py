@@ -1,4 +1,4 @@
-"""Check Q1 reconciliation and the treatment of incomplete service histories."""
+"""Check prior service reconciliation and the treatment of incomplete service histories."""
 
 from unittest import TestCase
 
@@ -12,7 +12,7 @@ from src.io_utils import read_json
 class PriorVisitTests(TestCase):
     def inputs(self, visits, outcomes):
         config = read_json(ANALYSIS_CONFIG_PATH)
-        predictors = pd.DataFrame(visits, columns=config["questions"]["Q1"]["visit_columns"], dtype="Int64")
+        predictors = pd.DataFrame(visits, columns=config["directions"]["prior_service_use"]["visit_columns"], dtype="Int64")
         return AnalysisInputs(predictors, pd.Series(outcomes, dtype="string"), config)
 
     def test_missing_history_keeps_unknown_counts_out_of_the_rule_metrics(self):

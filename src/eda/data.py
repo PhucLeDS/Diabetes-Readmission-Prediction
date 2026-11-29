@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.io_utils import read_csv, read_json, sha256_file
+from src.io_utils import read_json
 from src.paths import IDS_MAPPING_PATH, PROJECT_ROOT
 from src.preparation.data_cleaning import CLEANED_DATA_PATH
 from src.preparation.data_loading import (
@@ -18,8 +18,9 @@ from src.preparation.dataset_preparation import (
     PREPARATION_CONFIG_PATH,
     PREPARATION_MANIFEST_PATH,
     UNCLEAR_DISCHARGE_DESCRIPTIONS,
+    align_source_cohort,
+    read_preparation_artifact,
 )
-from src.validation import validate_partitions, validate_unique_ids
 
 ADMISSION_COLUMNS = ("admission_type_id", "admission_source_id")
 MEDICATION_COLUMNS = (
@@ -143,27 +144,8 @@ def _column_dictionary(schema: list[dict[str, str]]) -> pd.DataFrame:
     return pd.DataFrame.from_records(records)
 
 
-def _read_preparation_artifact(
-    path: Path, project_root: Path, manifest: dict, *, expected_columns: tuple[str, ...] | None = None,
-) -> pd.DataFrame:
-    key = path.relative_to(PROJECT_ROOT).as_posix()
-    artifact = project_root / key
-    if sha256_file(artifact) != manifest["artifact_sha256"][key]:
-        raise ValueError(f"{key} differs from the preparation manifest.")
-    return read_csv(artifact, expected_columns=expected_columns)
-
-
-def align_source_cohort(cohort: pd.DataFrame, source: pd.DataFrame) -> pd.DataFrame:
-    """Align matching source encounters to a cohort with one encounter per patient."""
-    cohort_keys = cohort.loc[:, list(ID_COLUMNS)].itertuples(index=False, name=None)
-    source_keys = source.loc[:, list(ID_COLUMNS)].itertuples(index=False, name=None)
-    validate_partitions(cohort_keys, {"source cohort": source_keys})
-    validate_unique_ids(cohort["patient_nbr"], name="cohort patient_nbr")
-    return source.set_index("encounter_id", drop=False).loc[cohort["encounter_id"]].set_axis(cohort.index)
-
-
 def _load_source_cohort(project_root: Path, manifest: dict, prepared: pd.DataFrame) -> pd.DataFrame:
-    source = _read_preparation_artifact(
+    source = read_preparation_artifact(
         COHORT_DATA_PATH, project_root, manifest, expected_columns=ENCOUNTER_COLUMNS,
     )
     return align_source_cohort(prepared, source)
@@ -183,11 +165,11 @@ def load_eda_inputs(*, project_root: Path = PROJECT_ROOT) -> EdaInputs:
         raise ValueError("The preparation manifest cohort flow differs from the prepared cohort.")
 
     source_cohort = _load_source_cohort(project_root, manifest, cohort)
-    cleaned = _read_preparation_artifact(
+    cleaned = read_preparation_artifact(
         CLEANED_DATA_PATH, project_root, manifest, expected_columns=ENCOUNTER_COLUMNS,
     )
     config = read_json(project_root / PREPARATION_CONFIG_PATH.relative_to(PROJECT_ROOT))
-    audit = _read_preparation_artifact(FEATURE_AUDIT_PATH, project_root, manifest)
+    audit = read_preparation_artifact(FEATURE_AUDIT_PATH, project_root, manifest)
     decisions = audit.loc[
         audit["action"].isin(["drop_source", "replaced_diagnosis", "not_created"]),
         ["column", "action", "input_stage", "output_column", "reason"],

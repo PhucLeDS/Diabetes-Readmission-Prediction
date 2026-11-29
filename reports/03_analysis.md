@@ -1,109 +1,106 @@
-# Readmission Analysis Report
+# Readmission Analysis
 
-## 1. Purpose and Scope
+## Scope and Data
 
-This analysis examines four questions about the relationships between prior service use, information from a representative inpatient encounter, and recorded readmission. The findings provide reference points for evaluating Any Readmission rules and models in Weka. The intended prediction point is near discharge. [Analysis notebook](../notebooks/04_analysis.ipynb) · [Analysis configuration](../config/analysis.json)
+This analysis follows four directions identified in EDA. It traces cohort selection, compares prior service use and admission context, measures laboratory and treatment documentation, and examines how diagnosis coding changes the comparisons. The intended prediction point is near discharge. [EDA directions](02_eda.md#8-directions-for-readmission-analysis) · [Analysis notebook](../notebooks/04_analysis.ipynb) · [Analysis configuration](../config/analysis.json)
 
-The input is `data/processed/full_prepared.csv`, with **69,990 patients**, one representative encounter per patient, and **32 predictors**. The cohort contains **28,511 positive cases (40.74%)** and **41,479 negative cases (59.26%)**. The positive class combines the source labels `<30` and `>30`. The source label `NO` indicates that no readmission was recorded within the dataset's observation coverage. [Target mapping](../config/target_mapping.json) · [Data Preparation Report](01_data_preparation.md) · [EDA Report](02_eda.md)
+The prepared cohort contains **69,990 patients**, one representative encounter per patient, and **32 predictors**. **28,511 patients (40.74%)** had a recorded readmission. The positive class combines the source labels `<30` and `>30`. The other **41,479 patients (59.26%)** had no readmission recorded within the source observation coverage. The source lacks exact follow-up durations and timestamps that establish encounter chronology. [Target mapping](../config/target_mapping.json) · [Data preparation limitations](01_data_preparation.md#11-methodological-limitations)
 
-The analysis uses the full cohort, including patients assigned to Test. The rates below describe the historical cohort. Record any influence of the analysis on feature, rule, threshold, or model choices, and use development data to evaluate those choices. Using full-cohort results to adjust an approach reduces the independence of the Test evaluation. Report that influence when interpreting the final evaluation.
+The descriptive analysis includes patients assigned to Test. Develop and select features, thresholds, rules, and models using Train and Validation. Report any influence of the full-cohort findings on those choices when interpreting the final Test evaluation. The availability of individual encounter fields at the intended prediction point remains unverified.
 
-## 2. Statistical Conventions
+## Statistical Conventions
 
-Let $N$ be the number of patients in the cohort, $Y$ the number of recorded readmissions, $n$ the number of patients in a group or matching a condition, and $y$ the number of recorded readmissions among them.
+Let N be the number of patients in the cohort, Y the number with a recorded readmission, n the number in a group, and y the recorded readmissions in that group.
 
-| Measure | Calculation | Interpretation |
+| Measure | Calculation | Denominator |
 | --- | --- | --- |
-| Coverage | $n/N$ | Share of the cohort in the group or matching the condition |
-| Within-group readmission rate | $y/n$ | Share of the group with a recorded readmission |
-| Share of positive cases | $y/Y$ | Share of all recorded readmissions contained in the group |
-| Rule support | $y/N$ | Share of the cohort matching the condition and having a recorded readmission |
-| Rule confidence | $y/n$ | Share of patients matching the condition who have a recorded readmission |
-| Lift | $(y/n)/(Y/N)$ | Rule confidence relative to the cohort readmission rate |
+| Coverage | n/N | Full cohort |
+| Within-group readmission rate | y/n | Patients in the group |
+| Share of recorded readmissions | y/Y | All recorded readmissions in the cohort |
+| Difference in readmission rates | Group rate minus reference rate | Each rate uses its own group |
+| Rule support | y/N | Full cohort |
+| Rule confidence | y/n | Confirmed matches to the condition |
+| Rule lift | (y/n)/(Y/N) | Cohort readmission rate |
 
-Tables flag groups with fewer than 30 patients or fewer than 5 patients in either outcome class. Their counts remain visible. A rate with a zero denominator is undefined and is written as an empty CSV field. Percentage-point differences are calculated before display rounding.
+Outcome tables flag groups with fewer than 30 patients or fewer than 5 patients in either outcome class. Counts remain visible. Rates with a zero denominator are undefined and exported as empty CSV fields. Percentage-point differences use unrounded rates.
 
-## 3. Q1. How Many Cases Does a History-Based Rule Identify?
+## Results
 
-Prior service use includes outpatient, emergency, and inpatient visit counts recorded in the year before the representative encounter. The rule raises an alert when at least one visit is recorded across these services. Records missing any of the three counts are reported separately as unknown history. All three counts are complete in the current cohort.
+### Cohort Composition and Outcome Coverage
 
-| Recorded history | Patients | Positive cases | Within-group readmission rate | Share of all positive cases |
+The discharge eligibility filter removed **2,423** of **101,766** cleaned encounters. Selecting the smallest eligible encounter ID per patient reduced the **99,343** eligible encounters to **69,990** representative records. Patients aged 80 to 89 accounted for **17,197/101,766 cleaned encounters (16.90%)**, **16,434/99,343 eligible encounters (16.54%)**, and **11,110/69,990 patients (15.87%)** in the selected cohort. The ID rule defines the representative record. Encounter chronology remains unknown. [Stage composition](../outputs/tables/analysis/cohort_stage_composition.csv)
+
+The cohort retained **3,252 patients** with an unclear discharge description. Of these, **1,136 (34.93%)** had a recorded readmission. Among patients with a clear description, **27,375/66,738 (41.02%)** had a recorded readmission. Restricting the calculation to clear descriptions increases the full-cohort rate by **0.28 percentage points**, from **40.74%** to **41.02%**. The subgroup contrast is larger than its effect on the overall rate. [Discharge sensitivity](../outputs/tables/analysis/discharge_status_sensitivity.csv)
+
+### Prior Service Use and Admission Context
+
+The three counts describe recorded outpatient, emergency, and inpatient visits in the year before the representative encounter. Every patient in this cohort has all three counts. The analysis protocol groups incomplete histories separately.
+
+| Recorded history | Patients | Recorded readmissions | Within-group rate | Share of recorded readmissions |
 | --- | ---: | ---: | ---: | ---: |
 | All three counts are zero | 51,784 | 18,662 | 36.04% | 65.46% |
 | At least one recorded visit | 18,206 | 9,849 | 54.10% | 34.54% |
 
-The rule raises **18,206 alerts**. Of these, **9,849** patients have a recorded readmission and **8,357** have a negative label, giving a precision of **54.10%**. It identifies **9,849** of the cohort's **28,511** positive cases, giving a recall of **34.54%**, and misses **18,662** cases. It correctly identifies **33,122** negative cases. Patients with a recorded prior visit have a higher within-group readmission rate. Patients with all three counts at zero account for nearly two thirds of all positive cases.
+The fixed alert for any recorded prior visit raises **18,206** alerts with **9,849** true positives and **8,357** false positives. Its precision is **54.10%** and recall is **34.54%**, leaving **18,662** recorded readmissions outside the alert. For inpatient visits alone, the rates are **38.14% (23,569/61,795)** at zero, **55.85% (3,238/5,798)** at one, and **71.09% (1,704/2,397)** at two or more. The eight service combinations and the counts for each service keep these denominators visible. [History outcomes](../outputs/tables/analysis/prior_visit_summary.csv) · [Fixed alert](../outputs/tables/analysis/history_rule_confusion_matrix.csv) · [Inpatient levels](../outputs/tables/analysis/prior_inpatient_levels.csv) · [Service combinations](../outputs/tables/analysis/prior_visit_combinations.csv)
 
-For inpatient visits alone, the readmission rates are **38.14% (23,569/61,795)** for zero visits, **55.85% (3,238/5,798)** for one visit, and **71.09% (1,704/2,397)** for two or more visits. This grouping uses one service count. A patient with zero prior inpatient visits can still have outpatient or emergency visits.
+The **18.06-point** overall difference between the two history groups stayed positive within each of the three most common admission types. It was **18.01 points** for Emergency, **20.76** for Urgent, and **17.10** for Elective. Together, these three admission types covered **62,070/69,990 patients (88.68%)**. The age and admission-source tables show how the history groups differ in composition. Among Emergency admissions with zero recorded prior visits, the rate was **33.62% (4,452/13,242)** for stays of 1–3 days and **42.24% (1,548/3,665)** for stays of 8–14 days. In those same groups the median number of laboratory procedures was **43** and **59**, respectively. These descriptive comparisons are stratified by admission type. Differences in patient characteristics and the time available to record services can still affect them. [Admission history contrasts](../outputs/tables/analysis/prior_history_by_admission_type.csv) · [Stay and history](../outputs/tables/analysis/stay_by_admission_type_and_history.csv) · [Recorded services](../outputs/tables/analysis/current_services_by_admission_type_and_history.csv)
 
-The supporting artifacts are `prior_visit_summary.csv`, `prior_visit_combinations.csv` with all eight combinations, `prior_inpatient_levels.csv`, `history_rule_confusion_matrix.csv`, and `prior_visit_summary.png`.
+The prior inpatient visit condition matched **4,942 recorded readmissions among 8,195 patients** at **60.31%** confidence. Adding a stay of 8–14 days increased confidence by **0.47 percentage points** to **60.77%**, leaving **959 recorded readmissions among 1,578 patients**. The combined rule reached **3,983 fewer recorded readmissions** and covered **2.25%** of the cohort. Its confidence was **14.73 points** above the stay band alone. The second combination, zero recorded visits and an 8–14 day stay, matched **2,935/7,094** for **41.37%** confidence. Its confidence was **5.33 points** above the history condition and **4.67 points** below the stay band. Use these fixed conditions as descriptive comparisons for Weka rules evaluated on the applicable split. [Combined condition comparisons](../outputs/tables/analysis/rule_comparisons.csv)
 
-## 4. Q2. How Do Encounter Characteristics Relate to Readmission?
+### Laboratory Recording and Treatment Documentation
 
-Q2 compares length of stay, diagnosis count, and the ICD-9 group of the first diagnosis within each Q1 history group.
+| Recorded results | Patients | Recorded readmissions | Within-group rate |
+| --- | ---: | ---: | ---: |
+| Neither result | 54,041 | 22,206 | 41.09% |
+| HbA1c only | 12,600 | 4,803 | 38.12% |
+| Glucose only | 3,103 | 1,365 | 43.99% |
+| Both results | 246 | 137 | 55.69% |
 
-| Length of stay | All three history counts are zero | At least one recorded prior visit |
-| --- | ---: | ---: |
-| 1–3 days | 33.09% (8,671/26,203) | 51.17% (4,576/8,943) |
-| 4–7 days | 38.17% (7,056/18,487) | 56.31% (3,710/6,588) |
-| 8–14 days | 41.37% (2,935/7,094) | 58.43% (1,563/2,675) |
+Both results were recorded for **246/69,990 patients (0.35%)**. Admission type code `6` accounted for **215/246 (87.40%)** of them. Within that code, coverage was **215/4,516 (4.76%)**. Its lookup description is `NULL`, which limits interpretation of the concentration. Both results were also uncommon in each history group, with **63/18,206** among patients with recorded prior visits and **183/51,784** among those with zero. [Laboratory patterns](../outputs/tables/analysis/lab_recording_by_outcome.csv) · [Recording by context](../outputs/tables/analysis/lab_recording_by_context.csv)
 
-Among patients with all three history counts at zero, the rate for stays of 8–14 days is **8.28 percentage points** higher than the rate for stays of 1–3 days. In this same history group, the rate is **40.52% (8,606/21,237)** among patients with nine diagnoses, **38.19% (6,228/16,309)** for the first diagnosis group `Circulatory`, and **29.12% (564/1,937)** for `Neoplasms`. Each diagnosis count from 10 through 16 has fewer than 30 patients in this history group. The first diagnosis group `Other_E` contains one patient.
+Across the cohort, the readmission rate was **55.69% (137/246)** with both results and **41.09% (22,206/54,041)** with neither, a difference of **14.60 percentage points**. Within admission type code `6`, the corresponding rates were **55.81% (120/215)** and **50.60% (1,359/2,686)**, a narrower difference of **5.22 points**. The comparison describes the recorded groups within a code whose lookup description is `NULL`. [Laboratory patterns](../outputs/tables/analysis/lab_recording_by_outcome.csv) · [Recording by context](../outputs/tables/analysis/lab_recording_by_context.csv)
 
-These comparisons are unadjusted for differences between patient groups. They provide hypotheses for evaluating the predictive value added by encounter variables. The availability of these variables at the intended prediction point requires verification.
+The distribution of result levels uses the **12,846** recorded HbA1c results or **3,349** recorded glucose results, as applicable. A level's outcome rate uses the number of patients at that level. For glucose, `>300` had a readmission rate of **49.86% (355/712)** compared with **42.15% (717/1,701)** for `Norm`. Literal `None` means no result was recorded. Blank and unrecognized values are treated as unknown. The result field alone cannot establish whether a test took place. [Recorded result levels](../outputs/tables/analysis/lab_results_by_outcome.csv)
 
-The supporting artifacts are `stay_by_history.csv`, `diagnoses_count_by_history.csv`, `primary_diagnosis_by_history.csv`, and `stay_by_history.png`.
+Among **35,722** patients with a recorded insulin status, **7,298 (20.43%)** also had a recorded metformin status. The readmission rate was **38.54% (2,813/7,298)** in that group and **43.40% (12,337/28,424)** among patients with metformin status `No`. Medication counts and dose adjustments cover the 12 retained medication fields. The source reconciliation found matching excluded statuses in **34/34** cases with `diabetesMed = Yes` and no matching retained status, and **1/14,247** cases with `change = Ch` and no retained `Up` or `Down`. These comparisons describe documentation and patient groups. The data provide no basis for attributing the outcome differences to treatment. [Medication count outcomes](../outputs/tables/analysis/medication_count_outcomes.csv) · [Insulin and metformin](../outputs/tables/analysis/insulin_metformin_outcomes.csv) · [Source flag audit](../outputs/tables/analysis/medication_flag_reconciliation.csv)
 
-## 5. Q3. Which Groups Have Laboratory Results and Treatment Records?
+### Diagnosis Burden and Coding Coverage
 
-| Recorded laboratory results | Patients | Coverage | Positive cases | Within-group readmission rate |
+The source total `number_diagnoses` and the three supplied ICD-9 positions describe different fields. Exactly nine diagnoses were recorded for **30,719** patients, of whom **13,955 (45.43%)** had a recorded readmission. Only **73** patients had counts from 10 through 16. The data show a concentration at nine, with each higher count represented by 30 or fewer patients. The source supplies no explanation for that concentration. [Diagnosis count outcomes](../outputs/tables/analysis/diagnosis_count_outcomes.csv)
+
+| Diabetes group in the supplied positions | Patients | Recorded readmissions | Within-group rate | Rate with all three positions mapped |
 | --- | ---: | ---: | ---: | ---: |
-| Neither result recorded | 54,041 | 77.21% | 22,206 | 41.09% |
-| HbA1c only | 12,600 | 18.00% | 4,803 | 38.12% |
-| Glucose only | 3,103 | 4.43% | 1,365 | 43.99% |
-| Both HbA1c and glucose | 246 | 0.35% | 137 | 55.69% |
+| Primary position | 5,748 | 2,462 | 42.83% | 44.67% (2,333/5,223) |
+| Secondary positions only | 21,830 | 8,304 | 38.04% | 38.29% (8,132/21,240) |
+| No Diabetes code observed | 42,412 | 17,745 | 41.84% | 41.91% (17,702/42,243) |
 
-A total of **12,846** patients have a recorded HbA1c result and **3,349** have a recorded glucose result. The distribution of result levels uses patients with a recorded result for the corresponding test as its denominator. The readmission rate for a level uses patients in that level. The glucose `>300` group has a readmission rate of **49.86% (355/712)**, compared with **42.15% (717/1,701)** for `Norm`. The literal `None` indicates that no result is recorded. The field does not establish whether a test was performed for an individual patient.
+Using all three positions identifies **21,830** more patients with a recorded Diabetes code than using the primary position alone. Patients with at least one missing or unmapped position had a readmission rate of **26.79% (344/1,284)**. Patients with all three positions mapped had a rate of **41.00% (28,167/68,706)**. The restricted comparison retained the ordering of the three Diabetes position rates in a subset with a higher overall readmission rate. The cohort already consists of patients with diabetes. The position groups describe where the supplied codes occur. [Position coverage](../outputs/tables/analysis/diagnosis_position_coverage.csv) · [Position outcomes](../outputs/tables/analysis/diabetes_diagnosis_position_outcomes.csv)
 
-The treatment tables retain the source levels of `insulin`, `change`, and `diabetesMed`. For example, the readmission rate is **45.32% (3,319/7,324)** for insulin `Down` and **38.99% (13,361/34,268)** for `No`. These descriptive differences can reflect patient characteristics. A rule requiring both laboratory results can match at most **246** patients in this cohort. Read its confidence alongside its coverage and the number of positive cases it matches.
+The four groups for `Circulatory` and `Diabetes` count each patient once. The readmission rates were **43.56% (11,818/27,133)** for Circulatory only, **37.58% (5,251/13,971)** for Diabetes only, **40.53% (5,515/13,607)** for both, and **38.79% (5,927/15,279)** where neither was observed. Relative to neither observed, Diabetes only was **1.21 points lower** overall, **2.13 points higher** among patients with recorded prior visits, and **1.31 points lower** among those with zero recorded prior visits. The sign change shows why the pooled contrast and the history group contrasts should be read together. [Diagnosis overlap outcomes](../outputs/tables/analysis/diagnosis_pair_outcomes.csv)
 
-The supporting artifacts are `lab_recording_by_outcome.csv`, `lab_results_by_outcome.csv`, `treatment_by_outcome.csv`, and `lab_recording_by_outcome.png`.
+### Interpretation Across the Cohort
 
-## 6. Q4. How Does Combining Conditions Change Confidence?
+The history alert illustrates the difference between a high within-group rate and the number of cases a rule reaches. Admission context changes the size of that contrast. Laboratory recording limits the coverage of rules based on results, and diagnosis position changes which patients a diagnosis rule can match. These findings give Weka comparisons concrete points of reference for case coverage, missed cases, and differences across recorded subgroups.
 
-Both condition pairs include a stay of **8–14 days**. Their respective history conditions are at least one prior inpatient visit and zero recorded visits across all three services. The table shows each individual condition and each intersection. A patient can appear in multiple rows.
+## Weka Evaluation Reference
 
-| Condition | Patients matched | Positive cases matched | Coverage | Support | Confidence | Lift |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| At least one prior inpatient visit | 8,195 | 4,942 | 11.71% | 7.06% | 60.31% | 1.48 |
-| All three prior service counts are zero | 51,784 | 18,662 | 73.99% | 26.66% | 36.04% | 0.88 |
-| Stay of 8–14 days | 9,769 | 4,498 | 13.96% | 6.43% | 46.04% | 1.13 |
-| At least one prior inpatient visit and a stay of 8–14 days | 1,578 | 959 | 2.25% | 1.37% | 60.77% | 1.49 |
-| All three prior service counts are zero and a stay of 8–14 days | 7,094 | 2,935 | 10.14% | 4.19% | 41.37% | 1.02 |
+The generated `analysis_evaluation_map.csv` connects each direction to a finding, its limitation, the evaluation split, metrics, and source tables. Develop approaches on Train and recalculate every comparator on the same Validation patients. After choosing and locking an approach, fit on Train + Validation and report its final evaluation on the matching Test export.
 
-The first combination has confidence **0.47 percentage points** higher than prior inpatient visits alone and **14.73 points** higher than the stay condition alone. The second combination is **5.33 points** higher than the history condition and **4.67 points** lower than the stay condition. `rule_comparisons.csv` contains six rows because the stay condition appears in both comparisons. Lift uses the full cohort's **40.74%** readmission rate, calculated before rounding.
+| Direction | What to compare on Validation |
+| --- | --- |
+| Cohort composition and outcome coverage | Verify patient counts, outcome counts, and class prevalence on the comparison split. Use the same scope for each approach. |
+| Prior service use and admission context | Compare the fixed alert with the model using precision, recall, alerts, false positives, and missed cases among patients with zero recorded visits. For combined rules, compare matches, coverage, support, confidence, and lift with those of the component conditions. |
+| Laboratory recording and treatment documentation | Report group and positive-case counts, precision and recall by recording pattern, and how many patients and positive cases rules involving laboratory or medication records reach. |
+| Diagnosis burden and coding coverage | Examine error counts by coding group. For alternative representations, keep the evaluation patients fixed and report coverage alongside performance. |
 
-## 7. Weka Evaluation Reference
+## Reproduction and Validation
 
-Use `analysis_evaluation_map.csv` to trace each finding to its limitation, metrics, and supporting tables. Develop rules or models on Train and perform the comparisons on the same patients in Validation. Recalculate both approaches' metrics on the evaluation set used for the comparison.
-
-| Question | Comparison | Results to examine |
-| --- | --- | --- |
-| Q1 | Compare the model with the history-based alert | Precision, recall, alert count, false positives, and missed cases. Examine additional cases identified among patients with all three history counts at zero. |
-| Q2 | Use the same training approach to compare the three history counts with an approach that adds encounter variables | Recall and false-positive counts among patients with all three history counts at zero. |
-| Q3 | Compare model performance by laboratory recording pattern and examine the scope of related rules | Patient and positive-case counts, precision and recall by group, and rule coverage. |
-| Q4 | Compare a combined rule mined on Train with each component condition on Validation | Matched patients and positive cases, coverage, support, confidence, and lift using the same formulas. |
-
-Evaluate the predictive contribution of a variable or combination on evaluation data. The current comparisons describe a cohort with one representative encounter per patient. The smallest eligible ID makes selection reproducible. The source lacks timestamps to establish the first admission, exact follow-up duration, or readmissions outside the recorded coverage. [Data preparation limitations](01_data_preparation.md#11-methodological-limitations)
-
-## 8. Reproduction and Validation
-
-Generate `full_prepared.csv` and the preparation manifest through the data preparation workflow. Open the [Analysis notebook](../notebooks/04_analysis.ipynb) with the project kernel to view the results. From the repository root with the Python environment active, run the following command.
+Run the Preparation notebooks to generate the cleaned encounters, source cohort, prepared CSV, cohort audit, and Preparation manifest. Analysis verifies those inputs and reads the ID lookup and configuration. Open the [Analysis notebook](../notebooks/04_analysis.ipynb) with the project kernel, or run the exporter from the repository root with the project environment active.
 
 ```bash
 python -m src.analysis.export
 ```
 
-The command creates **12 CSV files and one manifest** in `outputs/tables/analysis/` and **3 PNG files** in `outputs/figures/analysis/`. These outputs are generated locally and ignored by Git. Use `--output-dir` for a separate destination. Use `--overwrite` to replace files with different contents after reviewing the change. `analysis_manifest.json` records source paths, SHA-256 checksums, configuration, runtime versions, and statistical denominators.
+The notebook and CLI use the same table builder. The CLI writes **29 CSV tables and one manifest** to `outputs/tables/analysis/` and **5 PNG figures** to `outputs/figures/analysis/`. Git ignores these generated artifacts. Use `--output-dir` to reproduce the export in a separate location, or `--overwrite` to replace differing artifacts after reviewing the change. The manifest records inputs, checksums, configuration, runtime versions, statistical conventions, and output hashes. [Python requirements](../requirements.txt)
 
-The verified environment used Python **3.13.5**, pandas **3.1.1**, NumPy **2.5.5**, Matplotlib **3.11.2**, and FreeType **2.14.3**. Two independent CLI runs reproduced all **16 files byte for byte**. The notebook ran **12 code cells** in a fresh kernel, displayed **3 figures**, and produced **12 tables matching the exported CSVs**. Independent counts verified **18 rows** across Q1–Q4. All **81 repository checks** passed at the Analysis handoff. A separate export for this report also matched all 16 files at the default location. [Python requirements](../requirements.txt) · [Analysis checks](../tests/analysis/)
+The notebook executed **19 code cells** in a fresh Jupyter kernel and produced **5 figures**. All 29 tables constructed in the notebook matched their CLI exports. Two independent CLI runs reproduced all **35 files** byte for byte, and the raw and Preparation file checksums matched the Preparation manifest. All **105 repository tests** passed. [Analysis checks](../tests/analysis/)
