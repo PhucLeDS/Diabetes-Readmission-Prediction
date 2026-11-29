@@ -1,3 +1,5 @@
+package Discretize;
+
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -291,7 +293,7 @@ public final class D12Runner {
         boolean available = Files.isRegularFile(fullPrepared) && Files.isRegularFile(manifest);
         String status = available ? "BLOCKED_REQUIRES_ROW_LINK_VALIDATION" : "BLOCKED_MISSING_LINKAGE_FILES";
         String reason = available
-                ? "Both candidate sources exist, but D12Runner does not emit B2 until encounter_id membership and row order are explicitly validated against the canonical split ARFFs."
+                ? "Both candidate sources exist, but Discretize.D12Runner does not emit B2 until encounter_id membership and row order are explicitly validated against the canonical split ARFFs."
                 : "No verified B2 join was available for this run. Expected data/processed/full_prepared.csv (encounter_id + original readmitted) and outputs/preparation/split_manifest.csv (encounter_id + split). Do not join by predictor values.";
         return List.of(new String[]{"status", "required_full_prepared_csv", "required_split_manifest", "reason"},
                 new String[]{status, fullPrepared.toString(), manifest.toString(), reason});
