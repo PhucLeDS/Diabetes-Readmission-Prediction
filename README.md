@@ -93,13 +93,15 @@ Develop rules and models on Train. Fit data-dependent transforms on Train or wit
 | `notebooks/` | Workflow entry points and displayed results |
 | `config/` | Cleaning, cohort, predictor, target, split, and Analysis policies |
 | `outputs/preparation/` | Generated audits and manifests |
-| `outputs/tables/eda/` | Locally generated aggregate EDA tables and manifest |
-| `outputs/figures/eda/` | Locally generated EDA figures |
-| `outputs/tables/analysis/` | Locally generated Analysis tables, Weka evaluation reference, and manifest |
-| `outputs/figures/analysis/` | Locally generated Analysis figures |
+| `outputs/tables/eda/{python,java}/` | Aggregate EDA tables and the manifest for each implementation |
+| `outputs/figures/eda/{python,java}/` | EDA figures for each implementation |
+| `outputs/html/eda/java/` | Offline Java EDA report linking to the generated Java tables and figures |
+| `outputs/tables/analysis/{python,java}/` | Analysis tables, Weka evaluation reference, and the manifest for each implementation |
+| `outputs/figures/analysis/{python,java}/` | Analysis figures for each implementation |
+| `outputs/html/analysis/java/` | Offline Java Analysis report linking to the generated Java tables and figures |
 | `reports/` | Methods and verified preparation, EDA, and Analysis results |
 | `tests/` | Unit and end-to-end tests |
-| `weka_java/` | Weka Java code: `model_training/` (classifier pipeline and tests) and `data_mining/` (reserved) |
+| `weka_java/` | Weka Java modules for EDA and Analysis, model training, and reserved data mining work |
 
 ## Installation and Usage
 
@@ -152,6 +154,8 @@ python -m src.eda.export
 
 The command creates **42 CSV tables, 14 PNG figures, and one manifest**, including `eda_findings.csv` and `eda_analysis_directions.csv`. Use `--output-dir` to export to a separate location. The exporter reuses identical existing files and stops if an existing artifact differs. Use `--overwrite` to replace differing local EDA artifacts after reviewing the change. Generated EDA tables and figures are ignored by Git and can be recreated with this command.
 
+The Java Weka export presents the same EDA results in an offline HTML report. Open `outputs/html/eda/java/index.html` after exporting the Java artifacts. [Java Weka build and export guide](weka_java/eda_analysis/README.md)
+
 ### Analyze Readmission
 
 Run the Preparation notebooks to generate the cleaned encounters, source cohort, prepared CSV, cohort audit, and Preparation manifest. Open [04_analysis.ipynb](notebooks/04_analysis.ipynb), select the **Python (Diabetes Readmission)** kernel, and run every cell. From the repository root with the environment active, generate the Analysis outputs with the following command.
@@ -161,6 +165,8 @@ python -m src.analysis.export
 ```
 
 The command creates **29 CSV tables, 5 PNG figures, and one manifest** in the Analysis output directories. These files are generated locally and ignored by Git. Use `--output-dir` for a separate destination and `--overwrite` to replace files with different contents after reviewing the change.
+
+The Java Weka export presents the same Analysis tables and chart measures in an offline HTML report. Open `outputs/html/analysis/java/index.html` after exporting the Java artifacts. [Java Weka build and export guide](weka_java/eda_analysis/README.md)
 
 ### Use the ARFF files in Weka
 
@@ -175,6 +181,8 @@ python -m unittest discover -s tests -v
 ```
 
 The tests cover source integrity, attribute order, partition membership, CSV and ARFF values, checksums, reconciliation across tables, and output protection. Integration tests require the corresponding input data. [Data Preparation validation](reports/01_data_preparation.md#10-final-validation) · [EDA validation](reports/02_eda.md#9-reproduction-and-validation) · [Analysis validation](reports/03_analysis.md#reproduction-and-validation)
+
+To reproduce the cross-language check, export both implementations into one verification directory and run the comparison tool. It checks every cell of the 71 EDA and Analysis tables, the input and output checksums, and the HTML links to all 19 Java figures. [Python–Java verification instructions](weka_java/eda_analysis/README.md#verify-python-and-java-results)
 
 Two independent Preparation runs reproduced **19 files** byte for byte against the pre-refactor baseline and each other. Both raw files retained their approved checksums. Weka **3.9.7** loaded all six ARFF files and verified compatible headers for each training stage. [Data Preparation validation](reports/01_data_preparation.md#10-final-validation)
 

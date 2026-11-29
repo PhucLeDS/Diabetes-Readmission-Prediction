@@ -22,6 +22,7 @@ Thumbs.db
 # Java build files and temporary artifacts
 *.class
 /build/
+/weka_java/eda_analysis/target/
 *.tmp
 *.temp
 
@@ -37,11 +38,17 @@ Thumbs.db
 /outputs/preparation/*
 !/outputs/preparation/.gitkeep
 
+# Legacy HTML exports from earlier checkouts
+/outputs/eda/java/
+/outputs/analysis/java/
+
 # Generated EDA artifacts
+/outputs/html/eda/java/
 /outputs/tables/eda/*
 /outputs/figures/eda/*
 
 # Generated Analysis artifacts
+/outputs/html/analysis/java/
 /outputs/tables/analysis/*
 /outputs/figures/analysis/*
 

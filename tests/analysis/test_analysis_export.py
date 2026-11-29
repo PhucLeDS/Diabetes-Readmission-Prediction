@@ -41,6 +41,10 @@ class AnalysisExportTests(TestCase):
         files.pop(MANIFEST_PATH)
         self.assertEqual(Counter(path.suffix for path in files), {".csv": 29, ".png": 5})
         self.assertEqual({path.as_posix(): digest for path, digest in files.items()}, self.manifest["artifact_sha256"])
+        self.assertEqual(MANIFEST_PATH, Path("tables/analysis/python/analysis_manifest.json"))
+        for path in files:
+            root = "tables" if path.suffix == ".csv" else "figures"
+            self.assertEqual(path.parent, Path(root) / "analysis" / "python", path)
         for path in (p for p in files if p.suffix == ".csv"):
             content = (self.output_dir / path).read_bytes()
             self.assertNotIn(b"\r", content)

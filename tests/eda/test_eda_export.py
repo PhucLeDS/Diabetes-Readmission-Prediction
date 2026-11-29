@@ -287,6 +287,10 @@ class EdaExportTests(TestCase):
         files.pop(MANIFEST_PATH.as_posix())
         self.assertEqual(files, manifest["artifact_sha256"])
         self.assertEqual(Counter(Path(path).suffix for path in files), {".csv": 42, ".png": 14})
+        self.assertEqual(MANIFEST_PATH, Path("tables/eda/python/eda_manifest.json"))
+        for name in files:
+            root = "tables" if Path(name).suffix == ".csv" else "figures"
+            self.assertEqual(Path(name).parent, Path(root) / "eda" / "python", Path(name))
         for relative in files:
             if relative.endswith(".csv"):
                 columns = read_csv(self.output_dir / relative).columns
