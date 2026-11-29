@@ -39,6 +39,7 @@ Thumbs.db
 !/outputs/preparation/.gitkeep
 
 # Generated EDA artifacts
+/outputs/eda/java/
 /outputs/tables/eda/*
 /outputs/figures/eda/*
 

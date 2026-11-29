@@ -1,9 +1,12 @@
 package readmission.eda;
 
 import java.util.stream.DoubleStream;
+import org.jfree.chart.renderer.xy.XYBarRenderer;
+import org.jfree.data.xy.XYSeries;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProfileTest {
     @Test
@@ -21,6 +24,28 @@ class ProfileTest {
         assertEquals(EdaValues.Recording.NO, EdaValues.recording("A1Cresult", "None"));
         assertEquals(EdaValues.Recording.UNKNOWN, EdaValues.recording("A1Cresult", ""));
         assertEquals(EdaValues.Recording.UNKNOWN, EdaValues.recording("max_glu_serum", "unexpected"));
+    }
+
+    @Test
+    void preservesIcd9BoundariesAndMissingCategories() {
+        assertEquals("Missing", DiagnosisDetail.group(""));
+        assertEquals("Unmapped", DiagnosisDetail.group("?"));
+        assertEquals("Other_V", DiagnosisDetail.group("v42.1"));
+        assertEquals("Other_E", DiagnosisDetail.group("E888.9"));
+        assertEquals("Diabetes", DiagnosisDetail.group("250.01"));
+        assertEquals("Circulatory", DiagnosisDetail.group("785"));
+        assertEquals("Respiratory", DiagnosisDetail.group("460"));
+    }
+
+    @Test
+    void logarithmicHistogramShowsOnePatientBins() {
+        var bins = new XYSeries("Patients");
+        bins.add(1, 12);
+        bins.add(10, 1);
+        var plot = ChartPanels.histogram("Prior service use", "Visits", bins, true).getXYPlot();
+        assertEquals(1, plot.getDataset().getYValue(0, 1));
+        assertTrue(plot.getRangeAxis().getLowerBound() < 1);
+        assertTrue(((XYBarRenderer) plot.getRenderer()).getBase() < 1);
     }
 
     @Test

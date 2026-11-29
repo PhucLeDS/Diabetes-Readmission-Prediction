@@ -132,13 +132,13 @@ class FoundationTest {
     }
 
     @Test
-    void escapesCsvTextForNotebookDisplay() throws IOException {
-        var file = directory.resolve("notes.csv");
-        Files.writeString(file, "rule,result\n<30,>8 & None\n");
-        var html = NotebookDisplay.table(file);
-        assertTrue(html.contains("<th>rule</th>"));
-        assertTrue(html.contains("<td>&lt;30</td><td>&gt;8 &amp; None</td>"));
-        assertThrows(IOException.class, () -> NotebookDisplay.png(file));
+    void keepsReportFilesUnderThePhaseDirectory() {
+        var bundle = new ArtifactBundle(ArtifactBundle.Phase.EDA);
+        assertEquals(Path.of("eda", "java"), bundle.reportDirectory());
+        assertThrows(IllegalArgumentException.class, () -> bundle.addReportFile("../index.html", ""));
+        assertThrows(IllegalArgumentException.class, () -> bundle.addReportFile("index.csv", ""));
+        bundle.addReportFile("index.html", "<h1>EDA</h1>");
+        assertThrows(IllegalArgumentException.class, () -> bundle.addReportFile("index.html", ""));
     }
 
     private static CsvTable keys(String rows) throws IOException {

@@ -64,13 +64,7 @@ public final class EdaOverview {
     }
 
     private static CsvTable columnDictionary(JsonObject manifest) throws IOException {
-        JsonObject details;
-        try (var resource = EdaOverview.class.getResourceAsStream("column_details.json")) {
-            if (resource == null) {
-                throw new IOException("Missing EDA column definitions.");
-            }
-            details = JsonParser.parseReader(new InputStreamReader(resource, StandardCharsets.UTF_8)).getAsJsonObject();
-        }
+        JsonObject details = resource("column_details.json");
         var table = new ProfileTable("column", "role", "logical_type", "source_column",
                 "meaning", "period", "unit_or_domain", "notes");
         var schema = manifest.getAsJsonArray("schema");
@@ -90,6 +84,15 @@ public final class EdaOverview {
                     definition.get(3).getAsString());
         }
         return table.csv();
+    }
+
+    static JsonObject resource(String name) throws IOException {
+        try (var stream = EdaOverview.class.getResourceAsStream(name)) {
+            if (stream == null) {
+                throw new IOException("Missing EDA resource: " + name);
+            }
+            return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+        }
     }
 
     public static void main(String[] args) throws IOException {

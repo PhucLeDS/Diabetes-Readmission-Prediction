@@ -1,6 +1,7 @@
 package readmission.shared;
 
 import com.google.gson.GsonBuilder;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -13,10 +14,11 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import javax.imageio.ImageIO;
 import org.jfree.chart.ChartUtils;
 import org.jfree.chart.JFreeChart;
 
-/** Collects Java tables and figures and checks for conflicts before publishing. */
+/** Collects Java artifacts and checks for conflicts before publishing. */
 public final class ArtifactBundle {
     public enum Phase { EDA, ANALYSIS }
 
@@ -32,13 +34,40 @@ public final class ArtifactBundle {
     }
 
     public void addTable(String name, CsvTable table) throws IOException {
-        add(tables.resolve(fileName(name, ".csv")), table.toCsv().getBytes(StandardCharsets.UTF_8));
+        add(tablePath(name), table.toCsv().getBytes(StandardCharsets.UTF_8));
     }
 
     public void addFigure(String name, JFreeChart chart, int width, int height) throws IOException {
         var image = new ByteArrayOutputStream();
         ChartUtils.writeChartAsPNG(image, chart, width, height);
-        add(figures.resolve(fileName(name, ".png")), image.toByteArray());
+        add(figurePath(name), image.toByteArray());
+    }
+
+    public void addFigure(String name, BufferedImage figure) throws IOException {
+        var image = new ByteArrayOutputStream();
+        if (!ImageIO.write(figure, "png", image)) {
+            throw new IOException("PNG writer unavailable.");
+        }
+        add(figurePath(name), image.toByteArray());
+    }
+
+    public Path tablePath(String name) {
+        return tables.resolve(fileName(name, ".csv"));
+    }
+
+    public Path figurePath(String name) {
+        return figures.resolve(fileName(name, ".png"));
+    }
+
+    public Path reportDirectory() {
+        return Path.of(phase, "java");
+    }
+
+    public void addReportFile(String filename, String content) {
+        if (!filename.matches("[a-z0-9_-]+\\.(html|css)")) {
+            throw new IllegalArgumentException("Invalid report filename: " + filename);
+        }
+        add(reportDirectory().resolve(filename), content.getBytes(StandardCharsets.UTF_8));
     }
 
     public Path publish(Path outputRoot, String manifestName, PreparedCohort cohort, boolean overwrite)
@@ -54,6 +83,11 @@ public final class ArtifactBundle {
         manifest.put("implementation", "java");
         manifest.put("phase", phase);
         manifest.put("dataset", "full_prepared");
+        var scope = new LinkedHashMap<String, Object>();
+        scope.put("unit", "one representative encounter per patient");
+        scope.put("patients", cohort.prepared().rows().size());
+        scope.put("includes_test_patients", true);
+        manifest.put("scope", scope);
         var runtime = new LinkedHashMap<String, String>();
         runtime.put("java", System.getProperty("java.version"));
         runtime.put("weka", WekaRuntime.VERSION);

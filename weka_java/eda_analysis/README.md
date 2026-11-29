@@ -66,25 +66,22 @@ distributions, admission context, and laboratory recording. The requested verifi
 directory contains the CSV files and `eda_overview_manifest.json` under
 `tables/eda/java`.
 
-## Display the sample in Jupyter
+## Export the complete Java EDA
 
-Install the [JJava 1.0-a8 kernel](https://github.com/dflib/jjava/releases/tag/1.0-a8)
-and launch Jupyter with the JDK 25 `bin` directory first on `PATH`.
-In a Java notebook with the repository root as its working directory, run these
-classpath commands in separate cells:
+Run from the repository root after building the Maven module:
 
-```text
-%classpath weka_java/eda_analysis/target/classes
-%classpath weka_java/eda_analysis/target/dependency/*.jar
+```bash
+java -Djava.awt.headless=true -cp "$MODULE/target/classes;$MODULE/target/dependency/*" \
+  readmission.eda.EdaExport
 ```
 
-Then display the Java results:
+The export writes 42 CSV tables and a manifest in `outputs/tables/eda/java/`,
+14 PNG figures in `outputs/figures/eda/java/`, and an offline HTML report
+starting at `outputs/eda/java/index.html`. Open that page in a browser to browse
+the six topics and follow links to the figures and source tables. Keep the
+report, table, and figure directories under the same output root when sharing
+the results.
 
-```java
-import java.nio.file.Path;
-import readmission.shared.NotebookDisplay;
-
-var sample = Path.of("weka_java", "eda_analysis", "target", "smoke");
-display(NotebookDisplay.table(sample.resolve("tables/eda/java/foundation_smoke.csv")), "text/html");
-display(NotebookDisplay.png(sample.resolve("figures/eda/java/foundation_smoke.png")));
-```
+Use `--output-dir <directory>` to verify the export in a separate location.
+To refresh an earlier Java export in place, pass `--overwrite` after reviewing
+the existing outputs.

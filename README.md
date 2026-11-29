@@ -95,11 +95,12 @@ Develop rules and models on Train. Fit data-dependent transforms on Train or wit
 | `outputs/preparation/` | Generated audits and manifests |
 | `outputs/tables/eda/python/` | Locally generated aggregate EDA tables and manifest |
 | `outputs/figures/eda/python/` | Locally generated EDA figures |
+| `outputs/eda/java/` | Offline Java EDA report linking to the generated Java tables and figures |
 | `outputs/tables/analysis/python/` | Locally generated Analysis tables, Weka evaluation reference, and manifest |
 | `outputs/figures/analysis/python/` | Locally generated Analysis figures |
 | `reports/` | Methods and verified preparation, EDA, and Analysis results |
 | `tests/` | Unit and end-to-end tests |
-| `weka_java/` | Weka Java code: `model_training/` (classifier pipeline and tests) and `data_mining/` (reserved) |
+| `weka_java/` | Weka Java modules for EDA and Analysis, model training, and reserved data mining work |
 
 ## Installation and Usage
 
@@ -151,6 +152,8 @@ python -m src.eda.export
 ```
 
 The command creates **42 CSV tables, 14 PNG figures, and one manifest**, including `eda_findings.csv` and `eda_analysis_directions.csv`. Use `--output-dir` to export to a separate location. The exporter reuses identical existing files and stops if an existing artifact differs. Use `--overwrite` to replace differing local EDA artifacts after reviewing the change. Generated EDA tables and figures are ignored by Git and can be recreated with this command.
+
+The Java Weka export presents the same EDA results in an offline HTML report. Open `outputs/eda/java/index.html` after exporting the Java artifacts. [Java Weka build and export guide](weka_java/eda_analysis/README.md)
 
 ### Analyze Readmission
 
