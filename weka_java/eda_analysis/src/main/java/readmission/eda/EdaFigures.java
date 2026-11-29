@@ -24,11 +24,13 @@ import org.jfree.chart.ui.TextAnchor;
 import org.jfree.data.category.DefaultCategoryDataset;
 import org.jfree.data.xy.XYSeries;
 import org.jfree.data.xy.XYSeriesCollection;
+import readmission.shared.ChartPanels;
 import readmission.shared.CsvTable;
+import readmission.shared.TableRows;
 
-import static readmission.eda.ChartPanels.bar;
-import static readmission.eda.ChartPanels.histogram;
-import static readmission.eda.ChartPanels.integerAxis;
+import static readmission.shared.ChartPanels.bar;
+import static readmission.shared.ChartPanels.histogram;
+import static readmission.shared.ChartPanels.integerAxis;
 
 final class EdaFigures {
     static final List<String> ENCOUNTER = List.of("time_in_hospital", "num_lab_procedures", "num_procedures",

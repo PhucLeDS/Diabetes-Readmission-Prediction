@@ -25,7 +25,9 @@ import org.jfree.data.category.DefaultCategoryDataset;
 import org.jfree.data.xy.DefaultXYZDataset;
 import org.jfree.data.xy.YIntervalSeries;
 import org.jfree.data.xy.YIntervalSeriesCollection;
+import readmission.shared.ChartPanels;
 import readmission.shared.CsvTable;
+import readmission.shared.TableRows;
 
 import static readmission.eda.EdaFigures.*;
 

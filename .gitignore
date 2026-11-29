@@ -44,6 +44,7 @@ Thumbs.db
 /outputs/figures/eda/*
 
 # Generated Analysis artifacts
+/outputs/analysis/java/
 /outputs/tables/analysis/*
 /outputs/figures/analysis/*
 

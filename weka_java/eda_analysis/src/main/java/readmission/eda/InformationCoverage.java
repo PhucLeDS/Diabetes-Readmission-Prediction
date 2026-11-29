@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.function.IntFunction;
 import readmission.shared.CsvTable;
 import readmission.shared.PreparedCohort;
+import readmission.shared.ProfileTable;
 
 import static readmission.eda.EdaValues.Recording;
 import static readmission.eda.EdaValues.percent;

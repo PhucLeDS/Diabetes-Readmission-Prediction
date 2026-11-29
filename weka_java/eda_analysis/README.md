@@ -85,3 +85,24 @@ the results.
 Use `--output-dir <directory>` to verify the export in a separate location.
 To refresh an earlier Java export in place, pass `--overwrite` after reviewing
 the existing outputs.
+
+## Export the complete Java Analysis
+
+Run from the repository root after building the Maven module:
+
+```bash
+java -Djava.awt.headless=true -cp "$MODULE/target/classes;$MODULE/target/dependency/*" \
+  readmission.analysis.AnalysisExport
+```
+
+The export reads the verified Preparation artifacts and Analysis configuration.
+It writes 29 CSV tables and an Analysis manifest to `outputs/tables/analysis/java/`,
+five PNG figures to `outputs/figures/analysis/java/`, and an offline report
+starting at `outputs/analysis/java/index.html`. Open that page to read the four
+analysis directions and their Weka evaluation references. Keep the report, tables,
+and figures under the same output root when sharing the results.
+
+Use `--output-dir <directory>` to write a separate copy or `--overwrite` to
+replace differing generated artifacts after reviewing the changes. Analysis
+describes the full prepared cohort, including Test patients. Apply the comparison
+protocol on the appropriate evaluation split.

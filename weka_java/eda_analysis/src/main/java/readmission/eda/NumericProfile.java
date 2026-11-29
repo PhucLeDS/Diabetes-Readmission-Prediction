@@ -3,8 +3,9 @@ package readmission.eda;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.stream.DoubleStream;
 import readmission.shared.CsvTable;
+import readmission.shared.NumericSummary;
+import readmission.shared.ProfileTable;
 import weka.core.Instance;
 import weka.core.Instances;
 
@@ -22,7 +23,7 @@ final class NumericProfile {
         var positive = new ProfileTable("column", "positive_count", "min", "q1", "median", "q3", "p95", "p99", "max");
         for (String column : COUNTS) {
             var values = data.attributeToDoubleArray(data.attribute(column).index());
-            var stats = Stats.of(Arrays.stream(values));
+            var stats = NumericSummary.of(Arrays.stream(values));
             profile.add(column, stats.valid(), data.size() - stats.valid(), stats.zeros(),
                     percent(stats.zeros(), stats.valid()), stats.minimum(), stats.quantile(0.25), stats.quantile(0.5),
                     stats.quantile(0.75), stats.quantile(0.95), stats.quantile(0.99), stats.maximum());
@@ -34,7 +35,7 @@ final class NumericProfile {
             counts.forEach((value, count) -> frequency.add(column, value, count, stats.valid()));
 
             if (PRIOR_VISITS.contains(column)) {
-                var visits = Stats.of(Arrays.stream(stats.sorted()).filter(value -> value > 0));
+                var visits = NumericSummary.of(Arrays.stream(stats.sorted()).filter(value -> value > 0));
                 positive.add(column, visits.valid(), visits.minimum(), visits.quantile(0.25), visits.quantile(0.5),
                         visits.quantile(0.75), visits.quantile(0.95), visits.quantile(0.99), visits.maximum());
             }
@@ -75,45 +76,5 @@ final class NumericProfile {
             }
         }
         return count;
-    }
-
-    record Stats(double[] sorted) {
-        static Stats of(DoubleStream values) {
-            return new Stats(values.filter(value -> !Double.isNaN(value)).sorted().toArray());
-        }
-
-        int valid() {
-            return sorted.length;
-        }
-
-        int zeros() {
-            int count = 0;
-            while (count < sorted.length && sorted[count] == 0) {
-                count++;
-            }
-            return count;
-        }
-
-        double minimum() {
-            return sorted.length == 0 ? Double.NaN : sorted[0];
-        }
-
-        double maximum() {
-            return sorted.length == 0 ? Double.NaN : sorted[sorted.length - 1];
-        }
-
-        double quantile(double probability) {
-            if (sorted.length == 0) {
-                return Double.NaN;
-            }
-            double index = (sorted.length - 1) * probability;
-            int lower = (int) Math.floor(index);
-            int upper = (int) Math.ceil(index);
-            double fraction = index - lower;
-            double difference = sorted[upper] - sorted[lower];
-            // Use the same linear interpolation as NumPy, including its upper-end calculation.
-            return fraction < 0.5 ? sorted[lower] + difference * fraction
-                    : sorted[upper] - difference * (1 - fraction);
-        }
     }
 }

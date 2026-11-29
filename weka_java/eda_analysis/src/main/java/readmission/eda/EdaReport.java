@@ -1,8 +1,6 @@
 package readmission.eda;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -13,9 +11,12 @@ import java.util.Locale;
 import java.util.Map;
 import readmission.shared.ArtifactBundle;
 import readmission.shared.CsvTable;
+import readmission.shared.StaticReport;
+import readmission.shared.TableRows;
 
 import static readmission.eda.EdaReportContent.DIRECTION_LEADS;
 import static readmission.eda.EdaReportContent.SECTIONS;
+import static readmission.shared.StaticReport.escape;
 
 final class EdaReport {
     private final ArtifactBundle bundle;
@@ -41,12 +42,7 @@ final class EdaReport {
         var findings = SECTIONS.getLast();
         bundle.addReportFile(file(findings), document(findings.title(), SECTIONS.size(), report.directions(findings)));
         bundle.addReportFile("index.html", document("Exploratory Data Analysis", 0, report.overview()));
-        try (InputStream css = EdaReport.class.getResourceAsStream("eda_report.css")) {
-            if (css == null) {
-                throw new IOException("Missing EDA report stylesheet.");
-            }
-            bundle.addReportFile("report.css", new String(css.readAllBytes(), StandardCharsets.UTF_8));
-        }
+        StaticReport.addStylesheet(bundle);
     }
 
     private void verifyCoverage(Map<String, EdaFigures.Figure> figures) {
@@ -287,30 +283,13 @@ final class EdaReport {
     }
 
     private String relative(Path path) {
-        return bundle.reportDirectory().relativize(path).toString().replace('\\', '/');
+        return StaticReport.relative(bundle, path);
     }
 
     private static String document(String title, int position, String content) {
         boolean index = position == 0;
         String pageLabel = index ? "Overview" : "Section " + position + " of " + SECTIONS.size();
-        return """
-                <!doctype html>
-                <html lang="en">
-                <head>
-                  <meta charset="utf-8">
-                  <meta name="viewport" content="width=device-width, initial-scale=1">
-                  <title>%s | Diabetes Readmission</title>
-                  <link rel="stylesheet" href="report.css">
-                </head>
-                <body>
-                  <header class="site-header"><div class="wrapper">
-                    <a href="index.html">Diabetes Readmission</a><span>%s</span>
-                  </div></header>
-                  <main class="wrapper">%s</main>
-                  %s
-                </body>
-                </html>
-                """.formatted(escape(title), pageLabel, content, index ? "" : navigation(position));
+        return StaticReport.document(title, pageLabel, content, index ? "" : navigation(position));
     }
 
     private static String navigation(int position) {
@@ -338,10 +317,5 @@ final class EdaReport {
 
     private static String integer(int value) {
         return String.format(Locale.US, "%,d", value);
-    }
-
-    private static String escape(String value) {
-        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-                .replace("\"", "&quot;").replace("'", "&#39;");
     }
 }

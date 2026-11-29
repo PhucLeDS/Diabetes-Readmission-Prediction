@@ -6,6 +6,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import readmission.shared.CsvTable;
+import readmission.shared.NumericSummary;
+import readmission.shared.ProfileTable;
 import weka.core.Instances;
 
 import static readmission.eda.EdaValues.*;
@@ -44,7 +46,7 @@ final class AdmissionProfile {
 
                 for (String measure : COUNTS) {
                     int measureIndex = instances.attribute(measure).index();
-                    var stats = NumericProfile.Stats.of(indexes.stream()
+                    var stats = NumericSummary.of(indexes.stream()
                             .mapToDouble(index -> instances.get(index).value(measureIndex)));
                     int zeros = stats.zeros();
                     numeric.add(column, level.code(), level.description(), level.status(), measure, level.patients(),

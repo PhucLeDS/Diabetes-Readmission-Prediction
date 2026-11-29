@@ -15,6 +15,7 @@ import readmission.shared.ArtifactBundle;
 import readmission.shared.CohortLoader;
 import readmission.shared.CsvTable;
 import readmission.shared.PreparedCohort;
+import readmission.shared.ProfileTable;
 
 /** Builds the descriptive EDA tables used before the detailed analyses. */
 public final class EdaOverview {

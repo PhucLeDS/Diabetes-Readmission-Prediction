@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.function.Predicate;
 import readmission.shared.CsvTable;
 import readmission.shared.PreparedCohort;
+import readmission.shared.ProfileTable;
+import readmission.shared.TableRows;
 
 import static readmission.eda.EdaValues.percent;
 

@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import readmission.shared.CsvTable;
 import readmission.shared.PreparedCohort;
+import readmission.shared.ProfileTable;
 
 import static readmission.eda.EdaValues.counts;
 import static readmission.eda.EdaValues.percent;

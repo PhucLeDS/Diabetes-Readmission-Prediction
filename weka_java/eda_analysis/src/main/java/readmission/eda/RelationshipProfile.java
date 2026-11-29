@@ -6,7 +6,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import readmission.shared.CsvTable;
+import readmission.shared.NumericSummary;
 import readmission.shared.PreparedCohort;
+import readmission.shared.ProfileTable;
 import weka.core.Instances;
 
 import static readmission.eda.EdaValues.percent;
@@ -36,7 +38,7 @@ final class RelationshipProfile {
             var members = groups.get(days);
             for (String service : STAY_SERVICES) {
                 int field = data.attribute(service).index();
-                var stats = NumericProfile.Stats.of(members.stream().mapToDouble(index -> data.get(index).value(field)));
+                var stats = NumericSummary.of(members.stream().mapToDouble(index -> data.get(index).value(field)));
                 table.add(days, service, members.size(), stats.valid(), stats.quantile(0.25), stats.quantile(0.5),
                         stats.quantile(0.75));
             }

@@ -1,16 +1,16 @@
 package readmission.eda;
 
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.HashSet;
 import java.util.stream.IntStream;
 import readmission.shared.CsvTable;
 
 /** Shared domains and formatting for cohort profiles. */
-final class EdaValues {
+public final class EdaValues {
     static final List<String> ADMISSION = List.of("admission_type_id", "admission_source_id");
     static final List<String> PRIOR_VISITS = List.of("number_outpatient", "number_emergency", "number_inpatient");
     static final List<String> COUNTS = List.of("time_in_hospital", "num_lab_procedures", "num_procedures",
@@ -19,14 +19,14 @@ final class EdaValues {
     static final Map<String, List<String>> LAB_LEVELS = Map.of(
             "A1Cresult", List.of("Norm", ">7", ">8", "None"),
             "max_glu_serum", List.of("Norm", ">200", ">300", "None"));
-    static final List<String> DIAGNOSES = List.of("diag_1_group", "diag_2_group", "diag_3_group");
-    static final List<String> DIAGNOSIS_LEVELS = List.of("Diabetes", "Circulatory", "Respiratory", "Digestive",
+    public static final List<String> DIAGNOSES = List.of("diag_1_group", "diag_2_group", "diag_3_group");
+    public static final List<String> DIAGNOSIS_LEVELS = List.of("Diabetes", "Circulatory", "Respiratory", "Digestive",
             "Genitourinary", "Musculoskeletal", "Injury", "Neoplasms", "Other_numeric", "Other_V", "Other_E",
             "Missing", "Unmapped");
-    static final List<String> MEDICATIONS = List.of("metformin", "repaglinide", "nateglinide", "chlorpropamide",
+    public static final List<String> MEDICATIONS = List.of("metformin", "repaglinide", "nateglinide", "chlorpropamide",
             "glimepiride", "glipizide", "glyburide", "pioglitazone", "rosiglitazone", "acarbose", "insulin",
             "glyburide-metformin");
-    static final List<String> MEDICATION_LEVELS = List.of("No", "Steady", "Up", "Down");
+    public static final List<String> MEDICATION_LEVELS = List.of("No", "Steady", "Up", "Down");
     static final List<String> AGE_BANDS = IntStream.range(0, 10)
             .mapToObj(i -> "[" + i * 10 + "-" + (i + 1) * 10 + ")").toList();
     static final List<String> LOOKUP_STATUSES = List.of("Mapped", "Unclear description", "Unmapped code");

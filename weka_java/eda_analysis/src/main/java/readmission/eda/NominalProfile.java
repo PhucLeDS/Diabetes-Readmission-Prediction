@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import readmission.shared.CsvTable;
 import readmission.shared.PreparedCohort;
+import readmission.shared.ProfileTable;
 
 import static readmission.eda.CompletenessProfile.flag;
 import static readmission.eda.EdaValues.*;

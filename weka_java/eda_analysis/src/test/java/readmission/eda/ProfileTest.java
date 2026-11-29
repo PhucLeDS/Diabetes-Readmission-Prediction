@@ -4,6 +4,9 @@ import java.util.stream.DoubleStream;
 import org.jfree.chart.renderer.xy.XYBarRenderer;
 import org.jfree.data.xy.XYSeries;
 import org.junit.jupiter.api.Test;
+import readmission.shared.ChartPanels;
+import readmission.shared.NumericSummary;
+import readmission.shared.ProfileTable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -11,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ProfileTest {
     @Test
     void usesLinearQuantilesAcrossValidMeasurements() {
-        var stats = NumericProfile.Stats.of(DoubleStream.of(12, Double.NaN, 8, 0, 4));
+        var stats = NumericSummary.of(DoubleStream.of(12, Double.NaN, 8, 0, 4));
         assertEquals(4, stats.valid());
         assertEquals(1, stats.zeros());
         assertEquals(3.0, stats.quantile(0.25));

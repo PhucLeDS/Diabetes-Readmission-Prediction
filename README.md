@@ -98,6 +98,7 @@ Develop rules and models on Train. Fit data-dependent transforms on Train or wit
 | `outputs/eda/java/` | Offline Java EDA report linking to the generated Java tables and figures |
 | `outputs/tables/analysis/python/` | Locally generated Analysis tables, Weka evaluation reference, and manifest |
 | `outputs/figures/analysis/python/` | Locally generated Analysis figures |
+| `outputs/analysis/java/` | Offline Java Analysis report linking to the generated Java tables and figures |
 | `reports/` | Methods and verified preparation, EDA, and Analysis results |
 | `tests/` | Unit and end-to-end tests |
 | `weka_java/` | Weka Java modules for EDA and Analysis, model training, and reserved data mining work |
@@ -164,6 +165,8 @@ python -m src.analysis.export
 ```
 
 The command creates **29 CSV tables, 5 PNG figures, and one manifest** in the Analysis output directories. These files are generated locally and ignored by Git. Use `--output-dir` for a separate destination and `--overwrite` to replace files with different contents after reviewing the change.
+
+The Java Weka export presents the same Analysis tables and chart measures in an offline HTML report. Open `outputs/analysis/java/index.html` after exporting the Java artifacts. [Java Weka build and export guide](weka_java/eda_analysis/README.md)
 
 ### Use the ARFF files in Weka
 

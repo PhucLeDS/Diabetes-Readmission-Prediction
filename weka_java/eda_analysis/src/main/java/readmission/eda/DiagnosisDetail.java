@@ -12,6 +12,8 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 import readmission.shared.CsvTable;
 import readmission.shared.PreparedCohort;
+import readmission.shared.ProfileTable;
+import readmission.shared.TableRows;
 
 import static readmission.eda.EdaValues.percent;
 import static readmission.eda.EdaValues.small;

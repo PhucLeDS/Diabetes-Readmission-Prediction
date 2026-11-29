@@ -2,28 +2,36 @@ package readmission.eda;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import readmission.shared.CsvTable;
 import readmission.shared.PreparedCohort;
+import readmission.shared.ProfileTable;
 
 import static readmission.eda.EdaValues.MEDICATIONS;
 import static readmission.eda.EdaValues.MEDICATION_LEVELS;
 import static readmission.eda.EdaValues.percent;
 import static readmission.eda.EdaValues.small;
 
-final class MedicationDetail {
+public final class MedicationDetail {
     private static final List<String> EXCLUDED = List.of("acetohexamide", "tolbutamide", "miglitol", "troglitazone",
             "tolazamide", "examide", "citoglipton", "glipizide-metformin", "glimepiride-pioglitazone",
             "metformin-rosiglitazone", "metformin-pioglitazone");
-    private static final Set<String> RECORDED = Set.of("Steady", "Up", "Down");
-    private static final Set<String> ADJUSTED = Set.of("Up", "Down");
+    public static final Set<String> RECORDED = Set.of("Steady", "Up", "Down");
+    public static final Set<String> ADJUSTED = Set.of("Up", "Down");
     private static final List<String> MEASURES = List.of("recorded_status", "up_or_down");
     private static final List<String> STATES = List.of("matching_status_recorded", "no_matching_status_recorded", "unknown");
 
     private MedicationDetail() {}
+
+    public static CsvTable reconcileFlags(PreparedCohort data) {
+        var tables = new LinkedHashMap<String, CsvTable>();
+        addTables(data, tables);
+        return tables.get("medication_flag_reconciliation");
+    }
 
     static void addTables(PreparedCohort data, Map<String, CsvTable> tables) {
         var prepared = data.prepared();

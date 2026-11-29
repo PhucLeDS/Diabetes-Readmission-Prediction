@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import readmission.shared.CsvTable;
 import readmission.shared.PreparedCohort;
+import readmission.shared.ProfileTable;
 
 import static readmission.eda.EdaValues.ADMISSION;
 import static readmission.eda.EdaValues.DIAGNOSES;

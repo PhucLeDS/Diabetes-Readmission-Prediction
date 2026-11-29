@@ -1,24 +1,23 @@
-package readmission.eda;
+package readmission.shared;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import readmission.shared.CsvTable;
 
 /** Adds typed profile values to the CSV schema used by the exporters. */
-final class ProfileTable {
+public final class ProfileTable {
     private final List<String> columns;
     private final List<List<String>> rows = new ArrayList<>();
 
-    ProfileTable(String... columns) {
+    public ProfileTable(String... columns) {
         this.columns = List.of(columns);
     }
 
-    void add(Object... values) {
+    public void add(Object... values) {
         rows.add(Arrays.stream(values).map(ProfileTable::text).toList());
     }
 
-    CsvTable csv() {
+    public CsvTable csv() {
         return new CsvTable(columns, rows);
     }
 

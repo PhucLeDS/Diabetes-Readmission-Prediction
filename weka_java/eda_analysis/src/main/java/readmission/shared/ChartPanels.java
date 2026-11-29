@@ -1,4 +1,4 @@
-package readmission.eda;
+package readmission.shared;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -26,18 +26,18 @@ import org.jfree.data.xy.XYBarDataset;
 import org.jfree.data.xy.XYSeries;
 import org.jfree.data.xy.XYSeriesCollection;
 
-final class ChartPanels {
-    static final Color BLUE = new Color(0x286b8f);
-    static final Color INK = new Color(0x1c3345);
-    static final Color GRAY = new Color(0x8295a0);
-    static final Color ORANGE = new Color(0xad703b);
-    static final Color GREEN = new Color(0x459787);
-    static final List<Color> SERIES = List.of(BLUE, ORANGE, GREEN);
+public final class ChartPanels {
+    public static final Color BLUE = new Color(0x286b8f);
+    public static final Color INK = new Color(0x1c3345);
+    public static final Color GRAY = new Color(0x8295a0);
+    public static final Color ORANGE = new Color(0xad703b);
+    public static final Color GREEN = new Color(0x459787);
+    public static final List<Color> SERIES = List.of(BLUE, ORANGE, GREEN);
     private static final Color GRID = new Color(0xdde6eb);
 
     private ChartPanels() {}
 
-    static BufferedImage compose(String title, List<JFreeChart> charts, int columns, int panelWidth, int panelHeight) {
+    public static BufferedImage compose(String title, List<JFreeChart> charts, int columns, int panelWidth, int panelHeight) {
         int titleHeight = 48;
         int rows = (charts.size() + columns - 1) / columns;
         var image = new BufferedImage(columns * panelWidth, titleHeight + rows * panelHeight, BufferedImage.TYPE_INT_RGB);
@@ -67,7 +67,7 @@ final class ChartPanels {
         return image;
     }
 
-    static JFreeChart bar(String title, String unit, DefaultCategoryDataset data, boolean legend,
+    public static JFreeChart bar(String title, String unit, DefaultCategoryDataset data, boolean legend,
                           boolean labels, NumberAxis axis) {
         var chart = ChartFactory.createBarChart(title, "", unit, data, PlotOrientation.HORIZONTAL, legend, false, false);
         var plot = chart.getCategoryPlot();
@@ -91,7 +91,7 @@ final class ChartPanels {
         return chart;
     }
 
-    static JFreeChart histogram(String title, String unit, XYSeries bins, boolean logarithmic) {
+    public static JFreeChart histogram(String title, String unit, XYSeries bins, boolean logarithmic) {
         var x = integerAxis(unit);
         x.setAutoRangeIncludesZero(false);
         org.jfree.chart.axis.ValueAxis y = integerAxis("Patients");
@@ -114,21 +114,21 @@ final class ChartPanels {
         return new JFreeChart(title, plot);
     }
 
-    static NumberAxis integerAxis(String title) {
+    public static NumberAxis integerAxis(String title) {
         var axis = new NumberAxis(title);
         axis.setStandardTickUnits(NumberAxis.createIntegerTickUnits());
         axis.setUpperMargin(0.20);
         return axis;
     }
 
-    static void style(XYPlot plot) {
+    public static void style(XYPlot plot) {
         plot.setBackgroundPaint(Color.WHITE);
         plot.setDomainGridlinePaint(GRID);
         plot.setRangeGridlinePaint(GRID);
         plot.setOutlineVisible(false);
     }
 
-    static DecimalFormat decimal(String pattern) {
+    public static DecimalFormat decimal(String pattern) {
         return new DecimalFormat(pattern, DecimalFormatSymbols.getInstance(Locale.US));
     }
 }

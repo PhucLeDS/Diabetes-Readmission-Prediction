@@ -87,6 +87,11 @@ public final class ArtifactBundle {
         scope.put("unit", "one representative encounter per patient");
         scope.put("patients", cohort.prepared().rows().size());
         scope.put("includes_test_patients", true);
+        if ("analysis".equals(phase)) {
+            var configuration = cohort.analysisConfig();
+            scope.put("prediction_point", configuration.get("prediction_point").getAsString());
+            manifest.put("configuration", configuration);
+        }
         manifest.put("scope", scope);
         var runtime = new LinkedHashMap<String, String>();
         runtime.put("java", System.getProperty("java.version"));
@@ -98,7 +103,7 @@ public final class ArtifactBundle {
 
         Path manifestPath = tables.resolve(fileName(manifestName, ".json"));
         var bundle = new LinkedHashMap<>(artifacts);
-        var gson = new GsonBuilder().setPrettyPrinting().create();
+        var gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
         bundle.put(manifestPath, (gson.toJson(manifest) + "\n").getBytes(StandardCharsets.UTF_8));
         cohort.verifyInputsUnchanged();
         write(outputRoot, bundle, overwrite);
