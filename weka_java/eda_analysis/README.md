@@ -4,6 +4,16 @@ This Maven module reads the verified Preparation data used by the Python workflo
 The foundation check exports a sample table and chart from the full prepared cohort.
 Run the Preparation notebooks first if their datasets, audits, or manifest are missing.
 
+## Module layout
+
+| Directory | Contents |
+| --- | --- |
+| `eda/` | EDA tables, charts, HTML pages and their JSON definitions |
+| `analysis/` | Readmission comparisons, charts and HTML pages |
+| `shared/` | Weka inputs, validation, export helpers and report stylesheet |
+| `test/` | JUnit checks grouped by the Java package they exercise |
+| `target/` | Local Maven build outputs and runtime dependencies |
+
 ## Build from Git Bash
 
 Set `JAVA_HOME` to a JDK 25 installation and `WEKA_JAR` to the
@@ -44,8 +54,15 @@ From the repository root, using Git Bash on Windows:
 
 ```bash
 java -Djava.awt.headless=true -cp "$MODULE/target/classes;$MODULE/target/dependency/*" \
-  readmission.shared.FoundationSmoke . "$MODULE/target/smoke"
+  shared.FoundationSmoke . "$MODULE/target/smoke"
 ```
+
+When upgrading an existing checkout, use `mvn -f "$MODULE/pom.xml" clean package`
+to clear classes from the former Java packages. Archive any verification exports
+you keep under `target/` before cleaning. If the old manifests are present, review
+the existing outputs and rerun both full exporters with `--overwrite` to record
+the new HTML paths. Once the verifier passes, the earlier generated HTML pages
+under `outputs/eda/java/` and `outputs/analysis/java/` can be retired.
 
 On macOS or Linux, use `:` as the Java classpath separator. The command writes
 one CSV, one PNG, and a manifest under `target/smoke`. The manifest records the
@@ -58,7 +75,7 @@ From the repository root after building the module:
 
 ```bash
 java -cp "$MODULE/target/classes;$MODULE/target/dependency/*" \
-  readmission.eda.EdaOverview . "$MODULE/target/eda-overview-check"
+  eda.EdaOverview . "$MODULE/target/eda-overview-check"
 ```
 
 The overview includes 28 tables for cohort selection, field definitions, completeness,
@@ -72,12 +89,12 @@ Run from the repository root after building the Maven module:
 
 ```bash
 java -Djava.awt.headless=true -cp "$MODULE/target/classes;$MODULE/target/dependency/*" \
-  readmission.eda.EdaExport
+  eda.EdaExport
 ```
 
 The export writes 42 CSV tables and a manifest in `outputs/tables/eda/java/`,
 14 PNG figures in `outputs/figures/eda/java/`, and an offline HTML report
-starting at `outputs/eda/java/index.html`. Open that page in a browser to browse
+starting at `outputs/html/eda/java/index.html`. Open that page in a browser to browse
 the six topics and follow links to the figures and source tables. Keep the
 report, table, and figure directories under the same output root when sharing
 the results.
@@ -92,13 +109,13 @@ Run from the repository root after building the Maven module:
 
 ```bash
 java -Djava.awt.headless=true -cp "$MODULE/target/classes;$MODULE/target/dependency/*" \
-  readmission.analysis.AnalysisExport
+  analysis.AnalysisExport
 ```
 
 The export reads the verified Preparation artifacts and Analysis configuration.
 It writes 29 CSV tables and an Analysis manifest to `outputs/tables/analysis/java/`,
 five PNG figures to `outputs/figures/analysis/java/`, and an offline report
-starting at `outputs/analysis/java/index.html`. Open that page to read the four
+starting at `outputs/html/analysis/java/index.html`. Open that page to read the four
 analysis directions and their Weka evaluation references. Keep the report, tables,
 and figures under the same output root when sharing the results.
 
@@ -119,8 +136,8 @@ CP="$MODULE/target/classes;$MODULE/target/dependency/*"
 
 python -m src.eda.export --output-dir "$CHECK"
 python -m src.analysis.export --output-dir "$CHECK"
-java -Djava.awt.headless=true -cp "$CP" readmission.eda.EdaExport --output-dir "$CHECK"
-java -Djava.awt.headless=true -cp "$CP" readmission.analysis.AnalysisExport --output-dir "$CHECK"
+java -Djava.awt.headless=true -cp "$CP" eda.EdaExport --output-dir "$CHECK"
+java -Djava.awt.headless=true -cp "$CP" analysis.AnalysisExport --output-dir "$CHECK"
 python "$MODULE/verify_exports.py" --output-dir "$CHECK"
 ```
 
@@ -139,7 +156,7 @@ plus offline navigation, source table links and figure coverage. Maven runs the 
 chart evidence tests when the prepared cohort is available. They compare the Java
 plot datasets with the source tables. Each backend renders its own PNG files.
 
-For presentation, open `eda/java/index.html` and `analysis/java/index.html` under
+For presentation, open `html/eda/java/index.html` and `html/analysis/java/index.html` under
 the chosen output directory. Start with the cohort and follow the four Analysis
 directions. Read the within-group readmission rate alongside the number of cases
 the group covers. Compare the two laboratory recording rates within admission type

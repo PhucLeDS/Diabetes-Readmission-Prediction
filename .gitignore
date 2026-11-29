@@ -38,13 +38,17 @@ Thumbs.db
 /outputs/preparation/*
 !/outputs/preparation/.gitkeep
 
-# Generated EDA artifacts
+# Legacy HTML exports from earlier checkouts
 /outputs/eda/java/
+/outputs/analysis/java/
+
+# Generated EDA artifacts
+/outputs/html/eda/java/
 /outputs/tables/eda/*
 /outputs/figures/eda/*
 
 # Generated Analysis artifacts
-/outputs/analysis/java/
+/outputs/html/analysis/java/
 /outputs/tables/analysis/*
 /outputs/figures/analysis/*
 

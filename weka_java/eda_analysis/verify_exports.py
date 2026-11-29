@@ -40,7 +40,7 @@ def verify_manifest(root, phase, backend, repo):
     pngs = set(figures.glob("*.png"))
     expected = csvs | pngs
     if backend == "java":
-        report = root / phase / backend
+        report = root / "html" / phase / backend
         pages = set(report.glob("*.html"))
         check(len(pages) == (7 if phase == "eda" else 5), f"{phase}: HTML page count")
         expected |= pages | {report / "report.css"}
