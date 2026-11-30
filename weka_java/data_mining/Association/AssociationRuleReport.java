@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
+import Association.AssociationApriori.Condition;
+import Association.AssociationApriori.Rule;
 
 public final class AssociationRuleReport {
     private static final List<String> METRIC_COLUMNS = List.of(
@@ -18,8 +20,36 @@ public final class AssociationRuleReport {
             "coverage", "support", "confidence", "baseline",
             "lift", "leverage", "risk_difference_pp"
     );
+    private static final List<Rule> REPORT_RULES = List.of(
+            new Rule(
+                    List.of(new Condition("number_inpatient", "bin_1")),
+                    AssociationDataset.READMITTED
+            ),
+            new Rule(
+                    List.of(new Condition("number_inpatient", "bin_2")),
+                    AssociationDataset.READMITTED
+            ),
+            new Rule(
+                    List.of(new Condition("number_emergency", "bin_1")),
+                    AssociationDataset.READMITTED
+            ),
+            new Rule(
+                    List.of(new Condition("time_in_hospital", "bin_3")),
+                    AssociationDataset.READMITTED
+            ),
+            new Rule(
+                    List.of(
+                            new Condition("number_inpatient", "bin_0"),
+                            new Condition("time_in_hospital", "bin_0")
+                    ),
+                    AssociationDataset.NOT_READMITTED
+            )
+    );
 
-    private AssociationRuleReport() {}
+
+    private AssociationRuleReport(
+
+    ) {}
 
     public static void main(String[] args) throws Exception {
         AssociationSettings settings = AssociationSettings.fromArgs(args);
@@ -45,8 +75,49 @@ public final class AssociationRuleReport {
                 candidates.size(), results.size(), confirmed);
 
         printTopRules(results, settings, binLabels);
+        printReportRules(results, dataset, binLabels);
         writeCsv(output, results, binLabels);
         System.out.println("\n[CSV] " + output);
+    }
+
+    private static void printReportRules(
+            List<AssociationRuleEvaluation.EvaluatedRule> results,
+            AssociationDataset dataset,
+            Map<Condition, String> binLabels
+    ) {
+        Map<Rule, AssociationRuleEvaluation.EvaluatedRule> passed = new HashMap<>();
+
+        for (var result : results) {
+            if (result.status() == AssociationRuleEvaluation.ValidationStatus.PASS) {
+                passed.put(result.rule(), result);
+            }
+        }
+
+        List<Rule> rulesToMeasure = REPORT_RULES.stream()
+                .filter(passed::containsKey)
+                .toList();
+
+        var testMetrics = AssociationRuleEvaluation.measureRules(
+                dataset.test(), rulesToMeasure
+        );
+
+        System.out.println("\n[REPORT] Selected rules");
+
+        int number = 0;
+        for (Rule rule : REPORT_RULES) {
+            System.out.printf("%d. %s -> %s%n",
+                    ++number, formatAntecedent(rule, binLabels), rule.consequent());
+
+            var result = passed.get(rule);
+            if (result == null) {
+                System.out.println("   [SKIPPED] Rule did not qualify in this run.");
+                continue;
+            }
+
+            printMetrics("Train", result.train());
+            printMetrics("Validation", result.validation());
+            printMetrics("Test", testMetrics.get(rule));
+        }
     }
 
     private static void printTopRules(
