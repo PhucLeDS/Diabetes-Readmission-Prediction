@@ -1,4 +1,4 @@
-package weka_java.data_mining;
+package weka_java.data_mining.feature_selection;
 
 import java.util.ArrayList;
 import java.util.Arrays;
