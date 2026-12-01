@@ -75,6 +75,40 @@ profiles cover Train and Validation in the original units. Feature Selection
 exports the Train ranking with the top 20 marked. All CSV reports go to
 `outputs/data_mining/`.
 
+## Export the model-ready readmission dataset
+
+Run after generating the Preparation cohort, split manifest, and ARFF exports.
+From the repository root:
+
+```bash
+CP="weka_java/target/classes;weka_java/target/dependency/*"
+java -Xmx1536m --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" data_mining.FinalDatasetExport development
+```
+
+Development fits the discretizer and K-Means on Train, confirms the configured
+rules on Train and Validation, then publishes `train` and `validation`. Read
+`outputs/data_mining/readmission_development_manifest.json` to find the artifact
+paths, checksums, fitting scope, and missing-value audit.
+
+`FinalDatasetExport final` runs after Model Training creates
+`outputs/model_training/model_selection.json` with `model`, `parameters`,
+`threshold`, and `development_manifest_sha256`. It verifies the lock, refits
+on Train + Validation, and publishes the complete `final_dataset_manifest.json`.
+Both commands accept an optional project root after the stage for isolated runs.
+Re-running a stage verifies existing files and rejects any differing artifacts.
+
+| Fit data | Compatible evaluation files |
+| --- | --- |
+| `train` | `validation`, `test` |
+| `train_validation` | `test_for_train_validation` |
+
+The CSVs and fitted schemas are under `data/processed/readmission_final/`. Load
+a split in Python with `src.model_data.load_final_dataset(split)`, which returns
+predictors and class separately. The ARFFs are under `data/weka/readmission_final/`.
+In Weka Explorer, select the last attribute as the class and use a compatible
+ARFF as the supplied test set. Each format represents the same values, including
+missing values for categories outside the fitting domain.
+
 ## Run the foundation check
 
 From the repository root, using Git Bash on Windows:

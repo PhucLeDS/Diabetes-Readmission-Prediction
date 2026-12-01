@@ -1,6 +1,8 @@
 package shared;
 
 import java.io.IOException;
+import java.io.Reader;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,13 +17,23 @@ public final class ArffFiles {
 
     public static Instances readClassified(Path path) throws IOException {
         try (var reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-            Instances data = new Instances(reader);
-            if (data.numAttributes() == 0) {
-                throw new IOException("ARFF has no attributes: " + path);
-            }
-            data.setClassIndex(data.numAttributes() - 1);
-            return data;
+            return readClassified(reader, path.toString());
         }
+    }
+
+    public static Instances readClassified(Reader reader, String source) throws IOException {
+        Instances data = new Instances(reader);
+        if (data.numAttributes() == 0) {
+            throw new IOException("ARFF has no attributes: " + source);
+        }
+        data.setClassIndex(data.numAttributes() - 1);
+        return data;
+    }
+
+    public static byte[] encodeVerified(Instances data, Path destination) throws IOException {
+        String text = data.toString() + "\n";
+        verifyRoundTrip(data, readClassified(new StringReader(text), destination.toString()), destination);
+        return text.getBytes(StandardCharsets.UTF_8);
     }
 
     public static void requireSameHeader(Instances fitting, Instances transformed, String name) {

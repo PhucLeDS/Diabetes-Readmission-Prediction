@@ -14,15 +14,15 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Records checksums of the exact inputs consumed by the loader. */
-final class InputFiles {
+public final class InputFiles {
     private final Path root;
     private final Map<String, String> checksums = new LinkedHashMap<>();
 
-    InputFiles(Path root) {
+    public InputFiles(Path root) {
         this.root = root.toAbsolutePath().normalize();
     }
 
-    byte[] read(String relativePath) throws IOException {
+    public byte[] read(String relativePath) throws IOException {
         byte[] content = Files.readAllBytes(root.resolve(relativePath));
         String previous = checksums.putIfAbsent(relativePath, sha256(content));
         if (previous != null && !previous.equals(sha256(content))) {
@@ -31,7 +31,7 @@ final class InputFiles {
         return content;
     }
 
-    void verifyUnchanged() throws IOException {
+    public void verifyUnchanged() throws IOException {
         for (var entry : checksums.entrySet()) {
             Path path = root.resolve(entry.getKey());
             if (!sha256(Files.readAllBytes(path)).equals(entry.getValue())) {
@@ -40,20 +40,20 @@ final class InputFiles {
         }
     }
 
-    Map<String, String> checksums() {
+    public Map<String, String> checksums() {
         return java.util.Collections.unmodifiableMap(new LinkedHashMap<>(checksums));
     }
 
-    static String text(byte[] content) throws IOException {
+    public static String text(byte[] content) throws IOException {
         String text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(content)).toString();
         return text.startsWith("\uFEFF") ? text.substring(1) : text;
     }
 
-    static JsonObject json(byte[] content) throws IOException {
+    public static JsonObject json(byte[] content) throws IOException {
         return JsonParser.parseString(text(content)).getAsJsonObject();
     }
 
-    static String sha256(byte[] content) {
+    public static String sha256(byte[] content) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
         } catch (NoSuchAlgorithmException error) {

@@ -46,7 +46,7 @@ public record CsvTable(List<String> columns, List<List<String>> rows) {
         Files.writeString(path, toCsv(), StandardCharsets.UTF_8);
     }
 
-    static CsvTable parse(String text, String source) throws IOException {
+    public static CsvTable parse(String text, String source) throws IOException {
         try (var parser = CSV.builder().setHeader().get().parse(new java.io.StringReader(text))) {
             var rows = new ArrayList<List<String>>();
             for (CSVRecord record : parser) {
@@ -66,7 +66,7 @@ public record CsvTable(List<String> columns, List<List<String>> rows) {
         return index;
     }
 
-    String toCsv() throws IOException {
+    public String toCsv() throws IOException {
         var output = new StringWriter();
         try (var printer = CSV.print(output)) {
             printer.printRecord(columns);

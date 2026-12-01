@@ -9,7 +9,7 @@ import java.util.Map;
 
 /** The binary Any Readmission target defined in the Preparation configuration. */
 public record ReadmissionTarget(Map<String, String> mapping, String positive, List<String> classValues) {
-    static final String CONFIG_PATH = "config/target_mapping.json";
+    public static final String CONFIG_PATH = "config/target_mapping.json";
     public static final String POSITIVE = "readmitted";
     public static final String NEGATIVE = "not_readmitted";
     public static final String COLUMN = "class";
@@ -29,7 +29,7 @@ public record ReadmissionTarget(Map<String, String> mapping, String positive, Li
         return parse(Files.readAllBytes(Path.of(CONFIG_PATH)));
     }
 
-    static ReadmissionTarget parse(byte[] content) throws IOException {
+    public static ReadmissionTarget parse(byte[] content) throws IOException {
         var config = InputFiles.json(content);
         if (!"any_readmission".equals(config.get("task_definition").getAsString())
                 || !POSITIVE.equals(config.get("target_source").getAsString())

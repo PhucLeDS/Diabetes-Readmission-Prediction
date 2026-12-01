@@ -125,7 +125,7 @@ public final class ArtifactBundle {
 
     private record PendingWrite(Path destination, byte[] content, boolean replace) {}
 
-    static void write(Path outputRoot, Map<Path, byte[]> artifacts, boolean overwrite) throws IOException {
+    public static void write(Path outputRoot, Map<Path, byte[]> artifacts, boolean overwrite) throws IOException {
         var pending = new ArrayList<PendingWrite>();
         for (var entry : artifacts.entrySet()) {
             Path path = outputRoot.resolve(entry.getKey());
