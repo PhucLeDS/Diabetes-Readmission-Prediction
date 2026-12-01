@@ -1,9 +1,6 @@
 package pattern_mining;
 
-import java.io.BufferedWriter;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,7 +19,7 @@ import shared.ReadmissionTarget;
 
 public final class AssociationSubgroupReport {
     private static final String DEFAULT_OUTPUT =
-            "outputs/tables/data_mining/association_part3_subgroups.csv";
+            "outputs/data_mining/association_part3_subgroups.csv";
 
     private static final List<String> METRIC_COLUMNS = List.of(
             "rows", "antecedent_count", "joint_count", "target_count",
@@ -45,10 +42,10 @@ public final class AssociationSubgroupReport {
         Path groupOutput = comparisonOutput.resolveSibling(
                 filename.substring(0, filename.length() - 4) + "_groups.csv");
 
-        requireSeparateOutputs(comparisonOutput, groupOutput, options.settings());
+        AssociationReportFiles.requireSeparateOutputs(options.settings(), comparisonOutput, groupOutput);
 
         Result result = AssociationSubgroupEvaluation.run(options);
-        Map<Condition, String> labels = loadBinLabels(options.settings().binMappingCsv());
+        Map<Condition, String> labels = AssociationReportFiles.loadBinLabels(options.settings().binMappingCsv());
 
         writeComparisons(comparisonOutput, result, options, labels);
         writeGroups(groupOutput, result, options);
@@ -102,7 +99,7 @@ public final class AssociationSubgroupReport {
             appendMetrics(row, comparison.validation());
             rows.add(row);
         }
-        writeCsv(output, header, rows);
+        AssociationReportFiles.writeCsv(output, header, rows);
     }
 
     private static void writeGroups(Path output, Result result, Options options)
@@ -123,7 +120,7 @@ public final class AssociationSubgroupReport {
                     group.validationRows() - group.validationReadmitted(),
                     options.minimumGroupTrainRows(), options.minimumGroupTrainEachClass()));
         }
-        writeCsv(output, header, rows);
+        AssociationReportFiles.writeCsv(output, header, rows);
     }
 
     private static void appendMetrics(List<Object> row, Metrics m) {
@@ -190,114 +187,4 @@ public final class AssociationSubgroupReport {
                 ? String.format(Locale.ROOT, "%+.2f pp", pp) : "NA";
     }
 
-    private static Map<Condition, String> loadBinLabels(Path path) throws IOException {
-        if (!Files.isRegularFile(path)) {
-            System.out.println("[BINS] Mapping file not found. Showing raw bin IDs.");
-            return Map.of();
-        }
-
-        Map<Condition, String> labels = new HashMap<>();
-        try (var reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-            String first = reader.readLine();
-            if (first == null) {
-                return labels;
-            }
-            List<String> header = splitCsvLine(first.replace("\uFEFF", ""));
-            int feature = header.indexOf("feature");
-            int bin = header.indexOf("bin_id");
-            int label = header.indexOf("display_name");
-            if (feature < 0 || bin < 0 || label < 0) {
-                System.out.println("[BINS] Mapping columns not found. Showing raw bin IDs.");
-                return labels;
-            }
-
-            int last = Math.max(feature, Math.max(bin, label));
-            String line;
-            while ((line = reader.readLine()) != null) {
-                List<String> row = splitCsvLine(line);
-                if (row.size() > last && !row.get(label).isBlank()) {
-                    labels.put(new Condition(row.get(feature), row.get(bin)), row.get(label));
-                }
-            }
-        }
-        return labels;
-    }
-
-    private static List<String> splitCsvLine(String line) {
-        List<String> cells = new ArrayList<>();
-        StringBuilder cell = new StringBuilder();
-        boolean quoted = false;
-
-        for (int i = 0; i < line.length(); i++) {
-            char ch = line.charAt(i);
-            if (ch == '"' && quoted && i + 1 < line.length() && line.charAt(i + 1) == '"') {
-                cell.append('"');
-                i++;
-            } else if (ch == '"') {
-                quoted = !quoted;
-            } else if (ch == ',' && !quoted) {
-                cells.add(cell.toString());
-                cell.setLength(0);
-            } else {
-                cell.append(ch);
-            }
-        }
-        cells.add(cell.toString());
-        return cells;
-    }
-
-    private static void writeCsv(Path output, List<String> header, List<List<Object>> rows)
-            throws IOException {
-        Files.createDirectories(output.getParent());
-        try (var writer = Files.newBufferedWriter(output, StandardCharsets.UTF_8)) {
-            writer.write('\uFEFF');
-            writeRow(writer, header);
-            for (List<Object> row : rows) {
-                writeRow(writer, row);
-            }
-        }
-    }
-
-    private static void writeRow(BufferedWriter writer, List<?> cells) throws IOException {
-        for (int i = 0; i < cells.size(); i++) {
-            if (i > 0) {
-                writer.write(',');
-            }
-            Object cell = cells.get(i);
-            if (cell instanceof Double number && !Double.isFinite(number)) {
-                continue;
-            }
-            if (cell instanceof Number) {
-                writer.write(cell.toString());
-            } else {
-                writer.write("\"" + cell.toString().replace("\"", "\"\"") + "\"");
-            }
-        }
-        writer.newLine();
-    }
-
-    private static void requireSeparateOutputs(
-            Path comparisons, Path groups, AssociationSettings settings
-    ) throws IOException {
-        Path root = settings.inputDirectory();
-        List<Path> inputs = List.of(
-                root.resolve("train.arff"), root.resolve("validation.arff"),
-                root.resolve("test.arff"), settings.binMappingCsv());
-
-        for (Path output : List.of(comparisons, groups)) {
-            for (Path input : inputs) {
-                if (sameFile(output, input)) {
-                    throw new IOException("Output points to an input file: " + input);
-                }
-            }
-        }
-        if (sameFile(comparisons, groups)) {
-            throw new IOException("The two report outputs must be different files.");
-        }
-    }
-
-    private static boolean sameFile(Path a, Path b) throws IOException {
-        return a.toAbsolutePath().normalize().equals(b.toAbsolutePath().normalize())
-                || (Files.exists(a) && Files.exists(b) && Files.isSameFile(a, b));
-    }
 }

@@ -1,12 +1,10 @@
 package clustering;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import weka.clusterers.SimpleKMeans;
+import shared.ArffFiles;
 import weka.core.Attribute;
 import weka.core.EuclideanDistance;
 import weka.core.Instances;
@@ -38,18 +36,22 @@ import weka.filters.unsupervised.attribute.Standardize;
  */
 public final class UtilizationKMeansClusterer {
 
-    public static final String[] CLUSTER_FEATURES = {
+    public static final List<String> CLUSTER_FEATURES = List.of(
             "time_in_hospital", "num_lab_procedures", "num_procedures", "num_medications",
-            "number_outpatient", "number_emergency", "number_inpatient", "number_diagnoses"};
+            "number_outpatient", "number_emergency", "number_inpatient", "number_diagnoses");
 
     public static final int N_CLUSTERS = 5;
     public static final int N_INIT = 10;
     public static final int MAX_ITERATIONS = 300;
 
     private final int randomState;
-    private Remove selectClusterFeatures;
+    private Instances selectedHeader;
+    private List<Run> runs = List.of();
     private Standardize standardize;
     private SimpleKMeans model;
+
+    public record Run(int seed, int clusters, double squaredError) {}
+    private record Fit(SimpleKMeans model, List<Run> runs) {}
 
     public UtilizationKMeansClusterer(int randomState) {
         this.randomState = randomState;
@@ -57,45 +59,60 @@ public final class UtilizationKMeansClusterer {
 
     /** Fits scaling and K-Means on {@code data} and returns its cluster index per row. */
     public int[] fitTransform(Instances data) throws Exception {
-        requireNoMissing(data, CLUSTER_FEATURES);
+        Instances selected = selectFeatures(data);
+        var scaler = new Standardize();
+        scaler.setInputFormat(selected);
+        Instances scaled = Filter.useFilter(selected, scaler);
+        Fit fit = fitBestOfRuns(scaled);
+        int[] labels = assign(fit.model(), scaled);
 
-        selectClusterFeatures = new Remove();
-        selectClusterFeatures.setAttributeIndices(indicesToRemove(data, CLUSTER_FEATURES));
-        selectClusterFeatures.setInputFormat(data);
-        Instances selected = Filter.useFilter(data, selectClusterFeatures);
-
-        standardize = new Standardize();
-        standardize.setInputFormat(selected);
-        Instances scaled = Filter.useFilter(selected, standardize);
-
-        model = fitBestOfRuns(scaled);
-        return assign(scaled);
+        selectedHeader = new Instances(selected, 0);
+        standardize = scaler;
+        model = fit.model();
+        runs = fit.runs();
+        return labels;
     }
 
-    /** Assigns clusters to another split using the already-fitted scaler and centroids. */
+    /** Assigns clusters using the scaler and centroids from the fitting split. */
     public int[] transform(Instances data) throws Exception {
         if (model == null) {
             throw new IllegalStateException("Call fitTransform() before transform().");
         }
-        requireNoMissing(data, CLUSTER_FEATURES);
-        Instances selected = Filter.useFilter(data, selectClusterFeatures);
-        Instances scaled = Filter.useFilter(selected, standardize);
-        return assign(scaled);
+        Instances selected = selectFeatures(data);
+        ArffFiles.requireSameHeader(selectedHeader, selected, "Clustering input");
+        return assign(model, Filter.useFilter(selected, standardize));
     }
 
-    private SimpleKMeans fitBestOfRuns(Instances scaled) throws Exception {
+    public List<Run> runs() {
+        return runs;
+    }
+
+    public int selectedSeed() {
+        if (model == null) {
+            throw new IllegalStateException("Call fitTransform() before reading the selected seed.");
+        }
+        return model.getSeed();
+    }
+
+    private Fit fitBestOfRuns(Instances scaled) throws Exception {
         SimpleKMeans best = null;
-        double bestError = Double.POSITIVE_INFINITY;
+        var results = new ArrayList<Run>();
         for (int run = 0; run < N_INIT; run++) {
-            SimpleKMeans candidate = newKMeans(randomState + run);
+            int seed = randomState + run;
+            SimpleKMeans candidate = newKMeans(seed);
             candidate.buildClusterer(scaled);
             double error = candidate.getSquaredError();
-            if (best == null || error < bestError) {
+            int clusters = candidate.numberOfClusters();
+            results.add(new Run(seed, clusters, error));
+            if (clusters == N_CLUSTERS && Double.isFinite(error)
+                    && (best == null || error < best.getSquaredError())) {
                 best = candidate;
-                bestError = error;
             }
         }
-        return best;
+        if (best == null) {
+            throw new IllegalArgumentException("Could not fit " + N_CLUSTERS + " clusters.");
+        }
+        return new Fit(best, List.copyOf(results));
     }
 
     private static SimpleKMeans newKMeans(int seed) throws Exception {
@@ -113,7 +130,7 @@ public final class UtilizationKMeansClusterer {
         return kmeans;
     }
 
-    private int[] assign(Instances scaled) throws Exception {
+    private static int[] assign(SimpleKMeans model, Instances scaled) throws Exception {
         int[] labels = new int[scaled.numInstances()];
         for (int i = 0; i < labels.length; i++) {
             labels[i] = model.clusterInstance(scaled.instance(i));
@@ -121,42 +138,29 @@ public final class UtilizationKMeansClusterer {
         return labels;
     }
 
-    /** Fails fast if any of the named attributes has a missing value in {@code data}. */
-    private static void requireNoMissing(Instances data, String[] names) {
-        for (String name : names) {
+    private static Instances selectFeatures(Instances data) throws Exception {
+        int[] columns = new int[CLUSTER_FEATURES.size()];
+        for (int i = 0; i < columns.length; i++) {
+            String name = CLUSTER_FEATURES.get(i);
             Attribute attribute = data.attribute(name);
-            if (attribute == null) {
-                throw new IllegalArgumentException("Missing attribute: " + name);
+            if (attribute == null || !attribute.isNumeric() || attribute.index() == data.classIndex()) {
+                throw new IllegalArgumentException("Expected numeric clustering predictor: " + name);
             }
-            for (int i = 0; i < data.numInstances(); i++) {
-                if (data.instance(i).isMissing(attribute.index())) {
-                    throw new IllegalStateException("Missing value in '" + name + "' at row " + i);
+            columns[i] = attribute.index();
+            if (i > 0 && columns[i] <= columns[i - 1]) {
+                throw new IllegalArgumentException("Clustering predictors are out of order: " + name);
+            }
+            for (int row = 0; row < data.numInstances(); row++) {
+                if (!Double.isFinite(data.instance(row).value(attribute))) {
+                    throw new IllegalArgumentException("Missing or non-finite clustering value for "
+                            + name + " at row " + (row + 1));
                 }
             }
         }
-    }
-
-    /** 1-based indices of every attribute that is not in {@code keep} (for Weka's Remove). */
-    private static String indicesToRemove(Instances data, String[] keep) {
-        List<String> missing = new ArrayList<>();
-        for (String name : keep) {
-            if (data.attribute(name) == null) {
-                missing.add(name);
-            }
-        }
-        if (!missing.isEmpty()) {
-            throw new IllegalArgumentException("Missing clustering feature(s): " + missing);
-        }
-        Set<String> keepSet = new HashSet<>(Arrays.asList(keep));
-        StringBuilder builder = new StringBuilder();
-        for (int i = 0; i < data.numAttributes(); i++) {
-            if (!keepSet.contains(data.attribute(i).name())) {
-                if (builder.length() > 0) {
-                    builder.append(',');
-                }
-                builder.append(i + 1);
-            }
-        }
-        return builder.toString();
+        var select = new Remove();
+        select.setAttributeIndicesArray(columns);
+        select.setInvertSelection(true);
+        select.setInputFormat(data);
+        return Filter.useFilter(data, select);
     }
 }

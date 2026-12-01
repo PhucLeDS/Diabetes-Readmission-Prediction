@@ -23,7 +23,7 @@ public record AssociationSettings(
     );
 
     private static final Path TABLE_DIRECTORY =
-            Path.of("outputs", "tables", "data_mining");
+            Path.of("outputs", "data_mining");
 
     public AssociationSettings {
         Objects.requireNonNull(inputDirectory, "inputDirectory");

@@ -1,19 +1,17 @@
 package pattern_mining;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 
+import shared.ArffFiles;
 import shared.ReadmissionTarget;
 import weka.core.Attribute;
 import weka.core.Instances;
 
 public record AssociationDataset(
         Instances train,
-        Instances validation,
-        Instances test
+        Instances validation
 ) {
     public static final Path DEFAULT_DIRECTORY = Path.of("data", "weka", "discretized");
 
@@ -23,25 +21,12 @@ public record AssociationDataset(
         ReadmissionTarget target = ReadmissionTarget.load();
         Instances train = readSplit(root.resolve("train.arff"), target);
         Instances validation = readSplit(root.resolve("validation.arff"), target);
-        Instances test = readSplit(root.resolve("test.arff"), target);
-
-        requireSameHeader(train, validation, "Validation");
-        requireSameHeader(train, test, "Test");
-
-        return new AssociationDataset(train, validation, test);
+        ArffFiles.requireSameHeader(train, validation, "Validation");
+        return new AssociationDataset(train, validation);
     }
 
     private static Instances readSplit(Path file, ReadmissionTarget mapping) throws IOException {
-        if (!Files.isRegularFile(file)) {
-            throw new IOException("ARFF file not found: " + file);
-        }
-
-        Instances data;
-        try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-            data = new Instances(reader);
-        } catch (IOException ex) {
-            throw new IOException("Could not read ARFF: " + file, ex);
-        }
+        Instances data = ArffFiles.readClassified(file);
 
         if (data.numInstances() == 0) {
             throw new IOException("ARFF has no records: " + file);
@@ -55,8 +40,6 @@ public record AssociationDataset(
                 || mapping.classValues().stream().anyMatch(label -> target.indexOfValue(label) < 0)) {
             throw new IOException("Expected class values " + mapping.classValues() + " in " + file);
         }
-
-        data.setClassIndex(target.index());
 
         for (int column = 0; column < data.classIndex(); column++) {
             Attribute predictor = data.attribute(column);
@@ -74,14 +57,6 @@ public record AssociationDataset(
         }
 
         return data;
-    }
-
-    private static void requireSameHeader(Instances train, Instances split, String name)
-            throws IOException {
-        String mismatch = train.equalHeadersMsg(split);
-        if (mismatch != null) {
-            throw new IOException(name + " schema differs from Train: " + mismatch);
-        }
     }
 
     public static void main(String[] args) throws IOException {
@@ -105,9 +80,9 @@ public record AssociationDataset(
         }
 
         System.out.printf(Locale.ROOT,
-                "[LOAD OK] Train=%d | Validation=%d | Test=%d | Predictors=%d | %.3f s%n",
+                "[LOAD OK] Train=%d | Validation=%d | Predictors=%d | %.3f s%n",
                 train.numInstances(), dataset.validation().numInstances(),
-                dataset.test().numInstances(), train.numAttributes() - 1,
+                train.numAttributes() - 1,
                 (System.nanoTime() - start) / 1e9);
 
         System.out.printf(Locale.ROOT, "Train readmitted baseline: %d/%d = %.2f%%%n",

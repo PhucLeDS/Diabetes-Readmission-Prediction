@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import shared.ArffFiles;
 import weka.core.Attribute;
 import weka.core.DenseInstance;
 import weka.core.Instance;
@@ -262,8 +263,6 @@ public final class MixedDiscretizer {
 
     private static void validateCompatibleHeader(Instances reference, Instances candidate, String split) {
         validateClass(candidate, split);
-        if (!reference.equalHeaders(candidate)) {
-            throw new IllegalArgumentException(split + " header is incompatible with Train: " + reference.equalHeadersMsg(candidate));
-        }
+        ArffFiles.requireSameHeader(reference, candidate, split);
     }
 }

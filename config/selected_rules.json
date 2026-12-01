@@ -1,0 +1,38 @@
+[
+  {
+    "id": "rule_01",
+    "consequent": "readmitted",
+    "antecedent": [
+      {"attribute": "number_inpatient", "bin_id": "bin_1"}
+    ]
+  },
+  {
+    "id": "rule_02",
+    "consequent": "readmitted",
+    "antecedent": [
+      {"attribute": "number_inpatient", "bin_id": "bin_2"}
+    ]
+  },
+  {
+    "id": "rule_03",
+    "consequent": "readmitted",
+    "antecedent": [
+      {"attribute": "number_emergency", "bin_id": "bin_1"}
+    ]
+  },
+  {
+    "id": "rule_04",
+    "consequent": "readmitted",
+    "antecedent": [
+      {"attribute": "time_in_hospital", "bin_id": "bin_3"}
+    ]
+  },
+  {
+    "id": "rule_05",
+    "consequent": "not_readmitted",
+    "antecedent": [
+      {"attribute": "number_inpatient", "bin_id": "bin_0"},
+      {"attribute": "time_in_hospital", "bin_id": "bin_0"}
+    ]
+  }
+]

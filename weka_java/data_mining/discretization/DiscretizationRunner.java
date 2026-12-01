@@ -1,26 +1,23 @@
 package discretization;
 
-import java.io.BufferedWriter;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import shared.ArffFiles;
+import shared.ProfileTable;
 import shared.ReadmissionTarget;
 import weka.core.Attribute;
 import weka.core.Instance;
 import weka.core.Instances;
-import weka.core.converters.ArffSaver;
-import weka.core.converters.ConverterUtils.DataSource;
 
-/** Reads the canonical Train/Validation/Test ARFF files, discretizes the predictors, and writes ARFF/CSV outputs. */
+/** Reads the canonical Train and Validation ARFF files, discretizes the predictors, and writes ARFF/CSV outputs. */
 public final class DiscretizationRunner {
     private static final Map<String, Integer> EXPECTED_ROWS = Map.of(
-            "Train", 44_794, "Validation", 11_198, "Test", 13_998);
+            "Train", 44_794, "Validation", 11_198);
 
     private DiscretizationRunner() {}
 
@@ -28,7 +25,7 @@ public final class DiscretizationRunner {
     public static void main(String[] args) throws Exception {
         Path inputDir = args.length > 0 ? Path.of(args[0]) : Path.of("data/weka");
         Path arffDir = args.length > 1 ? Path.of(args[1]) : Path.of("data/weka/discretized");
-        Path tablesDir = args.length > 2 ? Path.of(args[2]) : Path.of("outputs/tables/data_mining");
+        Path tablesDir = args.length > 2 ? Path.of(args[2]) : Path.of("outputs/data_mining");
         ReadmissionTarget target = ReadmissionTarget.load();
         String positiveLabel = target.positive();
         if (args.length > 4 || (args.length > 3 && !positiveLabel.equals(args[3]))) {
@@ -37,13 +34,10 @@ public final class DiscretizationRunner {
         }
 
         Map<String, Instances> raw = new LinkedHashMap<>();
-        for (String split : List.of("Train", "Validation", "Test")) {
-            String fileName = split.toLowerCase() + ".arff";
+        for (String split : List.of("Train", "Validation")) {
+            String fileName = split.toLowerCase(java.util.Locale.ROOT) + ".arff";
             Path file = inputDir.resolve(fileName);
-            if (!Files.isRegularFile(file)) throw new IOException("Missing canonical input " + file.toAbsolutePath());
-            Instances data = DataSource.read(file.toString());
-            if (data == null) throw new IOException("Weka could not read " + file.toAbsolutePath());
-            data.setClassIndex(data.numAttributes() - 1);
+            Instances data = ArffFiles.readClassified(file);
             validateCanonicalSchema(data, split, target);
             int expected = EXPECTED_ROWS.get(split);
             if (data.numInstances() != expected) {
@@ -52,36 +46,34 @@ public final class DiscretizationRunner {
             raw.put(split, data);
         }
         Instances train = raw.get("Train");
-        for (String split : List.of("Validation", "Test")) {
-            if (!train.equalHeaders(raw.get(split))) {
-                throw new IllegalArgumentException(split + " header is incompatible with Train: " + train.equalHeadersMsg(raw.get(split)));
+        ArffFiles.requireSameHeader(train, raw.get("Validation"), "Validation");
+        Files.createDirectories(arffDir);
+        if (Files.isSameFile(inputDir, arffDir)) {
+            throw new IOException("Discretization output directory must differ from its input: " + inputDir);
+        }
+        for (String split : List.of("train.arff", "validation.arff")) {
+            Path output = arffDir.resolve(split);
+            Path source = inputDir.resolve(split);
+            if (Files.exists(output) && Files.exists(source) && Files.isSameFile(output, source)) {
+                throw new IOException("Discretization output points to its input: " + output);
             }
         }
-        Attribute classAttribute = train.classAttribute();
-        int positiveIndex = classAttribute.indexOfValue(positiveLabel);
-        if (positiveIndex < 0) throw new IllegalArgumentException("Class attribute has no positive label '" + positiveLabel + "'");
 
         MixedDiscretizer discretizer = new MixedDiscretizer().fit(train);
         Map<String, Instances> transformed = new LinkedHashMap<>();
-        Files.createDirectories(arffDir);
         for (Map.Entry<String, Instances> entry : raw.entrySet()) {
             Instances output = discretizer.transform(entry.getValue());
             if (output.numInstances() != entry.getValue().numInstances()) throw new IllegalStateException(entry.getKey() + " row count changed during transform");
             validateTransformPreservation(entry.getValue(), output, discretizer, entry.getKey());
             transformed.put(entry.getKey(), output);
-            writeArff(output, arffDir.resolve(entry.getKey().toLowerCase() + ".arff"));
+            ArffFiles.writeVerified(arffDir.resolve(entry.getKey().toLowerCase(java.util.Locale.ROOT) + ".arff"), output);
         }
-        if (!transformed.get("Train").equalHeaders(transformed.get("Validation"))
-                || !transformed.get("Train").equalHeaders(transformed.get("Test"))) {
-            throw new IllegalStateException("Discretized output headers are not compatible across splits");
-        }
-        verifyArffRoundTrips(transformed, arffDir);
+        ArffFiles.requireSameHeader(transformed.get("Train"), transformed.get("Validation"), "Discretized Validation");
 
-        Files.createDirectories(tablesDir);
-        writeCsv(tablesDir.resolve("discretization_cut_points.csv"), cutPointRows(discretizer));
-        writeCsv(tablesDir.resolve("discretization_bin_summary.csv"), binSummaryRows(discretizer, transformed));
-        writeCsv(tablesDir.resolve("readmission_rates_by_bin.csv"), readmissionRateRows(transformed, positiveLabel, discretizer));
-        writeCsv(tablesDir.resolve("discretization_split_audit.csv"), splitAuditRows(raw, positiveLabel));
+        cutPointRows(discretizer).csv().write(tablesDir.resolve("discretization_cut_points.csv"));
+        binSummaryRows(discretizer, transformed).csv().write(tablesDir.resolve("discretization_bin_summary.csv"));
+        readmissionRateRows(transformed, positiveLabel, discretizer).csv().write(tablesDir.resolve("readmission_rates_by_bin.csv"));
+        splitAuditRows(raw, positiveLabel).csv().write(tablesDir.resolve("discretization_split_audit.csv"));
 
         System.out.println("Discretization completed.");
         System.out.println("ARFF output: " + arffDir.toAbsolutePath());
@@ -118,49 +110,19 @@ public final class DiscretizationRunner {
         }
     }
 
-    private static void writeArff(Instances data, Path path) throws Exception {
-        ArffSaver saver = new ArffSaver();
-        saver.setInstances(data);
-        saver.setFile(path.toFile());
-        saver.writeBatch();
-    }
-
-    private static void verifyArffRoundTrips(Map<String, Instances> expected, Path arffDir) throws Exception {
-        Instances trainReloaded = null;
-        for (String split : expected.keySet()) {
-            Instances actual = DataSource.read(arffDir.resolve(split.toLowerCase() + ".arff").toString());
-            actual.setClassIndex(actual.numAttributes() - 1);
-            Instances original = expected.get(split);
-            if (actual.numInstances() != original.numInstances() || !actual.equalHeaders(original)) {
-                throw new IllegalStateException(split + " ARFF round-trip changed rows or header");
-            }
-            for (int r = 0; r < original.numInstances(); r++) {
-                for (int a = 0; a < original.numAttributes(); a++) {
-                    if (original.instance(r).isMissing(a) != actual.instance(r).isMissing(a)) {
-                        throw new IllegalStateException(split + " ARFF round-trip changed missingness at row " + r + ", attribute " + a);
-                    }
-                    if (!original.instance(r).isMissing(a) && original.instance(r).value(a) != actual.instance(r).value(a)) {
-                        throw new IllegalStateException(split + " ARFF round-trip changed value at row " + r + ", attribute " + a);
-                    }
-                }
-            }
-            if (trainReloaded == null) trainReloaded = actual;
-            else if (!trainReloaded.equalHeaders(actual)) throw new IllegalStateException("Round-trip headers differ for " + split);
-        }
-    }
-
     private static void validateTransformPreservation(Instances input, Instances output,
             MixedDiscretizer discretizer, String split) {
         if (input.numAttributes() != output.numAttributes() || input.classIndex() != output.classIndex()) {
             throw new IllegalStateException(split + " transform changed attribute count or class index");
         }
+        Map<String, double[]> cutPoints = discretizer.cutPoints();
         for (int r = 0; r < input.numInstances(); r++) {
             Instance before = input.instance(r), after = output.instance(r);
             if (before.weight() != after.weight()) throw new IllegalStateException(split + " transform changed instance weight at row " + r);
             for (int a = 0; a < input.numAttributes(); a++) {
                 String name = input.attribute(a).name();
                 if (!name.equals(output.attribute(a).name())) throw new IllegalStateException(split + " transform changed attribute order at row " + r);
-                double[] cuts = discretizer.cutPoints().get(name);
+                double[] cuts = cutPoints.get(name);
                 if (cuts == null) {
                     if (before.isMissing(a) != after.isMissing(a)) throw new IllegalStateException(split + " changed missingness for " + name + " at row " + r);
                     if (!before.isMissing(a) && before.value(a) != after.value(a)) throw new IllegalStateException(split + " changed value for " + name + " at row " + r);
@@ -182,21 +144,19 @@ public final class DiscretizationRunner {
         }
     }
 
-    private static List<String[]> cutPointRows(MixedDiscretizer discretizer) {
-        List<String[]> rows = new ArrayList<>();
-        rows.add(new String[]{"feature", "strategy", "requested_bins", "actual_bins", "cut_points"});
+    private static ProfileTable cutPointRows(MixedDiscretizer discretizer) {
+        var rows = new ProfileTable("feature", "strategy", "requested_bins", "actual_bins", "cut_points");
         for (Map.Entry<String, MixedDiscretizer.FeatureSpec> entry : MixedDiscretizer.config().entrySet()) {
             double[] cuts = discretizer.cutPoints().get(entry.getKey());
-            rows.add(new String[]{entry.getKey(), entry.getValue().strategy().name().toLowerCase(),
-                    Integer.toString(entry.getValue().requestedBins()), Integer.toString(cuts.length + 1), formatCuts(cuts)});
+            rows.add(entry.getKey(), entry.getValue().strategy().name().toLowerCase(java.util.Locale.ROOT),
+                    Integer.toString(entry.getValue().requestedBins()), Integer.toString(cuts.length + 1), formatCuts(cuts));
         }
         return rows;
     }
 
-    private static List<String[]> binSummaryRows(MixedDiscretizer discretizer, Map<String, Instances> data) {
-        List<String[]> rows = new ArrayList<>();
-        rows.add(new String[]{"feature", "strategy", "requested_bins", "actual_bins", "cut_points", "bin_id", "interval", "display_name",
-                "count_train", "share_train_pct", "count_validation", "share_validation_pct", "count_test", "share_test_pct"});
+    private static ProfileTable binSummaryRows(MixedDiscretizer discretizer, Map<String, Instances> data) {
+        var rows = new ProfileTable("feature", "strategy", "requested_bins", "actual_bins", "cut_points", "bin_id", "interval", "display_name",
+                "count_train", "share_train_pct", "count_validation", "share_validation_pct");
         for (Map.Entry<String, MixedDiscretizer.FeatureSpec> entry : MixedDiscretizer.config().entrySet()) {
             String feature = entry.getKey();
             double[] cuts = discretizer.cutPoints().get(feature);
@@ -205,13 +165,11 @@ public final class DiscretizationRunner {
                 String binId = "bin_" + bin;
                 long trainCount = counts.get("Train")[bin];
                 long valCount = counts.get("Validation")[bin];
-                long testCount = counts.get("Test")[bin];
-                rows.add(new String[]{feature, entry.getValue().strategy().name().toLowerCase(),
+                rows.add(feature, entry.getValue().strategy().name().toLowerCase(java.util.Locale.ROOT),
                         Integer.toString(entry.getValue().requestedBins()), Integer.toString(cuts.length + 1), formatCuts(cuts), binId,
                         interval(cuts, bin), displayName(entry.getValue().unit(), cuts, bin),
                         Long.toString(trainCount), pct(trainCount, sum(counts.get("Train"))),
-                        Long.toString(valCount), pct(valCount, sum(counts.get("Validation"))),
-                        Long.toString(testCount), pct(testCount, sum(counts.get("Test")))});
+                        Long.toString(valCount), pct(valCount, sum(counts.get("Validation"))));
             }
         }
         return rows;
@@ -237,9 +195,8 @@ public final class DiscretizationRunner {
         return total;
     }
 
-    private static List<String[]> readmissionRateRows(Map<String, Instances> data, String positiveLabel, MixedDiscretizer discretizer) {
-        List<String[]> rows = new ArrayList<>();
-        rows.add(new String[]{"feature", "bin_id", "interval", "display_name", "split", "count", "positive_count", "positive_rate_pct", "share_pct", "baseline_rate_pct"});
+    private static ProfileTable readmissionRateRows(Map<String, Instances> data, String positiveLabel, MixedDiscretizer discretizer) {
+        var rows = new ProfileTable("feature", "bin_id", "interval", "display_name", "split", "count", "positive_count", "positive_rate_pct", "share_pct", "baseline_rate_pct");
         for (String feature : MixedDiscretizer.config().keySet()) {
             double[] cuts = discretizer.cutPoints().get(feature);
             for (String split : List.of("Train", "Validation")) {
@@ -263,18 +220,17 @@ public final class DiscretizationRunner {
                 }
                 MixedDiscretizer.FeatureSpec spec = MixedDiscretizer.config().get(feature);
                 for (int bin = 0; bin < counts.length; bin++) {
-                    rows.add(new String[]{feature, "bin_" + bin, interval(cuts, bin), displayName(spec.unit(), cuts, bin), split,
+                    rows.add(feature, "bin_" + bin, interval(cuts, bin), displayName(spec.unit(), cuts, bin), split,
                             Long.toString(counts[bin]), Long.toString(positives[bin]), pct(positives[bin], counts[bin]),
-                            pct(counts[bin], total), pct(totalPositive, total)});
+                            pct(counts[bin], total), pct(totalPositive, total));
                 }
             }
         }
         return rows;
     }
 
-    private static List<String[]> splitAuditRows(Map<String, Instances> data, String positiveLabel) {
-        List<String[]> rows = new ArrayList<>();
-        rows.add(new String[]{"split", "rows", "attributes", "positive_label", "positive_count", "negative_count", "missing_class", "missing_discretization_values"});
+    private static ProfileTable splitAuditRows(Map<String, Instances> data, String positiveLabel) {
+        var rows = new ProfileTable("split", "rows", "attributes", "positive_label", "positive_count", "negative_count", "missing_class", "missing_discretization_values");
         for (Map.Entry<String, Instances> split : data.entrySet()) {
             Instances instances = split.getValue();
             int positiveIndex = instances.classAttribute().indexOfValue(positiveLabel);
@@ -288,8 +244,8 @@ public final class DiscretizationRunner {
                     if (row.isMissing(instances.attribute(feature).index())) missingDiscretization++;
                 }
             }
-            rows.add(new String[]{split.getKey(), Integer.toString(instances.numInstances()), Integer.toString(instances.numAttributes()), positiveLabel,
-                    Long.toString(positive), Long.toString(negative), Long.toString(missingClass), Long.toString(missingDiscretization)});
+            rows.add(split.getKey(), Integer.toString(instances.numInstances()), Integer.toString(instances.numAttributes()), positiveLabel,
+                    Long.toString(positive), Long.toString(negative), Long.toString(missingClass), Long.toString(missingDiscretization));
         }
         return rows;
     }
@@ -323,20 +279,4 @@ public final class DiscretizationRunner {
     private static String number(double value) { return Double.toString(value); }
     private static String pct(long numerator, long denominator) { return denominator == 0 ? "" : String.format(java.util.Locale.ROOT, "%.6f", numerator * 100.0 / denominator); }
 
-    private static void writeCsv(Path path, List<String[]> rows) throws IOException {
-        try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
-            for (String[] row : rows) {
-                for (int i = 0; i < row.length; i++) {
-                    if (i > 0) writer.write(',');
-                    writer.write(csv(row[i] == null ? "" : row[i]));
-                }
-                writer.newLine();
-            }
-        }
-    }
-
-    private static String csv(String value) {
-        if (value.indexOf(',') < 0 && value.indexOf('"') < 0 && value.indexOf('\n') < 0 && value.indexOf('\r') < 0) return value;
-        return "\"" + value.replace("\"", "\"\"") + "\"";
-    }
 }

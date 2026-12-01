@@ -4,8 +4,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import shared.ArffFiles;
 import weka.core.Instances;
-import weka.core.converters.ConverterUtils.DataSource;
 
 /**
  * Step 1 - LOAD: read the ARFF files written by notebooks/02_split_export.ipynb (data/weka/).
@@ -37,8 +37,8 @@ public final class DataLoader {
         Instances val = read(dir, "validation");
         Instances trainVal = read(dir, "train_validation");
         Instances test = read(dir, "test_for_train_validation");
-        if (!train.equalHeaders(val)) throw new IllegalArgumentException("validation vs train: " + train.equalHeadersMsg(val));
-        if (!trainVal.equalHeaders(test)) throw new IllegalArgumentException("test vs train_validation: " + trainVal.equalHeadersMsg(test));
+        ArffFiles.requireSameHeader(train, val, "validation");
+        ArffFiles.requireSameHeader(trainVal, test, "test_for_train_validation");
         if (trainVal.numInstances() != train.numInstances() + val.numInstances()) {
             throw new IllegalArgumentException("train_validation has " + trainVal.numInstances() + " rows, expected train + validation = "
                     + (train.numInstances() + val.numInstances()));
@@ -57,8 +57,6 @@ public final class DataLoader {
         if (!Files.exists(file)) {
             throw new IOException("missing " + file + " (run notebooks/02_split_export.ipynb to create it)");
         }
-        Instances data = DataSource.read(file.toString());
-        data.setClassIndex(data.numAttributes() - 1);
-        return data;
+        return ArffFiles.readClassified(file);
     }
 }

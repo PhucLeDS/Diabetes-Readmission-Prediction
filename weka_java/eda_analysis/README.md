@@ -49,7 +49,7 @@ coordinate identifies this distribution JAR. The separate Maven Central artifact
 To use IntelliJ, import this module's POM after installing the local artifact
 and select JDK 25 for the project and Maven runner.
 
-## Run Discretization and check Pattern Mining inputs
+## Run Data Mining
 
 From the repository root after generating the Preparation ARFF files:
 
@@ -57,13 +57,23 @@ From the repository root after generating the Preparation ARFF files:
 CP="weka_java/target/classes;weka_java/target/dependency/*"
 
 java --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" discretization.DiscretizationRunner
-java -cp "$CP" pattern_mining.AssociationDataset
+java --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" pattern_mining.AssociationRuleReport
+java --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" pattern_mining.AssociationExpansionReport
+java --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" pattern_mining.AssociationSubgroupReport
+java --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" clustering.ClusteringReport
+java --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" feature_selection.FeatureSelectionReport
 ```
 
-Discretization fits its cut points on Train and writes the transformed splits to
-`data/weka/discretized/`. Its bin definitions are in
-`outputs/tables/data_mining/discretization_bin_summary.csv`, the default bin
-mapping for Pattern Mining. The readmission-rate table covers Train and Validation.
+Discretization fits on Train and writes `train.arff` and `validation.arff` to
+`data/weka/discretized/`. Pattern Mining reads those two splits. The rule report
+requires all five definitions in `config/selected_rules.json` to pass the
+Train and Validation criteria. It exports their metrics and the counts of
+rows whose predictors match each antecedent.
+
+Clustering fits on the original numeric Train predictors, and the cluster
+profiles cover Train and Validation in the original units. Feature Selection
+exports the Train ranking with the top 20 marked. All CSV reports go to
+`outputs/data_mining/`.
 
 ## Run the foundation check
 

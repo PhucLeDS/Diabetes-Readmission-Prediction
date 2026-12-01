@@ -3,6 +3,9 @@ package shared;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -32,6 +35,15 @@ public record CsvTable(List<String> columns, List<List<String>> rows) {
             checkedRows.add(List.copyOf(row));
         }
         rows = List.copyOf(checkedRows);
+    }
+
+    public static CsvTable read(Path path) throws IOException {
+        return parse(InputFiles.text(Files.readAllBytes(path)), path.toString());
+    }
+
+    public void write(Path path) throws IOException {
+        Files.createDirectories(path.toAbsolutePath().getParent());
+        Files.writeString(path, toCsv(), StandardCharsets.UTF_8);
     }
 
     static CsvTable parse(String text, String source) throws IOException {

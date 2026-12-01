@@ -22,7 +22,7 @@ public final class ProfileTable {
     }
 
     private static String text(Object value) {
-        if (value == null || value instanceof Double number && Double.isNaN(number)) {
+        if (value == null || value instanceof Double number && !Double.isFinite(number)) {
             return "";
         }
         if (value instanceof Boolean flag) {
