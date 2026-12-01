@@ -51,6 +51,10 @@ public final class FinalDatasetExport {
         System.out.println("Verified dataset manifest: " + manifest);
     }
 
+    public static Path exportFinal(Path root) throws Exception {
+        return export(root.toAbsolutePath().normalize(), true);
+    }
+
     static Path export(Path root, boolean finalStage) throws Exception {
         var control = new InputFiles(root);
         JsonObject lock = finalStage ? verifySelection(control) : null;

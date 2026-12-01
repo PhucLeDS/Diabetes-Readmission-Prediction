@@ -19,6 +19,8 @@ import benchmarking.Tuner;
 import benchmarking.Tuner.Tuned;
 import model.DataLoader;
 import model.DataLoader.Data;
+import model.DataLoader.Development;
+import model.DataLoader.FinalPair;
 import model.Encoder;
 import model.Trainer;
 import model.Trainer.Candidate;
@@ -64,7 +66,7 @@ public class PipelineTest {
         tests.put("tune: uses only train and validation", PipelineTest::tuneUsesOnlyTrainAndValidation);
         tests.put("tune: keeps the setting with the best validation PR-AUC", PipelineTest::tuneKeepsBestPr);
         tests.put("evaluate: uses only train_validation and the holdout", PipelineTest::evaluateUsesOnlyFinalPair);
-        tests.put("benchmark: full run writes one valid CSV row per model", PipelineTest::benchmarkEndToEnd);
+        tests.put("benchmark: selects one Validation winner across all model families", PipelineTest::benchmarkEndToEnd);
 
         int failed = 0;
         for (Map.Entry<String, Check> t : tests.entrySet()) {
@@ -199,7 +201,7 @@ public class PipelineTest {
 
     static void tuneUsesOnlyTrainAndValidation() throws Exception {
         Data full = DataLoader.load(dataset("T8_TUNE"), POS);
-        Data devOnly = new Data(full.name(), full.train(), full.val(), null, null, full.pos());  // any other use throws
+        Development devOnly = development(full);
         Tuned t = Tuner.tune(devOnly, Trainer.models().get("Logistic"));
         check(Trainer.models().get("Logistic").stream().anyMatch(c -> c.params().equals(t.cand().params())), "picked a grid setting");
         check(t.threshold() > 0 && t.threshold() < 1, "threshold in (0,1): " + t.threshold());
@@ -208,7 +210,7 @@ public class PipelineTest {
     static void tuneKeepsBestPr() throws Exception {
         Data d = DataLoader.load(dataset("T9_BEST"), POS);
         List<Candidate> grid = Trainer.models().get("LogitBoost");
-        Tuned t = Tuner.tune(d, grid);
+        Tuned t = Tuner.tune(development(d), grid);
         double bestPr = 0;
         for (Candidate c : grid) {
             Evaluation ev = Metrics.predict(Trainer.train(c, d.train()), d.val());
@@ -221,31 +223,30 @@ public class PipelineTest {
 
     static void evaluateUsesOnlyFinalPair() throws Exception {
         Data full = DataLoader.load(dataset("T10_EVAL"), POS);
-        Tuned t = Tuner.tune(full, Trainer.models().get("Logistic"));
-        Data finalOnly = new Data(full.name(), null, null, full.trainVal(), full.test(), full.pos());  // any other use throws
-        Scores s = Benchmark.evaluate(t, finalOnly);
+        Tuned t = Tuner.tune(development(full), Trainer.models().get("Logistic"));
+        FinalPair finalOnly = new FinalPair(full.trainVal(), full.test(), full.pos(), "synthetic");
+        var evaluated = Benchmark.evaluate(t.cand(), t.threshold(), finalOnly);
+        check(Arrays.stream(evaluated.confusion()).sum() == full.test().numInstances(),
+                "confusion counts cover all holdout rows");
+        Scores s = evaluated.scores();
         check(s.roc() > 0.7, "refit model learns the synthetic signal, holdout ROC = " + s.roc());
     }
 
     // ---------- whole pipeline ----------
 
     static void benchmarkEndToEnd() throws Exception {
-        Path out = Benchmark.run(dataset("T11_FULL"), POS, tmp.resolve("out"));
-        check(out.getFileName().toString().equals("T11_FULL_results.csv"), "output file name: " + out.getFileName());
-        List<String> lines = Files.readAllLines(out);
-        check(lines.size() == 1 + Trainer.models().size(), "header + one row per model, got " + lines.size());
-        List<String> header = List.of(lines.get(0).split(","));
-        for (String row : lines.subList(1, lines.size())) {
-            String[] cells = row.split(",");
-            check(cells.length == header.size(), "row has " + cells.length + " cells, header has " + header.size());
-            for (int i = header.indexOf("threshold"); i < cells.length; i++) {
-                double v = Double.parseDouble(cells[i]);
-                check(v >= 0 && v <= 1, header.get(i) + " out of [0,1]: " + v);
-            }
-        }
-        String logistic = lines.stream().filter(l -> l.contains(",Logistic,")).findFirst().orElseThrow();
-        double roc = Double.parseDouble(logistic.split(",")[header.indexOf("test_roc")]);
-        check(roc > 0.7, "Logistic should learn the synthetic signal, test ROC = " + roc);
+        var data = development(DataLoader.load(dataset("T11_FULL"), POS));
+        var validation = Benchmark.tune(data);
+        check(validation.candidates().size() == Trainer.models().size(), "one candidate per model family");
+        check(validation.candidates().stream().map(t -> t.cand().model()).distinct().count()
+                == Trainer.models().size(), "all model families are represented");
+        double bestPr = validation.candidates().stream().mapToDouble(candidate -> candidate.val().pr()).max().orElseThrow();
+        close(validation.selected().val().pr(), bestPr, "selected the best Validation PR-AUC across families");
+        check(validation.selected().threshold() > 0 && validation.selected().threshold() < 1, "locked threshold is valid");
+    }
+
+    private static Development development(Data data) {
+        return new Development(data.train(), data.val(), data.pos(), "synthetic");
     }
 
     // ---------- helpers ----------
