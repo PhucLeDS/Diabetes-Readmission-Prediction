@@ -9,7 +9,7 @@ import shared.CohortLoader;
 import shared.CsvTable;
 import shared.PreparedCohort;
 
-/** Exports the complete cohort EDA as CSV, PNG, and an offline HTML report. */
+/** Exports the complete cohort EDA as CSV and PNG with report content. */
 public final class EdaExport {
     private EdaExport() {}
 
@@ -22,8 +22,18 @@ public final class EdaExport {
         return tables;
     }
 
-    public static Path export(Path projectRoot, Path output, boolean overwrite) throws IOException {
-        var data = CohortLoader.load(projectRoot);
+    public static Path export(Path root, Path output, boolean overwrite) throws IOException {
+        return export(CohortLoader.load(root), output, overwrite).manifest();
+    }
+
+    public static String exportSection(PreparedCohort cohort, Path output, boolean overwrite) throws IOException {
+        return export(cohort, output, overwrite).section();
+    }
+
+    private record Export(Path manifest, String section) {}
+
+    private static Export export(PreparedCohort cohort, Path output, boolean overwrite) throws IOException {
+        var data = cohort;
         var tables = buildTables(data);
         var bundle = new ArtifactBundle(ArtifactBundle.Phase.EDA);
         for (var item : tables.entrySet()) {
@@ -33,8 +43,10 @@ public final class EdaExport {
         for (var item : figures.entrySet()) {
             bundle.addFigure(item.getKey(), item.getValue().image());
         }
-        EdaReport.addTo(bundle, tables, figures);
-        return bundle.publish(output, "eda_manifest", data, overwrite);
+        String section = EdaReport.render(bundle, tables, figures);
+        var scope = ArtifactBundle.Scope.fullCohort(cohort, null);
+        Path manifest = bundle.publish(output, "eda_manifest", cohort, scope, overwrite);
+        return new Export(manifest, section);
     }
 
     public static void main(String[] args) throws IOException {
@@ -52,7 +64,5 @@ public final class EdaExport {
             }
         }
         System.out.println("EDA manifest: " + export(root, output, overwrite));
-        System.out.println("Open the EDA report: " + output.toAbsolutePath().normalize()
-                .resolve(new ArtifactBundle(ArtifactBundle.Phase.EDA).reportDirectory()).resolve("index.html"));
     }
 }

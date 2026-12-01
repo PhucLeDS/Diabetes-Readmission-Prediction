@@ -33,7 +33,8 @@ public final class FoundationSmoke {
         bundle.addTable("foundation_smoke", new CsvTable(List.of("class", "patients"), rows));
         var chart = ChartFactory.createBarChart("Any Readmission (full prepared cohort)", "Class", "Patients", plot);
         bundle.addFigure("foundation_smoke", chart, 720, 420);
-        Path manifest = bundle.publish(Path.of(args[1]), "foundation_smoke_manifest", cohort, args.length == 3);
+        Path manifest = bundle.publish(Path.of(args[1]), "foundation_smoke_manifest", cohort,
+                ArtifactBundle.Scope.fullCohort(cohort, null), args.length == 3);
         System.out.printf("Verified %,d prepared records x %d attributes. Manifest: %s%n",
                 cohort.instances().numInstances(), cohort.instances().numAttributes(), manifest);
     }

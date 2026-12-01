@@ -34,9 +34,8 @@ from src.preparation.dataset_preparation import (
 )
 
 
-TABLE_DIR = Path("tables/analysis/python")
-FIGURE_DIR = Path("figures/analysis/python")
-MANIFEST_PATH = TABLE_DIR / "analysis_manifest.json"
+ARTIFACT_DIR = Path("analysis/python")
+MANIFEST_PATH = ARTIFACT_DIR / "analysis_manifest.json"
 FIGURE_DPI = 150
 INPUT_PATHS = {
     "analysis_config": ANALYSIS_CONFIG_PATH,
@@ -100,7 +99,7 @@ def _figure_artifacts(tables: dict[str, pd.DataFrame]) -> dict[Path, bytes]:
             try:
                 with BytesIO() as buffer:
                     figure.savefig(buffer, dpi=FIGURE_DPI, format="png")
-                    artifacts[FIGURE_DIR / f"{name}.png"] = buffer.getvalue()
+                    artifacts[ARTIFACT_DIR / f"{name}.png"] = buffer.getvalue()
             finally:
                 plt.close(figure)
     return artifacts
@@ -179,7 +178,7 @@ def export_analysis(output_dir: Path = OUTPUT_DIR, *, overwrite: bool = False) -
     analysis = load_analysis_inputs(include_context=True)
     tables = build_analysis_tables(analysis)
     artifacts = {
-        TABLE_DIR / f"{name}.csv": table.to_csv(index=False, lineterminator="\n").encode("utf-8")
+        ARTIFACT_DIR / f"{name}.csv": table.to_csv(index=False, lineterminator="\n").encode("utf-8")
         for name, table in tables.items()
     }
     artifacts.update(_figure_artifacts(tables))

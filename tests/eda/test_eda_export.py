@@ -14,7 +14,7 @@ from src.eda.admission_context import profile_admission_context
 from src.eda.data import MEDICATION_COLUMNS, _admission_descriptions, _load_source_cohort, align_source_cohort
 from src.eda.descriptive import profile_completeness
 from src.eda.diagnosis_detail import profile_diagnosis_detail
-from src.eda.export import INPUT_PATHS, MANIFEST_PATH, TABLE_DIR, export_eda
+from src.eda.export import INPUT_PATHS, MANIFEST_PATH, ARTIFACT_DIR, export_eda
 from src.eda.information_coverage import profile_information_coverage
 from src.eda.medication_detail import EXCLUDED_MEDICATION_COLUMNS, profile_medication_detail
 from src.eda.nominal import _diagnosis_summaries, _laboratory_summary
@@ -287,10 +287,9 @@ class EdaExportTests(TestCase):
         files.pop(MANIFEST_PATH.as_posix())
         self.assertEqual(files, manifest["artifact_sha256"])
         self.assertEqual(Counter(Path(path).suffix for path in files), {".csv": 42, ".png": 14})
-        self.assertEqual(MANIFEST_PATH, Path("tables/eda/python/eda_manifest.json"))
+        self.assertEqual(MANIFEST_PATH, Path("eda/python/eda_manifest.json"))
         for name in files:
-            root = "tables" if Path(name).suffix == ".csv" else "figures"
-            self.assertEqual(Path(name).parent, Path(root) / "eda" / "python", Path(name))
+            self.assertEqual(Path(name).parent, Path("eda/python"), name)
         for relative in files:
             if relative.endswith(".csv"):
                 columns = read_csv(self.output_dir / relative).columns
@@ -298,7 +297,7 @@ class EdaExportTests(TestCase):
 
     def test_exported_evidence_reconciles_across_tables(self) -> None:
         def table(name: str) -> list[dict[str, str]]:
-            return read_csv(self.output_dir / TABLE_DIR / f"{name}.csv").to_dict(orient="records")
+            return read_csv(self.output_dir / ARTIFACT_DIR / f"{name}.csv").to_dict(orient="records")
 
         dictionary = table("column_dictionary")
         self.assertEqual(Counter(row["role"] for row in dictionary), {
@@ -322,7 +321,7 @@ class EdaExportTests(TestCase):
         self.assertIn("54,041/69,990", findings["Laboratory coverage"]["evidence"])
 
     def test_handoff_connects_analysis_directions_to_exported_evidence(self) -> None:
-        findings = read_csv(self.output_dir / TABLE_DIR / "eda_findings.csv").set_index("finding")
+        findings = read_csv(self.output_dir / ARTIFACT_DIR / "eda_findings.csv").set_index("finding")
         self.assertTrue(findings.index.is_unique)
         self.assertIn("215/246 (87.40%)", findings.at["Laboratory coverage by admission type", "evidence"])
         self.assertIn("215/4,516 (4.76%)", findings.at["Laboratory coverage by admission type", "evidence"])
@@ -332,9 +331,9 @@ class EdaExportTests(TestCase):
         self.assertIn("31.19 percentage points", findings.at["Diabetes diagnosis group coverage", "evidence"])
         for sources in findings["source_table"]:
             for filename in sources.split(", "):
-                self.assertTrue((self.output_dir / TABLE_DIR / filename).is_file(), filename)
+                self.assertTrue((self.output_dir / ARTIFACT_DIR / filename).is_file(), filename)
 
-        directions = read_csv(self.output_dir / TABLE_DIR / "eda_analysis_directions.csv")
+        directions = read_csv(self.output_dir / ARTIFACT_DIR / "eda_analysis_directions.csv")
         self.assertTrue(directions["direction"].is_unique)
         self.assertFalse(directions.eq("").any().any())
         links = directions["supporting_findings"].str.split(", ").explode()
@@ -345,7 +344,7 @@ class EdaExportTests(TestCase):
         self.assertIn("763/2,423", findings.at["Discharge eligibility", "evidence"])
 
     def test_cohort_selection_counts_reconcile(self) -> None:
-        flow = read_csv(self.output_dir / TABLE_DIR / "cohort_flow.csv")
+        flow = read_csv(self.output_dir / ARTIFACT_DIR / "cohort_flow.csv")
         self.assertEqual(flow["encounters"].astype(int).tolist(), [101_766, 99_343, 69_990])
 
         comparisons = (
@@ -354,7 +353,7 @@ class EdaExportTests(TestCase):
         )
         for name, expected in comparisons:
             with self.subTest(table=name):
-                frame = read_csv(self.output_dir / TABLE_DIR / f"{name}.csv")
+                frame = read_csv(self.output_dir / ARTIFACT_DIR / f"{name}.csv")
                 actual = frame.groupby(["group", "attribute"])
                 self.assertEqual(set(frame["group"]), set(expected))
                 self.assertEqual(set(frame["attribute"]), {"age", "time_in_hospital", "admission_type_id"})
@@ -364,22 +363,22 @@ class EdaExportTests(TestCase):
                     self.assertEqual(set(rows["group_encounters"].astype(int)), {expected[group]})
                     self.assertAlmostEqual(rows["percent_of_group"].astype(float).sum(), 100)
 
-        distribution = read_csv(self.output_dir / TABLE_DIR / "eligible_encounters_per_patient.csv")
+        distribution = read_csv(self.output_dir / ARTIFACT_DIR / "eligible_encounters_per_patient.csv")
         multiple = distribution.loc[distribution["eligible_encounters_per_patient"].astype(int).gt(1)]
         self.assertEqual(distribution["patients"].astype(int).sum(), 69_990)
         self.assertEqual(multiple["patients"].astype(int).sum(), 16_341)
         self.assertEqual(multiple["eligible_encounters"].astype(int).sum(), 45_694)
 
-        overlap = read_csv(self.output_dir / TABLE_DIR / "discharge_patient_overlap.csv").set_index("group")
+        overlap = read_csv(self.output_dir / ARTIFACT_DIR / "discharge_patient_overlap.csv").set_index("group")
         self.assertEqual(overlap["patients"].astype(int).to_dict(), {
             "eligible_only": 69_119, "eligible_and_excluded": 871, "excluded_only": 1_528,
         })
         self.assertEqual(overlap["patients"].astype(int).sum(), 71_518)
 
     def test_information_coverage_reconciles_with_overall_recording_patterns(self) -> None:
-        history = read_csv(self.output_dir / TABLE_DIR / "lab_recording_by_prior_history.csv")
-        characteristics = read_csv(self.output_dir / TABLE_DIR / "lab_recording_by_characteristic.csv")
-        patterns = read_csv(self.output_dir / TABLE_DIR / "lab_recording_patterns.csv")
+        history = read_csv(self.output_dir / ARTIFACT_DIR / "lab_recording_by_prior_history.csv")
+        characteristics = read_csv(self.output_dir / ARTIFACT_DIR / "lab_recording_by_characteristic.csv")
+        patterns = read_csv(self.output_dir / ARTIFACT_DIR / "lab_recording_patterns.csv")
         status = {
             ("False", "False"): "neither", ("True", "False"): "a1c_only",
             ("False", "True"): "glucose_only", ("True", "True"): "both",
@@ -416,7 +415,7 @@ class EdaExportTests(TestCase):
 
     def test_admission_tables_reconcile_with_nominal_profiles(self) -> None:
         def read_table(name: str) -> pd.DataFrame:
-            return read_csv(self.output_dir / TABLE_DIR / f"{name}.csv")
+            return read_csv(self.output_dir / ARTIFACT_DIR / f"{name}.csv")
 
         nominal = read_table("admission_descriptions")
         pairs = read_table("admission_type_source")
@@ -447,25 +446,25 @@ class EdaExportTests(TestCase):
                 self.assertAlmostEqual(share, 100 * count / rows["patients"].sum())
 
     def test_diagnosis_depth_reconciles_with_nominal_coverage(self) -> None:
-        depth = read_csv(self.output_dir / TABLE_DIR / "diagnosis_position_depth.csv").astype({
+        depth = read_csv(self.output_dir / ARTIFACT_DIR / "diagnosis_position_depth.csv").astype({
             "mapped_positions": int, "distinct_mapped_groups": int, "patients": int,
             "missing_positions": int, "unmapped_positions": int,
         })
         complete = depth.loc[depth["mapped_positions"].eq(3)].set_index("distinct_mapped_groups")
         self.assertEqual(complete["patients"].to_dict(), {1: 7_360, 2: 31_070, 3: 30_276})
-        coverage = read_csv(self.output_dir / TABLE_DIR / "diagnosis_coverage.csv")
+        coverage = read_csv(self.output_dir / ARTIFACT_DIR / "diagnosis_coverage.csv")
         nominal_coverage = coverage.set_index(coverage["positions_with_mapped_codes"].astype(int))
         totals = depth.groupby("mapped_positions")["patients"].sum()
         self.assertEqual(totals.reindex(nominal_coverage.index, fill_value=0).to_dict(),
                          nominal_coverage["patients"].astype(int).to_dict())
-        nominal = read_csv(self.output_dir / TABLE_DIR / "diagnosis_summary.csv").set_index("group")
+        nominal = read_csv(self.output_dir / ARTIFACT_DIR / "diagnosis_summary.csv").set_index("group")
         for status in ("Missing", "Unmapped"):
             positions = [f"diag_{n}_group_patients" for n in (1, 2, 3)]
             expected = nominal.loc[status, positions].astype(int).sum()
             actual = (depth[f"{status.lower()}_positions"] * depth["patients"]).sum()
             self.assertEqual(actual, expected)
 
-        gain = read_csv(self.output_dir / TABLE_DIR / "diagnosis_group_gain.csv").set_index("group")
+        gain = read_csv(self.output_dir / ARTIFACT_DIR / "diagnosis_group_gain.csv").set_index("group")
         for row in gain.itertuples():
             expected = nominal.loc[row.Index]
             self.assertEqual(row.patients_at_primary_position, expected["diag_1_group_patients"])
@@ -475,7 +474,7 @@ class EdaExportTests(TestCase):
 
     def test_medication_tables_reconcile_with_source_flags_and_retained_statuses(self) -> None:
         def read_table(name: str) -> pd.DataFrame:
-            return read_csv(self.output_dir / TABLE_DIR / f"{name}.csv")
+            return read_csv(self.output_dir / ARTIFACT_DIR / f"{name}.csv")
 
         flags = read_table("medication_flags")
         reconciliation = read_table("medication_flag_reconciliation")

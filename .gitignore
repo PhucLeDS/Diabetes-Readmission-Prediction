@@ -39,18 +39,18 @@ Thumbs.db
 /outputs/preparation/*
 !/outputs/preparation/.gitkeep
 
-# Legacy HTML exports from earlier checkouts
-/outputs/eda/java/
-/outputs/analysis/java/
+# Generated project report and phase outputs
+/outputs/index.html
+/outputs/report.css
+/outputs/eda/
+/outputs/analysis/
 
-# Generated EDA artifacts
+# Legacy export locations
 /outputs/html/eda/java/
-/outputs/tables/eda/*
-/outputs/figures/eda/*
-
-# Generated Analysis artifacts
 /outputs/html/analysis/java/
+/outputs/tables/eda/*
 /outputs/tables/analysis/*
+/outputs/figures/eda/*
 /outputs/figures/analysis/*
 
 # Generated model training results

@@ -138,7 +138,7 @@ java -cp "$MODULE/target/classes;$MODULE/target/dependency/*" \
 The overview includes 28 tables for cohort selection, field definitions, completeness,
 distributions, admission context, and laboratory recording. The requested verification
 directory contains the CSV files and `eda_overview_manifest.json` under
-`tables/eda/java`.
+`eda/java`.
 
 ## Export the complete Java EDA
 
@@ -149,12 +149,8 @@ java -Djava.awt.headless=true -cp "$MODULE/target/classes;$MODULE/target/depende
   eda.EdaExport
 ```
 
-The export writes 42 CSV tables and a manifest in `outputs/tables/eda/java/`,
-14 PNG figures in `outputs/figures/eda/java/`, and an offline HTML report
-starting at `outputs/html/eda/java/index.html`. Open that page in a browser to browse
-the six topics and follow links to the figures and source tables. Keep the
-report, table, and figure directories under the same output root when sharing
-the results.
+The export writes 42 CSV tables, 14 PNG figures and a manifest to
+`outputs/eda/java/`. The project report uses the same exporter.
 
 Use `--output-dir <directory>` to verify the export in a separate location.
 To refresh an earlier Java export in place, pass `--overwrite` after reviewing
@@ -170,21 +166,37 @@ java -Djava.awt.headless=true -cp "$MODULE/target/classes;$MODULE/target/depende
 ```
 
 The export reads the verified Preparation artifacts and Analysis configuration.
-It writes 29 CSV tables and an Analysis manifest to `outputs/tables/analysis/java/`,
-five PNG figures to `outputs/figures/analysis/java/`, and an offline report
-starting at `outputs/html/analysis/java/index.html`. Open that page to read the four
-analysis directions and their Weka evaluation references. Keep the report, tables,
-and figures under the same output root when sharing the results.
+It writes 29 CSV tables, five PNG figures and a manifest to
+`outputs/analysis/java/`. The project report uses the same exporter.
 
 Use `--output-dir <directory>` to write a separate copy or `--overwrite` to
 replace differing generated artifacts after reviewing the changes. Analysis
 describes the full prepared cohort, including Test patients. Apply the comparison
 protocol on the appropriate evaluation split.
 
+## Generate the offline project report
+
+After exporting Preparation, the final mining dataset and Model Training results,
+run this from the repository root with the Maven module built:
+
+```bash
+java -Djava.awt.headless=true -cp "$MODULE/target/classes;$MODULE/target/dependency/*" \
+  shared.ProjectReport
+```
+
+Open `outputs/index.html` to browse the stages in one page. The command exports
+the Java EDA and Analysis tables and figures used by the report and reads the
+existing results for all other stages. Run the Python exports first to include
+links to their manifests. Keep the report with `report.css` and its relative
+`outputs/` and `data/` paths when sharing it.
+
+Use `--output-dir <directory>` on the same filesystem root for a separate
+report export, or `--overwrite` after reviewing an intended replacement.
+
 ## Verify Python and Java results
 
 Run these commands from the repository root with the project Python environment active.
-Build the module first. Choose an empty output directory so all four exports are fresh.
+Build the module first. Choose an empty output directory to reproduce all phase exports and the report.
 
 ```bash
 MODULE="weka_java"
@@ -193,28 +205,26 @@ CP="$MODULE/target/classes;$MODULE/target/dependency/*"
 
 python -m src.eda.export --output-dir "$CHECK"
 python -m src.analysis.export --output-dir "$CHECK"
-java -Djava.awt.headless=true -cp "$CP" eda.EdaExport --output-dir "$CHECK"
-java -Djava.awt.headless=true -cp "$CP" analysis.AnalysisExport --output-dir "$CHECK"
-python "$MODULE/eda_analysis/verify_exports.py" --output-dir "$CHECK"
+java -Djava.awt.headless=true -cp "$CP" shared.ProjectReport --output-dir "$CHECK"
+python "$MODULE/eda_analysis/verify_exports.py" --output-dir "$CHECK" --report
 ```
 
 On macOS and Linux use a colon between the two classpath entries.
-The same verifier can check the regular exports with `--output-dir outputs`.
+The same verifier can check the regular exports with `--output-dir outputs --report`.
 
-| Phase | CSV tables | Data rows | Data cells | Figures | Java HTML pages |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| EDA | 42 | 2,817 | 20,124 | 14 | 7 |
-| Analysis | 29 | 592 | 8,411 | 5 | 5 |
+| Phase | CSV tables | Data rows | Data cells | Figures |
+| --- | ---: | ---: | ---: | ---: |
+| EDA | 42 | 2,817 | 20,124 | 14 |
+| Analysis | 29 | 592 | 8,411 | 5 |
 
 The verifier compares headers, row order, labels, missing fields and numeric values.
 Designated numeric columns accept equivalent decimal representations such as `1` and
 `1.0` with zero tolerance. It verifies manifest checksums for inputs and artifacts,
-plus offline navigation, source table links and figure coverage. Maven runs the two
+and, with the report option, offline navigation, source table links, figure coverage and dataset links. Maven runs the two
 chart evidence tests when the prepared cohort is available. They compare the Java
 plot datasets with the source tables. Each backend renders its own PNG files.
 
-For presentation, open `html/eda/java/index.html` and `html/analysis/java/index.html` under
-the chosen output directory. Start with the cohort and follow the four Analysis
+For presentation, open `index.html` under the chosen output directory. Start with the cohort and follow the four Analysis
 directions. Read the within-group readmission rate alongside the number of cases
 the group covers. Compare the two laboratory recording rates within admission type
 6 as well as across the cohort. For diagnoses, distinguish codes seen in three

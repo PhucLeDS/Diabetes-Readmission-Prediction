@@ -1,6 +1,5 @@
 package analysis;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
@@ -10,29 +9,28 @@ import shared.CsvTable;
 import shared.StaticReport;
 
 import static analysis.EvaluationMap.*;
-import static shared.StaticReport.document;
 import static shared.StaticReport.escape;
 
 final class AnalysisReport {
-    private record Page(String file, String direction, String introduction, List<String> figures, List<String> tables) {}
+    private record Page(String id, String direction, String introduction, List<String> figures, List<String> tables) {}
 
     private static final List<Page> PAGES = List.of(
-            new Page("cohort.html", "cohort_composition",
+            new Page("analysis-cohort", "cohort_composition",
                     "Trace selection stages and check how unclear discharge descriptions affect the observed rate.",
                     List.of(), List.of("cohort_stage_composition", "discharge_status_sensitivity")),
-            new Page("prior-service.html", "prior_service_use",
+            new Page("analysis-prior-service", "prior_service_use",
                     "Compare rates and case coverage, then see how the contrasts change within admission types.",
                     List.of("prior_visit_summary", "prior_history_by_admission_type", "stay_by_history"),
                     List.of("prior_visit_summary", "prior_inpatient_levels", "prior_visit_combinations",
                             "prior_service_count_outcomes", "prior_history_by_age", "prior_history_by_admission_source",
                             "prior_history_by_admission_type", "stay_by_history", "stay_by_admission_type_and_history",
                             "current_services_by_admission_type_and_history", "history_rule_confusion_matrix", "rule_comparisons")),
-            new Page("clinical.html", "clinical_documentation",
+            new Page("analysis-clinical", "clinical_documentation",
                     "Read laboratory coverage by context before comparing result levels and medication documentation.",
                     List.of("lab_recording_by_outcome"), List.of("lab_recording_by_outcome", "lab_recording_by_context",
                             "lab_results_by_outcome", "treatment_by_outcome", "retained_medication_status_outcomes",
                             "medication_count_outcomes", "insulin_metformin_outcomes", "medication_flag_reconciliation")),
-            new Page("diagnoses.html", "diagnosis_coding",
+            new Page("analysis-diagnoses", "diagnosis_coding",
                     "Compare diagnosis counts, observed coding positions, and co-occurring groups.",
                     List.of("diabetes_diagnosis_position_outcomes"), List.of("diagnoses_count_by_history",
                             "primary_diagnosis_by_history", "diagnosis_count_outcomes", "diagnosis_position_coverage",
@@ -47,8 +45,8 @@ final class AnalysisReport {
         this.tables = tables;
     }
 
-    static void addTo(ArtifactBundle bundle, AnalysisData data, Map<String, CsvTable> tables,
-                      Map<String, AnalysisFigures.Figure> figures) throws IOException {
+    static String render(ArtifactBundle bundle, AnalysisData data, Map<String, CsvTable> tables,
+                      Map<String, AnalysisFigures.Figure> figures) {
         var names = new HashSet<String>();
         names.add(EVALUATION);
         var chartNames = new HashSet<String>();
@@ -70,14 +68,13 @@ final class AnalysisReport {
         var report = new AnalysisReport(bundle, tables);
         var narrative = new AnalysisNarrative(data, tables);
         var findings = List.of(narrative.cohort(), narrative.service(), narrative.clinical(), narrative.diagnoses());
-        bundle.addReportFile("index.html", document("Readmission Analysis", "Overview", report.overview(data), ""));
+        var html = new StringBuilder(report.overview(data));
         for (int index = 0; index < PAGES.size(); index++) {
             Page page = PAGES.get(index);
-            String title = report.title(page);
-            bundle.addReportFile(page.file(), document(title, "Section " + (index + 1) + " of " + PAGES.size(),
-                    report.section(page, findings.get(index), figures), report.navigation(index)));
+            html.append(StaticReport.topic(page.id(), report.title(page),
+                    report.section(page, findings.get(index), figures)));
         }
-        StaticReport.addStylesheet(bundle);
+        return html.toString();
     }
 
     private String overview(AnalysisData data) {
@@ -96,7 +93,7 @@ final class AnalysisReport {
                 """.formatted(integer(data.patients.size()), escape(rate(baseline))));
         for (Page page : PAGES) {
             html.append("<li><a href=\"%s\"><strong>%s</strong><span>%s</span></a></li>"
-                    .formatted(page.file(), escape(title(page)), escape(page.introduction())));
+                    .formatted("#" + page.id(), escape(title(page)), escape(page.introduction())));
         }
         html.append("""
                 </ol>
@@ -174,17 +171,6 @@ final class AnalysisReport {
 
     private String title(Page page) { return find(rows(tables, EVALUATION), "direction_id", page.direction()).text("direction"); }
 
-    private String navigation(int index) {
-        String previous = index == 0 ? "" : pageLink(PAGES.get(index - 1), "Previous");
-        String next = index == PAGES.size() - 1 ? "" : pageLink(PAGES.get(index + 1), "Next");
-        return "<nav class=\"wrapper pagination\" aria-label=\"Section navigation\">%s<a href=\"index.html\">Overview</a>%s</nav>"
-                .formatted(previous, next);
-    }
-
-    private String pageLink(Page page, String label) {
-        return "<a href=\"%s\"><small>%s</small>%s</a>".formatted(page.file(), label, escape(title(page)));
-    }
-
     private String csvLink(String name) {
         if (!tables.containsKey(name)) {
             throw new IllegalStateException("Unknown Analysis table: " + name);
@@ -195,6 +181,6 @@ final class AnalysisReport {
     }
 
     private String relative(Path path) {
-        return StaticReport.relative(bundle, path);
+        return StaticReport.relative(path);
     }
 }

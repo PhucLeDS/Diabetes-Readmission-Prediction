@@ -1,6 +1,7 @@
 package shared;
 
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -23,14 +24,12 @@ public final class ArtifactBundle {
     public enum Phase { EDA, ANALYSIS }
 
     private final Map<Path, byte[]> artifacts = new LinkedHashMap<>();
-    private final Path tables;
-    private final Path figures;
+    private final Path directory;
     private final String phase;
 
     public ArtifactBundle(Phase phase) {
         this.phase = phase.name().toLowerCase(Locale.ROOT);
-        tables = Path.of("tables", this.phase, "java");
-        figures = Path.of("figures", this.phase, "java");
+        directory = Path.of(this.phase, "java");
     }
 
     public void addTable(String name, CsvTable table) throws IOException {
@@ -52,26 +51,28 @@ public final class ArtifactBundle {
     }
 
     public Path tablePath(String name) {
-        return tables.resolve(fileName(name, ".csv"));
+        return directory.resolve(fileName(name, ".csv"));
     }
 
     public Path figurePath(String name) {
-        return figures.resolve(fileName(name, ".png"));
+        return directory.resolve(fileName(name, ".png"));
     }
 
-    public Path reportDirectory() {
-        return Path.of("html", phase, "java");
-    }
-
-    public void addReportFile(String filename, String content) {
-        if (!filename.matches("[a-z0-9_-]+\\.(html|css)")) {
-            throw new IllegalArgumentException("Invalid report filename: " + filename);
+    public record Scope(String dataset, Map<String, Object> values, JsonObject configuration) {
+        public static Scope fullCohort(PreparedCohort cohort, JsonObject configuration) {
+            var values = new LinkedHashMap<String, Object>();
+            values.put("unit", "one representative encounter per patient");
+            values.put("patients", cohort.prepared().rows().size());
+            values.put("includes_test_patients", true);
+            if (configuration != null) {
+                values.put("prediction_point", configuration.get("prediction_point").getAsString());
+            }
+            return new Scope("full_prepared", values, configuration);
         }
-        add(reportDirectory().resolve(filename), content.getBytes(StandardCharsets.UTF_8));
     }
 
-    public Path publish(Path outputRoot, String manifestName, PreparedCohort cohort, boolean overwrite)
-            throws IOException {
+    public Path publish(Path outputRoot, String manifestName, PreparedCohort cohort, Scope scope,
+                        boolean overwrite) throws IOException {
         if (artifacts.isEmpty()) {
             throw new IllegalStateException("No artifacts to publish.");
         }
@@ -82,17 +83,11 @@ public final class ArtifactBundle {
         manifest.put("manifest_version", 1);
         manifest.put("implementation", "java");
         manifest.put("phase", phase);
-        manifest.put("dataset", "full_prepared");
-        var scope = new LinkedHashMap<String, Object>();
-        scope.put("unit", "one representative encounter per patient");
-        scope.put("patients", cohort.prepared().rows().size());
-        scope.put("includes_test_patients", true);
-        if ("analysis".equals(phase)) {
-            var configuration = cohort.analysisConfig();
-            scope.put("prediction_point", configuration.get("prediction_point").getAsString());
-            manifest.put("configuration", configuration);
+        manifest.put("dataset", scope.dataset());
+        manifest.put("scope", scope.values());
+        if (scope.configuration() != null) {
+            manifest.put("configuration", scope.configuration());
         }
-        manifest.put("scope", scope);
         var runtime = new LinkedHashMap<String, String>();
         runtime.put("java", System.getProperty("java.version"));
         runtime.put("weka", WekaRuntime.VERSION);
@@ -101,7 +96,7 @@ public final class ArtifactBundle {
         manifest.put("input_sha256", cohort.inputChecksums());
         manifest.put("artifact_sha256", hashes);
 
-        Path manifestPath = tables.resolve(fileName(manifestName, ".json"));
+        Path manifestPath = directory.resolve(fileName(manifestName, ".json"));
         var bundle = new LinkedHashMap<>(artifacts);
         var gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
         bundle.put(manifestPath, (gson.toJson(manifest) + "\n").getBytes(StandardCharsets.UTF_8));

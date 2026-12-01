@@ -132,13 +132,11 @@ class FoundationTest {
     }
 
     @Test
-    void keepsReportFilesUnderTheHtmlPhaseDirectory() {
+    void keepsGeneratedTablesAndFiguresInThePhaseDirectory() {
         var bundle = new ArtifactBundle(ArtifactBundle.Phase.EDA);
-        assertEquals(Path.of("html", "eda", "java"), bundle.reportDirectory());
-        assertThrows(IllegalArgumentException.class, () -> bundle.addReportFile("../index.html", ""));
-        assertThrows(IllegalArgumentException.class, () -> bundle.addReportFile("index.csv", ""));
-        bundle.addReportFile("index.html", "<h1>EDA</h1>");
-        assertThrows(IllegalArgumentException.class, () -> bundle.addReportFile("index.html", ""));
+        assertEquals(Path.of("eda", "java", "cohort_flow.csv"), bundle.tablePath("cohort_flow"));
+        assertEquals(Path.of("eda", "java", "outcome_distribution.png"), bundle.figurePath("outcome_distribution"));
+        assertThrows(IllegalArgumentException.class, () -> bundle.tablePath("../index"));
     }
 
     private static CsvTable keys(String rows) throws IOException {

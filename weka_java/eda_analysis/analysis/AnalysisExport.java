@@ -7,6 +7,7 @@ import java.util.Map;
 import shared.ArtifactBundle;
 import shared.CohortLoader;
 import shared.CsvTable;
+import shared.PreparedCohort;
 
 public final class AnalysisExport {
     private AnalysisExport() {}
@@ -22,7 +23,17 @@ public final class AnalysisExport {
     }
 
     public static Path export(Path root, Path output, boolean overwrite) throws IOException {
-        var data = new AnalysisData(CohortLoader.load(root));
+        return export(CohortLoader.load(root), output, overwrite).manifest();
+    }
+
+    public static String exportSection(PreparedCohort cohort, Path output, boolean overwrite) throws IOException {
+        return export(cohort, output, overwrite).section();
+    }
+
+    private record Export(Path manifest, String section) {}
+
+    private static Export export(PreparedCohort cohort, Path output, boolean overwrite) throws IOException {
+        var data = new AnalysisData(cohort);
         var tables = buildTables(data);
         var bundle = new ArtifactBundle(ArtifactBundle.Phase.ANALYSIS);
         for (var entry : tables.entrySet()) {
@@ -32,8 +43,10 @@ public final class AnalysisExport {
         for (var entry : figures.entrySet()) {
             bundle.addFigure(entry.getKey(), entry.getValue().image());
         }
-        AnalysisReport.addTo(bundle, data, tables, figures);
-        return bundle.publish(output, "analysis_manifest", data.cohort, overwrite);
+        String section = AnalysisReport.render(bundle, data, tables, figures);
+        var scope = ArtifactBundle.Scope.fullCohort(cohort, data.configuration);
+        Path manifest = bundle.publish(output, "analysis_manifest", cohort, scope, overwrite);
+        return new Export(manifest, section);
     }
 
     public static void main(String[] args) throws IOException {
@@ -51,7 +64,5 @@ public final class AnalysisExport {
             }
         }
         System.out.println("Analysis manifest: " + export(root, output, overwrite));
-        System.out.println("Open the Analysis report: " + output.toAbsolutePath().normalize()
-                .resolve(new ArtifactBundle(ArtifactBundle.Phase.ANALYSIS).reportDirectory()).resolve("index.html"));
     }
 }

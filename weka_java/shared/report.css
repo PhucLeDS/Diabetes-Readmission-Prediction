@@ -40,9 +40,9 @@ p { margin-top: .55rem; }
   padding: 0;
   list-style: none;
 }
-.contents a, .block, .pagination a { border: 1px solid var(--line); border-radius: .45rem; background: var(--white); }
+.contents a, .block { border: 1px solid var(--line); border-radius: .45rem; background: var(--white); }
 .contents a { display: block; height: 100%; padding: .65rem .9rem; text-decoration: none; }
-.contents a:hover, .pagination a:hover { border-color: var(--accent); background: var(--soft); }
+.contents a:hover { border-color: var(--accent); background: var(--soft); }
 .contents a:hover strong { text-decoration: underline; }
 .contents span { display: block; margin-top: .22rem; color: var(--muted); font-size: .94rem; }
 .note { color: var(--muted); font-size: .94rem; }
@@ -65,9 +65,38 @@ caption { text-align: left; color: var(--muted); padding-bottom: .25rem; }
 th, td { padding: .4rem .65rem; border-bottom: 1px solid var(--line); }
 thead { background: var(--soft); }
 td { font-variant-numeric: tabular-nums; }
-.pagination { display: flex; gap: .65rem; flex-wrap: wrap; margin-bottom: 2rem; }
-.pagination a { padding: .4rem .75rem; }
-.pagination small { display: block; color: var(--muted); }
+[hidden] { display: none !important; }
+.report-layout {
+  display: grid;
+  grid-template-columns: 12.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1rem, 3vw, 2.5rem);
+}
+.report-nav {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  display: grid;
+  gap: .25rem;
+  margin-top: 1rem;
+  padding: .55rem;
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  background: var(--white);
+}
+.report-nav a { padding: .42rem .65rem; border-radius: .3rem; text-decoration: none; }
+.report-nav a:hover, .report-nav a[aria-current] { background: var(--soft); }
+.report-nav a[aria-current] { font-weight: 700; }
+.report-panel { min-width: 0; }
+.report-panel + .report-panel { margin-top: 1.25rem; }
+.report-panel[hidden] + .report-panel { margin-top: 0; }
+.topic > .section-heading { margin-top: 1rem; }
+.topic .section-heading h1 { font-size: 1.6rem; }
+@media (max-width: 52rem) {
+  .report-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .report-nav { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; }
+}
 @media (max-width: 38rem) {
   .wrapper { width: calc(100% - 1.25rem); }
   .contents, .metrics { grid-template-columns: 1fr; }
