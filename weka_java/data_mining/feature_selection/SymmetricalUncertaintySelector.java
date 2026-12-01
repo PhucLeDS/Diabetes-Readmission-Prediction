@@ -1,4 +1,4 @@
-package weka_java.data_mining.feature_selection;
+package feature_selection;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -15,7 +15,7 @@ import weka.filters.unsupervised.attribute.Remove;
 import weka.filters.unsupervised.attribute.ReplaceMissingValues;
 
 /**
- * Feature selection F4: Symmetrical Uncertainty ranking, top 20 by default.
+ * Feature selection by Symmetrical Uncertainty, with the top 20 predictors selected by default.
  *
  * <p>Self-contained: takes plain {@link Instances} with its class index already set, so it does
  * not depend on how the data was loaded. Wire it to {@code model.DataLoader.Data} from the
@@ -24,19 +24,19 @@ import weka.filters.unsupervised.attribute.ReplaceMissingValues;
  *     DataLoader.Data data = DataLoader.load(dir, "readmitted");
  *
  *     // Development: tune on Train, compare on Validation.
- *     F4SymmetricalUncertaintySelector devSelector = new F4SymmetricalUncertaintySelector();
+ *     SymmetricalUncertaintySelector devSelector = new SymmetricalUncertaintySelector();
  *     devSelector.fit(data.train());
  *     Instances valSelected = devSelector.transform(data.val());
  *
  *     // Final: refit on Train+Validation, score once on the held-out Test.
- *     F4SymmetricalUncertaintySelector finalSelector = new F4SymmetricalUncertaintySelector();
+ *     SymmetricalUncertaintySelector finalSelector = new SymmetricalUncertaintySelector();
  *     finalSelector.fit(data.trainVal());
  *     Instances testSelected = finalSelector.transform(data.test());
  * }</pre>
  * Scoring, discretisation edges, and the selected set are learned only from the split passed to
  * {@link #fit}; {@link #transform} reuses them without refitting or rescoring.
  */
-public final class F4SymmetricalUncertaintySelector {
+public final class SymmetricalUncertaintySelector {
 
     public static final int DEFAULT_TOP_K = 20;
     public static final int NUMERIC_BINS = 10;
@@ -61,14 +61,14 @@ public final class F4SymmetricalUncertaintySelector {
     private final List<String> selectedFeatures = new ArrayList<>();
     private Remove keepSelected;
 
-    public F4SymmetricalUncertaintySelector(int topK) {
+    public SymmetricalUncertaintySelector(int topK) {
         if (topK < 1) {
             throw new IllegalArgumentException("topK must be >= 1");
         }
         this.topK = topK;
     }
 
-    public F4SymmetricalUncertaintySelector() {
+    public SymmetricalUncertaintySelector() {
         this(DEFAULT_TOP_K);
     }
 

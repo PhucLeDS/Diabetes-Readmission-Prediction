@@ -1,4 +1,4 @@
-package Association;
+package pattern_mining;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 
+import shared.ReadmissionTarget;
 import weka.core.Attribute;
 import weka.core.Instances;
 
@@ -14,16 +15,15 @@ public record AssociationDataset(
         Instances validation,
         Instances test
 ) {
-    public static final Path DEFAULT_DIRECTORY = Path.of("data", "weka", "d12");
-    public static final String READMITTED = "readmitted";
-    public static final String NOT_READMITTED = "not_readmitted";
+    public static final Path DEFAULT_DIRECTORY = Path.of("data", "weka", "discretized");
 
     public static AssociationDataset load(Path directory) throws IOException {
         Path root = directory.toAbsolutePath().normalize();
 
-        Instances train = readSplit(root.resolve("train.arff"));
-        Instances validation = readSplit(root.resolve("validation.arff"));
-        Instances test = readSplit(root.resolve("test.arff"));
+        ReadmissionTarget target = ReadmissionTarget.load();
+        Instances train = readSplit(root.resolve("train.arff"), target);
+        Instances validation = readSplit(root.resolve("validation.arff"), target);
+        Instances test = readSplit(root.resolve("test.arff"), target);
 
         requireSameHeader(train, validation, "Validation");
         requireSameHeader(train, test, "Test");
@@ -31,7 +31,7 @@ public record AssociationDataset(
         return new AssociationDataset(train, validation, test);
     }
 
-    private static Instances readSplit(Path file) throws IOException {
+    private static Instances readSplit(Path file, ReadmissionTarget mapping) throws IOException {
         if (!Files.isRegularFile(file)) {
             throw new IOException("ARFF file not found: " + file);
         }
@@ -47,15 +47,13 @@ public record AssociationDataset(
             throw new IOException("ARFF has no records: " + file);
         }
 
-        Attribute target = data.attribute("class");
+        Attribute target = data.attribute(ReadmissionTarget.COLUMN);
         if (target == null || target.index() != data.numAttributes() - 1) {
             throw new IOException("Expected 'class' as the last column in " + file);
         }
-        if (!target.isNominal() || target.numValues() != 2
-                || target.indexOfValue(READMITTED) < 0
-                || target.indexOfValue(NOT_READMITTED) < 0) {
-            throw new IOException(
-                    "Expected class labels readmitted and not_readmitted in " + file);
+        if (!target.isNominal() || target.numValues() != mapping.classValues().size()
+                || mapping.classValues().stream().anyMatch(label -> target.indexOfValue(label) < 0)) {
+            throw new IOException("Expected class values " + mapping.classValues() + " in " + file);
         }
 
         data.setClassIndex(target.index());
@@ -64,7 +62,7 @@ public record AssociationDataset(
             Attribute predictor = data.attribute(column);
             if (!predictor.isNominal()) {
                 throw new IOException(
-                        "Expected nominal D12 predictor '" + predictor.name() + "' in " + file);
+                        "Expected nominal discretized predictor '" + predictor.name() + "' in " + file);
             }
         }
 
@@ -92,12 +90,12 @@ public record AssociationDataset(
         }
 
         Path directory = args.length == 0 ? DEFAULT_DIRECTORY : Path.of(args[0]);
-        System.out.println("Reading D12 from " + directory.toAbsolutePath().normalize());
+        System.out.println("Reading discretized datasets from " + directory.toAbsolutePath().normalize());
 
         long start = System.nanoTime();
         AssociationDataset dataset = load(directory);
         Instances train = dataset.train();
-        int positiveIndex = train.classAttribute().indexOfValue(READMITTED);
+        int positiveIndex = train.classAttribute().indexOfValue(ReadmissionTarget.POSITIVE);
         int positiveCount = 0;
 
         for (int row = 0; row < train.numInstances(); row++) {

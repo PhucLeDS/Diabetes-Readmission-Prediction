@@ -1,4 +1,4 @@
-package Association;
+package pattern_mining;
 
 import java.util.ArrayList;
 import java.util.BitSet;

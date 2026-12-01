@@ -1,4 +1,4 @@
-package Association;
+package pattern_mining;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -11,8 +11,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
-import Association.AssociationApriori.Condition;
-import Association.AssociationApriori.Rule;
+import pattern_mining.AssociationApriori.Condition;
+import pattern_mining.AssociationApriori.Rule;
+import shared.ReadmissionTarget;
 
 public final class AssociationRuleReport {
     private static final List<String> METRIC_COLUMNS = List.of(
@@ -23,26 +24,26 @@ public final class AssociationRuleReport {
     private static final List<Rule> REPORT_RULES = List.of(
             new Rule(
                     List.of(new Condition("number_inpatient", "bin_1")),
-                    AssociationDataset.READMITTED
+                    ReadmissionTarget.POSITIVE
             ),
             new Rule(
                     List.of(new Condition("number_inpatient", "bin_2")),
-                    AssociationDataset.READMITTED
+                    ReadmissionTarget.POSITIVE
             ),
             new Rule(
                     List.of(new Condition("number_emergency", "bin_1")),
-                    AssociationDataset.READMITTED
+                    ReadmissionTarget.POSITIVE
             ),
             new Rule(
                     List.of(new Condition("time_in_hospital", "bin_3")),
-                    AssociationDataset.READMITTED
+                    ReadmissionTarget.POSITIVE
             ),
             new Rule(
                     List.of(
                             new Condition("number_inpatient", "bin_0"),
                             new Condition("time_in_hospital", "bin_0")
                     ),
-                    AssociationDataset.NOT_READMITTED
+                    ReadmissionTarget.NEGATIVE
             )
     );
 
@@ -126,7 +127,7 @@ public final class AssociationRuleReport {
             Map<AssociationApriori.Condition, String> binLabels
     ) {
         for (String target : List.of(
-                AssociationDataset.READMITTED, AssociationDataset.NOT_READMITTED)) {
+                ReadmissionTarget.POSITIVE, ReadmissionTarget.NEGATIVE)) {
             for (int size = 1; size <= settings.maximumAntecedentSize(); size++) {
                 System.out.printf("%n%s | %d condition(s) | Validation PASS%n", target, size);
 

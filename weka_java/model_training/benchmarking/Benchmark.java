@@ -14,6 +14,7 @@ import model.DataLoader;
 import model.DataLoader.Data;
 import model.Trainer;
 import model.Trainer.Candidate;
+import shared.ReadmissionTarget;
 import weka.classifiers.Classifier;
 
 /**
@@ -24,7 +25,6 @@ import weka.classifiers.Classifier;
 public final class Benchmark {
 
     static final Path DEFAULT_DATA = Paths.get("data", "weka");
-    static final String DEFAULT_POSITIVE = "readmitted";  // config/target_mapping.json positive_class
     static final Path OUT_DIR = Paths.get("outputs", "tables", "model_training");
     static final String HEADER = "target,dataset,model,params,threshold,"
             + "val_acc,val_roc,val_pr,val_prec,val_rec,val_f1,val_brier,"
@@ -35,7 +35,11 @@ public final class Benchmark {
     /** args: [data folder, default data/weka] [positive label, default readmitted] */
     public static void main(String[] args) throws Exception {
         Path dir = args.length > 0 ? Paths.get(args[0]) : DEFAULT_DATA;
-        run(dir, args.length > 1 ? args[1] : DEFAULT_POSITIVE, OUT_DIR);
+        String positive = ReadmissionTarget.load().positive();
+        if (args.length > 2 || (args.length > 1 && !positive.equals(args[1]))) {
+            throw new IllegalArgumentException("Usage: Benchmark [data folder] [" + positive + "]");
+        }
+        run(dir, positive, OUT_DIR);
     }
 
     /** The whole pipeline for one data folder; writes and returns <outDir>/<folder>_results.csv. */

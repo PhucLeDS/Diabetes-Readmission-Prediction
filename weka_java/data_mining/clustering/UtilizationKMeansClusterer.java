@@ -1,4 +1,4 @@
-package weka_java.data_mining.Clustering;
+package clustering;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,8 +16,7 @@ import weka.filters.unsupervised.attribute.Remove;
 import weka.filters.unsupervised.attribute.Standardize;
 
 /**
- * Clustering C2: K-Means with k = 5 on feature space CS3 (8 numeric utilization/complexity
- * features).
+ * K-Means with k = 5 on eight numeric utilization and encounter complexity features.
  *
  * <p>Self-contained: takes plain {@link Instances} only, so it does not depend on how the data
  * was loaded. Wire it to {@code model.DataLoader.Data} from the caller, for example:
@@ -25,21 +24,21 @@ import weka.filters.unsupervised.attribute.Standardize;
  *     DataLoader.Data data = DataLoader.load(dir, "readmitted");
  *
  *     // Development: tune on Train, compare on Validation.
- *     KMeansCS3Clusterer devClusterer = new KMeansCS3Clusterer(42);
+ *     UtilizationKMeansClusterer devClusterer = new UtilizationKMeansClusterer(42);
  *     int[] trainClusters = devClusterer.fitTransform(data.train());
  *     int[] valClusters = devClusterer.transform(data.val());
  *
  *     // Final: refit on Train+Validation, score once on the held-out Test.
- *     KMeansCS3Clusterer finalClusterer = new KMeansCS3Clusterer(42);
+ *     UtilizationKMeansClusterer finalClusterer = new UtilizationKMeansClusterer(42);
  *     int[] trainValClusters = finalClusterer.fitTransform(data.trainVal());
  *     int[] testClusters = finalClusterer.transform(data.test());
  * }</pre>
  * Preprocessing (Standardize) and the cluster centroids are learned only from the split passed to
  * {@link #fitTransform}; {@link #transform} reuses them without refitting.
  */
-public final class KMeansCS3Clusterer {
+public final class UtilizationKMeansClusterer {
 
-    public static final String[] CS3_FEATURES = {
+    public static final String[] CLUSTER_FEATURES = {
             "time_in_hospital", "num_lab_procedures", "num_procedures", "num_medications",
             "number_outpatient", "number_emergency", "number_inpatient", "number_diagnoses"};
 
@@ -48,26 +47,26 @@ public final class KMeansCS3Clusterer {
     public static final int MAX_ITERATIONS = 300;
 
     private final int randomState;
-    private Remove selectCs3;
+    private Remove selectClusterFeatures;
     private Standardize standardize;
     private SimpleKMeans model;
 
-    public KMeansCS3Clusterer(int randomState) {
+    public UtilizationKMeansClusterer(int randomState) {
         this.randomState = randomState;
     }
 
     /** Fits scaling and K-Means on {@code data} and returns its cluster index per row. */
     public int[] fitTransform(Instances data) throws Exception {
-        requireNoMissing(data, CS3_FEATURES);
+        requireNoMissing(data, CLUSTER_FEATURES);
 
-        selectCs3 = new Remove();
-        selectCs3.setAttributeIndices(indicesToRemove(data, CS3_FEATURES));
-        selectCs3.setInputFormat(data);
-        Instances cs3 = Filter.useFilter(data, selectCs3);
+        selectClusterFeatures = new Remove();
+        selectClusterFeatures.setAttributeIndices(indicesToRemove(data, CLUSTER_FEATURES));
+        selectClusterFeatures.setInputFormat(data);
+        Instances selected = Filter.useFilter(data, selectClusterFeatures);
 
         standardize = new Standardize();
-        standardize.setInputFormat(cs3);
-        Instances scaled = Filter.useFilter(cs3, standardize);
+        standardize.setInputFormat(selected);
+        Instances scaled = Filter.useFilter(selected, standardize);
 
         model = fitBestOfRuns(scaled);
         return assign(scaled);
@@ -78,9 +77,9 @@ public final class KMeansCS3Clusterer {
         if (model == null) {
             throw new IllegalStateException("Call fitTransform() before transform().");
         }
-        requireNoMissing(data, CS3_FEATURES);
-        Instances cs3 = Filter.useFilter(data, selectCs3);
-        Instances scaled = Filter.useFilter(cs3, standardize);
+        requireNoMissing(data, CLUSTER_FEATURES);
+        Instances selected = Filter.useFilter(data, selectClusterFeatures);
+        Instances scaled = Filter.useFilter(selected, standardize);
         return assign(scaled);
     }
 
@@ -146,7 +145,7 @@ public final class KMeansCS3Clusterer {
             }
         }
         if (!missing.isEmpty()) {
-            throw new IllegalArgumentException("Missing CS3 feature(s): " + missing);
+            throw new IllegalArgumentException("Missing clustering feature(s): " + missing);
         }
         Set<String> keepSet = new HashSet<>(Arrays.asList(keep));
         StringBuilder builder = new StringBuilder();

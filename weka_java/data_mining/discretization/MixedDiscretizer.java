@@ -1,4 +1,4 @@
-package Discretize;
+package discretization;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -12,8 +12,8 @@ import weka.core.DenseInstance;
 import weka.core.Instance;
 import weka.core.Instances;
 
-/** D12 mixed discretization. Cut points are fitted from Train only and do not use the class. */
-public final class D12MixedDiscretizer {
+/** Mixed discretization. Cut points are fitted from Train only and do not use the class. */
+public final class MixedDiscretizer {
 
     public enum Strategy { DOMAIN_BASED, EQUAL_FREQUENCY, OPTIMIZED_BINS }
 
@@ -44,7 +44,7 @@ public final class D12MixedDiscretizer {
 
     public static Map<String, FeatureSpec> config() { return CONFIG; }
 
-    public D12MixedDiscretizer fit(Instances train) {
+    public MixedDiscretizer fit(Instances train) {
         cutPoints.clear();
         fitted = false;
         validateClass(train, "Train");
@@ -97,7 +97,7 @@ public final class D12MixedDiscretizer {
             }
         }
 
-        Instances output = new Instances(trainHeader.relationName() + "_D12", outputAttributes, input.numInstances());
+        Instances output = new Instances(trainHeader.relationName() + "_discretized", outputAttributes, input.numInstances());
         output.setClassIndex(input.classIndex());
         for (int r = 0; r < input.numInstances(); r++) {
             Instance row = input.instance(r);

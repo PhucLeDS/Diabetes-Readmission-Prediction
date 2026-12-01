@@ -19,7 +19,7 @@ class EdaFigureEvidenceTest {
 
     @Test
     void matchesPreparedCohortEvidence() throws Exception {
-        Path root = Path.of(System.getProperty("basedir", ".")).toAbsolutePath().resolve("../..").normalize();
+        Path root = Path.of(System.getProperty("basedir", ".")).toAbsolutePath().resolve("..").normalize();
         assumeTrue(Files.isRegularFile(root.resolve("data/processed/full_prepared.csv")),
                 "Run Preparation to enable the full-cohort figure check.");
         var cohort = CohortLoader.load(root);

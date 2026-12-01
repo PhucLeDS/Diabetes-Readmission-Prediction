@@ -1,4 +1,4 @@
-package Association;
+package pattern_mining;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -63,7 +63,7 @@ public record AssociationSettings(
 
     public static AssociationSettings fromArgs(String[] args) {
         Path inputDirectory = AssociationDataset.DEFAULT_DIRECTORY;
-        Path binMappingCsv = TABLE_DIRECTORY.resolve("d12_bin_summary.csv");
+        Path binMappingCsv = TABLE_DIRECTORY.resolve("discretization_bin_summary.csv");
         Path outputCsv = TABLE_DIRECTORY.resolve("association_part1_rules.csv");
 
         double minimumSupport = 0.01;

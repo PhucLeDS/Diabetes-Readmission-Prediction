@@ -1,6 +1,7 @@
 # Java Weka EDA and Analysis
 
-This Maven module reads the verified Preparation data used by the Python workflow.
+The shared Weka build compiles EDA, Analysis, Data Mining, and Model Training.
+EDA and Analysis read the verified Preparation data used by the Python workflow.
 The foundation check exports a sample table and chart from the full prepared cohort.
 Run the Preparation notebooks first if their datasets, audits, or manifest are missing.
 
@@ -10,9 +11,9 @@ Run the Preparation notebooks first if their datasets, audits, or manifest are m
 | --- | --- |
 | `eda/` | EDA tables, charts, HTML pages and their JSON definitions |
 | `analysis/` | Readmission comparisons, charts and HTML pages |
-| `shared/` | Weka inputs, validation, export helpers and report stylesheet |
-| `test/` | JUnit checks grouped by the Java package they exercise |
-| `target/` | Local Maven build outputs and runtime dependencies |
+| `weka_java/shared/` | Weka inputs, validation, export helpers and report stylesheet |
+| `weka_java/test/` | JUnit checks grouped by the Java package they exercise |
+| `weka_java/target/` | Local Maven build outputs and runtime dependencies |
 
 ## Build from Git Bash
 
@@ -24,7 +25,7 @@ for Windows.
 export JAVA_HOME="C:/Program Files/Java/jdk-25.0.4.1"
 export PATH="/c/Program Files/Java/jdk-25.0.4.1/bin:$PATH"
 WEKA_JAR="C:/Program Files/Weka-3-9-7/weka.jar"
-MODULE="weka_java/eda_analysis"
+MODULE="weka_java"
 
 mvn -version
 sha256sum "$WEKA_JAR"
@@ -48,6 +49,22 @@ coordinate identifies this distribution JAR. The separate Maven Central artifact
 To use IntelliJ, import this module's POM after installing the local artifact
 and select JDK 25 for the project and Maven runner.
 
+## Run Discretization and check Pattern Mining inputs
+
+From the repository root after generating the Preparation ARFF files:
+
+```bash
+CP="weka_java/target/classes;weka_java/target/dependency/*"
+
+java --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" discretization.DiscretizationRunner
+java -cp "$CP" pattern_mining.AssociationDataset
+```
+
+Discretization fits its cut points on Train and writes the transformed splits to
+`data/weka/discretized/`. Its bin definitions are in
+`outputs/tables/data_mining/discretization_bin_summary.csv`, the default bin
+mapping for Pattern Mining. The readmission-rate table covers Train and Validation.
+
 ## Run the foundation check
 
 From the repository root, using Git Bash on Windows:
@@ -57,12 +74,8 @@ java -Djava.awt.headless=true -cp "$MODULE/target/classes;$MODULE/target/depende
   shared.FoundationSmoke . "$MODULE/target/smoke"
 ```
 
-When upgrading an existing checkout, use `mvn -f "$MODULE/pom.xml" clean package`
-to clear classes from the former Java packages. Archive any verification exports
-you keep under `target/` before cleaning. If the old manifests are present, review
-the existing outputs and rerun both full exporters with `--overwrite` to record
-the new HTML paths. Once the verifier passes, the earlier generated HTML pages
-under `outputs/eda/java/` and `outputs/analysis/java/` can be retired.
+For an existing checkout, build from `weka_java/pom.xml`. The build classes and
+runtime dependencies are under `weka_java/target/`.
 
 On macOS or Linux, use `:` as the Java classpath separator. The command writes
 one CSV, one PNG, and a manifest under `target/smoke`. The manifest records the
@@ -130,7 +143,7 @@ Run these commands from the repository root with the project Python environment 
 Build the module first. Choose an empty output directory so all four exports are fresh.
 
 ```bash
-MODULE="weka_java/eda_analysis"
+MODULE="weka_java"
 CHECK="$MODULE/target/parity-check"
 CP="$MODULE/target/classes;$MODULE/target/dependency/*"
 
@@ -138,7 +151,7 @@ python -m src.eda.export --output-dir "$CHECK"
 python -m src.analysis.export --output-dir "$CHECK"
 java -Djava.awt.headless=true -cp "$CP" eda.EdaExport --output-dir "$CHECK"
 java -Djava.awt.headless=true -cp "$CP" analysis.AnalysisExport --output-dir "$CHECK"
-python "$MODULE/verify_exports.py" --output-dir "$CHECK"
+python "$MODULE/eda_analysis/verify_exports.py" --output-dir "$CHECK"
 ```
 
 On macOS and Linux use a colon between the two classpath entries.

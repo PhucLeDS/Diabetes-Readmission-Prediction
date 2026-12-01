@@ -1,4 +1,4 @@
-package Association;
+package pattern_mining;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -7,12 +7,13 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import Association.AssociationApriori.Rule;
-import Association.AssociationRuleEvaluation.EvaluatedRule;
-import Association.AssociationRuleEvaluation.Metrics;
+import pattern_mining.AssociationApriori.Rule;
+import pattern_mining.AssociationRuleEvaluation.EvaluatedRule;
+import pattern_mining.AssociationRuleEvaluation.Metrics;
 
 import weka.core.Attribute;
 import weka.core.Instances;
+import shared.ReadmissionTarget;
 
 public final class AssociationSubgroupEvaluation {
     private static final String GROUP_ATTRIBUTE = "diag_1_group";
@@ -196,7 +197,7 @@ public final class AssociationSubgroupEvaluation {
         int column = diagnosis.index();
         int classColumn = data.classIndex();
         int readmittedValue =
-                data.classAttribute().indexOfValue(AssociationDataset.READMITTED);
+                data.classAttribute().indexOfValue(ReadmissionTarget.POSITIVE);
 
         for (int row = 0; row < data.numInstances(); row++) {
             var instance = data.instance(row);
@@ -263,7 +264,7 @@ public final class AssociationSubgroupEvaluation {
             }
         }
 
-        boolean predictsReadmitted = AssociationDataset.READMITTED.equals(rule.consequent());
+        boolean predictsReadmitted = ReadmissionTarget.POSITIVE.equals(rule.consequent());
         Metrics[] result = new Metrics[index.rows().length];
         for (int g = 0; g < result.length; g++) {
             int rows = index.rows()[g];
@@ -304,7 +305,7 @@ public final class AssociationSubgroupEvaluation {
         }
 
         for (String target : List.of(
-                AssociationDataset.READMITTED, AssociationDataset.NOT_READMITTED)) {
+                ReadmissionTarget.POSITIVE, ReadmissionTarget.NEGATIVE)) {
             var preview = result.referenceRules().stream()
                     .filter(r -> r.rule().consequent().equals(target))
                     .limit(options.settings().topRulesPerGroup())

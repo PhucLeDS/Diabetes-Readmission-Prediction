@@ -135,7 +135,7 @@ public class PipelineTest {
 
     static void loadRejectsUnknownPositive() throws Exception {
         Path dir = dataset("T2_LABEL");
-        throwsType(IllegalArgumentException.class, () -> DataLoader.load(dir, "readmitted_lt30"));
+        throwsType(IllegalArgumentException.class, () -> DataLoader.load(dir, "invalid_label"));
     }
 
     static void loadRejectsMismatchedHeader() throws Exception {

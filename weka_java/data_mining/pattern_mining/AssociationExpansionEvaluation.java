@@ -1,4 +1,4 @@
-package Association;
+package pattern_mining;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 
 import weka.core.Attribute;
 import weka.core.Instances;
+import shared.ReadmissionTarget;
 
 public final class AssociationExpansionEvaluation {
     public static final double MINIMUM_GAIN_PP = 5.0;
@@ -165,7 +166,7 @@ public final class AssociationExpansionEvaluation {
         }
 
         for (String target : List.of(
-                AssociationDataset.READMITTED, AssociationDataset.NOT_READMITTED)) {
+                ReadmissionTarget.POSITIVE, ReadmissionTarget.NEGATIVE)) {
             System.out.printf("%n%s | Validation PASS%n", target);
             int printed = 0;
 

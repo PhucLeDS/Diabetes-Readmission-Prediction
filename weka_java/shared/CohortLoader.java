@@ -20,8 +20,6 @@ public final class CohortLoader {
     static final String PATIENT = "patient_nbr";
     static final String TARGET = "readmitted";
     static final List<String> TARGET_LABELS = List.of("NO", "<30", ">30");
-    private static final Map<String, String> ANY_READMISSION =
-            Map.of("NO", "not_readmitted", "<30", "readmitted", ">30", "readmitted");
     private static final String DISCHARGE = "discharge_disposition_id";
     private static final List<String> LOOKUP_SECTIONS = List.of("admission_type_id", DISCHARGE, "admission_source_id");
     private static final Pattern INTEGER_TEXT = Pattern.compile("[0-9]+");
@@ -39,8 +37,7 @@ public final class CohortLoader {
         }
         var artifacts = manifest.getAsJsonObject("artifact_sha256");
         var preparation = readPreparationConfig(input, manifest.getAsJsonObject("configuration"));
-        var target = InputFiles.json(input.read("config/target_mapping.json"));
-        validateTargetMapping(target);
+        var target = ReadmissionTarget.parse(input.read(ReadmissionTarget.CONFIG_PATH));
 
         var prepared = verifiedCsv(input, artifacts, "data/processed/full_prepared.csv");
         var cleaned = verifiedCsv(input, artifacts, "data/interim/cleaned.csv");
@@ -71,7 +68,7 @@ public final class CohortLoader {
 
         input.verifyUnchanged();
         return new PreparedCohort(instances, prepared, cleaned, eligible, source, featureAudit, cohortAudit,
-                lookup, ANY_READMISSION, preparation, analysis, manifest, input);
+                lookup, target.mapping(), preparation, analysis, manifest, input);
     }
 
     private static CsvTable verifiedCsv(InputFiles input, JsonObject hashes, String path) throws IOException {
@@ -122,19 +119,6 @@ public final class CohortLoader {
         }
         sections.replaceAll((name, entries) -> java.util.Collections.unmodifiableMap(entries));
         return java.util.Collections.unmodifiableMap(sections);
-    }
-
-    private static void validateTargetMapping(JsonObject target) {
-        var mapping = new HashMap<String, String>();
-        target.getAsJsonObject("class_mapping").asMap().forEach((key, value) -> mapping.put(key, value.getAsString()));
-        if (!"any_readmission".equals(target.get("task_definition").getAsString())
-                || !TARGET.equals(target.get("target_source").getAsString())
-                || !"class".equals(target.get("class_column").getAsString())
-                || !"readmitted".equals(target.get("positive_class").getAsString())
-                || !strings(target.getAsJsonArray("class_values")).equals(List.of("not_readmitted", "readmitted"))
-                || !mapping.equals(ANY_READMISSION)) {
-            throw new IllegalArgumentException("Target configuration must implement Any Readmission.");
-        }
     }
 
     static CsvTable alignSource(CsvTable prepared, CsvTable source) {

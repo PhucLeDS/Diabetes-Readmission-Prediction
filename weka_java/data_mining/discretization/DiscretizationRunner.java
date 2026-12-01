@@ -1,4 +1,4 @@
-package Discretize;
+package discretization;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -10,26 +10,31 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import shared.ReadmissionTarget;
 import weka.core.Attribute;
 import weka.core.Instance;
 import weka.core.Instances;
 import weka.core.converters.ArffSaver;
 import weka.core.converters.ConverterUtils.DataSource;
 
-/** Reads the canonical Train/Validation/Test ARFF files, runs D12, and writes ARFF/CSV outputs. */
-public final class D12Runner {
+/** Reads the canonical Train/Validation/Test ARFF files, discretizes the predictors, and writes ARFF/CSV outputs. */
+public final class DiscretizationRunner {
     private static final Map<String, Integer> EXPECTED_ROWS = Map.of(
             "Train", 44_794, "Validation", 11_198, "Test", 13_998);
-    private static final String POSITIVE_LABEL = "readmitted";
 
-    private D12Runner() {}
+    private DiscretizationRunner() {}
 
     /** Args: [input-dir] [arff-output-dir] [tables-output-dir] [positive-label]. */
     public static void main(String[] args) throws Exception {
         Path inputDir = args.length > 0 ? Path.of(args[0]) : Path.of("data/weka");
-        Path arffDir = args.length > 1 ? Path.of(args[1]) : Path.of("data/weka/d12");
+        Path arffDir = args.length > 1 ? Path.of(args[1]) : Path.of("data/weka/discretized");
         Path tablesDir = args.length > 2 ? Path.of(args[2]) : Path.of("outputs/tables/data_mining");
-        String positiveLabel = args.length > 3 ? args[3] : POSITIVE_LABEL;
+        ReadmissionTarget target = ReadmissionTarget.load();
+        String positiveLabel = target.positive();
+        if (args.length > 4 || (args.length > 3 && !positiveLabel.equals(args[3]))) {
+            throw new IllegalArgumentException(
+                    "Usage: DiscretizationRunner [input-dir] [arff-output-dir] [tables-output-dir] [" + positiveLabel + "]");
+        }
 
         Map<String, Instances> raw = new LinkedHashMap<>();
         for (String split : List.of("Train", "Validation", "Test")) {
@@ -39,10 +44,10 @@ public final class D12Runner {
             Instances data = DataSource.read(file.toString());
             if (data == null) throw new IOException("Weka could not read " + file.toAbsolutePath());
             data.setClassIndex(data.numAttributes() - 1);
-            validateCanonicalSchema(data, split);
+            validateCanonicalSchema(data, split, target);
             int expected = EXPECTED_ROWS.get(split);
             if (data.numInstances() != expected) {
-                throw new IllegalArgumentException(split + " has " + data.numInstances() + " rows; canonical D12 expects " + expected);
+                throw new IllegalArgumentException(split + " has " + data.numInstances() + " rows; expected " + expected);
             }
             raw.put(split, data);
         }
@@ -56,7 +61,7 @@ public final class D12Runner {
         int positiveIndex = classAttribute.indexOfValue(positiveLabel);
         if (positiveIndex < 0) throw new IllegalArgumentException("Class attribute has no positive label '" + positiveLabel + "'");
 
-        D12MixedDiscretizer discretizer = new D12MixedDiscretizer().fit(train);
+        MixedDiscretizer discretizer = new MixedDiscretizer().fit(train);
         Map<String, Instances> transformed = new LinkedHashMap<>();
         Files.createDirectories(arffDir);
         for (Map.Entry<String, Instances> entry : raw.entrySet()) {
@@ -68,40 +73,42 @@ public final class D12Runner {
         }
         if (!transformed.get("Train").equalHeaders(transformed.get("Validation"))
                 || !transformed.get("Train").equalHeaders(transformed.get("Test"))) {
-            throw new IllegalStateException("D12 output headers are not compatible across splits");
+            throw new IllegalStateException("Discretized output headers are not compatible across splits");
         }
         verifyArffRoundTrips(transformed, arffDir);
 
         Files.createDirectories(tablesDir);
-        writeCsv(tablesDir.resolve("d12_cut_points.csv"), cutPointRows(discretizer));
-        writeCsv(tablesDir.resolve("d12_bin_summary.csv"), binSummaryRows(discretizer, transformed));
-        writeCsv(tablesDir.resolve("d12_b1_rates.csv"), b1Rows(transformed, positiveLabel, discretizer));
-        writeCsv(tablesDir.resolve("d12_split_audit.csv"), splitAuditRows(raw, positiveLabel));
-        writeCsv(tablesDir.resolve("d12_b2_status.csv"), b2StatusRows(inputDir));
+        writeCsv(tablesDir.resolve("discretization_cut_points.csv"), cutPointRows(discretizer));
+        writeCsv(tablesDir.resolve("discretization_bin_summary.csv"), binSummaryRows(discretizer, transformed));
+        writeCsv(tablesDir.resolve("readmission_rates_by_bin.csv"), readmissionRateRows(transformed, positiveLabel, discretizer));
+        writeCsv(tablesDir.resolve("discretization_split_audit.csv"), splitAuditRows(raw, positiveLabel));
 
-        System.out.println("D12 completed.");
+        System.out.println("Discretization completed.");
         System.out.println("ARFF output: " + arffDir.toAbsolutePath());
         System.out.println("Tables: " + tablesDir.toAbsolutePath());
         for (String split : raw.keySet()) {
             System.out.printf("%s: %d rows, %d attributes (32 predictors + class)%n", split, raw.get(split).numInstances(), raw.get(split).numAttributes());
         }
         for (Map.Entry<String, double[]> entry : discretizer.cutPoints().entrySet()) {
-            System.out.println(entry.getKey() + " (" + D12MixedDiscretizer.config().get(entry.getKey()).strategy() + "): " + formatCuts(entry.getValue()));
+            System.out.println(entry.getKey() + " (" + MixedDiscretizer.config().get(entry.getKey()).strategy() + "): " + formatCuts(entry.getValue()));
         }
-        System.out.println("B1 rates: written for Train and Validation.");
-        System.out.println("B2 rates: blocked; see d12_b2_status.csv for the verified input requirement.");
+        System.out.println("Any Readmission rates: written for Train and Validation.");
     }
 
-    private static void validateCanonicalSchema(Instances data, String split) {
+    private static void validateCanonicalSchema(Instances data, String split, ReadmissionTarget target) {
         if (data.numAttributes() != 33) {
             throw new IllegalArgumentException(split + " must contain 32 predictors and one final class column; found " + data.numAttributes() + " attributes");
         }
-        if (!"class".equals(data.classAttribute().name())) throw new IllegalArgumentException(split + " final attribute must be named 'class'");
-        if (!data.classAttribute().isNominal()) throw new IllegalArgumentException(split + " class must be nominal");
-        for (String feature : D12MixedDiscretizer.config().keySet()) {
+        Attribute classAttribute = data.classAttribute();
+        if (!ReadmissionTarget.COLUMN.equals(classAttribute.name()) || !classAttribute.isNominal()
+                || classAttribute.numValues() != target.classValues().size()
+                || target.classValues().stream().anyMatch(label -> classAttribute.indexOfValue(label) < 0)) {
+            throw new IllegalArgumentException(split + " final attribute must be 'class' with values " + target.classValues());
+        }
+        for (String feature : MixedDiscretizer.config().keySet()) {
             Attribute attribute = data.attribute(feature);
-            if (attribute == null) throw new IllegalArgumentException(split + " is missing D12 feature '" + feature + "'");
-            if (!attribute.isNumeric()) throw new IllegalArgumentException(split + " D12 feature '" + feature + "' must be numeric");
+            if (attribute == null) throw new IllegalArgumentException(split + " is missing discretization feature '" + feature + "'");
+            if (!attribute.isNumeric()) throw new IllegalArgumentException(split + " discretization feature '" + feature + "' must be numeric");
         }
         for (int i = 0; i < data.numAttributes(); i++) {
             Attribute attribute = data.attribute(i);
@@ -143,7 +150,7 @@ public final class D12Runner {
     }
 
     private static void validateTransformPreservation(Instances input, Instances output,
-            D12MixedDiscretizer discretizer, String split) {
+            MixedDiscretizer discretizer, String split) {
         if (input.numAttributes() != output.numAttributes() || input.classIndex() != output.classIndex()) {
             throw new IllegalStateException(split + " transform changed attribute count or class index");
         }
@@ -167,7 +174,7 @@ public final class D12Runner {
                         if (!after.isMissing(a)) throw new IllegalStateException(split + " did not map +Infinity to missing for " + name + " at row " + r);
                     } else {
                         if (after.isMissing(a)) throw new IllegalStateException(split + " changed missingness for " + name + " at row " + r);
-                        int expectedBin = value == Double.NEGATIVE_INFINITY ? 0 : D12MixedDiscretizer.binIndex(cuts, value);
+                        int expectedBin = value == Double.NEGATIVE_INFINITY ? 0 : MixedDiscretizer.binIndex(cuts, value);
                         if ((int) after.value(a) != expectedBin) throw new IllegalStateException(split + " assigned an incorrect bin for " + name + " at row " + r);
                     }
                 }
@@ -175,10 +182,10 @@ public final class D12Runner {
         }
     }
 
-    private static List<String[]> cutPointRows(D12MixedDiscretizer discretizer) {
+    private static List<String[]> cutPointRows(MixedDiscretizer discretizer) {
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{"feature", "strategy", "requested_bins", "actual_bins", "cut_points"});
-        for (Map.Entry<String, D12MixedDiscretizer.FeatureSpec> entry : D12MixedDiscretizer.config().entrySet()) {
+        for (Map.Entry<String, MixedDiscretizer.FeatureSpec> entry : MixedDiscretizer.config().entrySet()) {
             double[] cuts = discretizer.cutPoints().get(entry.getKey());
             rows.add(new String[]{entry.getKey(), entry.getValue().strategy().name().toLowerCase(),
                     Integer.toString(entry.getValue().requestedBins()), Integer.toString(cuts.length + 1), formatCuts(cuts)});
@@ -186,11 +193,11 @@ public final class D12Runner {
         return rows;
     }
 
-    private static List<String[]> binSummaryRows(D12MixedDiscretizer discretizer, Map<String, Instances> data) {
+    private static List<String[]> binSummaryRows(MixedDiscretizer discretizer, Map<String, Instances> data) {
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{"feature", "strategy", "requested_bins", "actual_bins", "cut_points", "bin_id", "interval", "display_name",
                 "count_train", "share_train_pct", "count_validation", "share_validation_pct", "count_test", "share_test_pct"});
-        for (Map.Entry<String, D12MixedDiscretizer.FeatureSpec> entry : D12MixedDiscretizer.config().entrySet()) {
+        for (Map.Entry<String, MixedDiscretizer.FeatureSpec> entry : MixedDiscretizer.config().entrySet()) {
             String feature = entry.getKey();
             double[] cuts = discretizer.cutPoints().get(feature);
             Map<String, long[]> counts = countBins(data, feature, cuts);
@@ -230,10 +237,10 @@ public final class D12Runner {
         return total;
     }
 
-    private static List<String[]> b1Rows(Map<String, Instances> data, String positiveLabel, D12MixedDiscretizer discretizer) {
+    private static List<String[]> readmissionRateRows(Map<String, Instances> data, String positiveLabel, MixedDiscretizer discretizer) {
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{"feature", "bin_id", "interval", "display_name", "split", "count", "positive_count", "positive_rate_pct", "share_pct", "baseline_rate_pct"});
-        for (String feature : D12MixedDiscretizer.config().keySet()) {
+        for (String feature : MixedDiscretizer.config().keySet()) {
             double[] cuts = discretizer.cutPoints().get(feature);
             for (String split : List.of("Train", "Validation")) {
                 Instances instances = data.get(split);
@@ -254,7 +261,7 @@ public final class D12Runner {
                         totalPositive++;
                     }
                 }
-                D12MixedDiscretizer.FeatureSpec spec = D12MixedDiscretizer.config().get(feature);
+                MixedDiscretizer.FeatureSpec spec = MixedDiscretizer.config().get(feature);
                 for (int bin = 0; bin < counts.length; bin++) {
                     rows.add(new String[]{feature, "bin_" + bin, interval(cuts, bin), displayName(spec.unit(), cuts, bin), split,
                             Long.toString(counts[bin]), Long.toString(positives[bin]), pct(positives[bin], counts[bin]),
@@ -267,36 +274,24 @@ public final class D12Runner {
 
     private static List<String[]> splitAuditRows(Map<String, Instances> data, String positiveLabel) {
         List<String[]> rows = new ArrayList<>();
-        rows.add(new String[]{"split", "rows", "attributes", "positive_label", "positive_count", "negative_count", "missing_class", "missing_d12_values"});
+        rows.add(new String[]{"split", "rows", "attributes", "positive_label", "positive_count", "negative_count", "missing_class", "missing_discretization_values"});
         for (Map.Entry<String, Instances> split : data.entrySet()) {
             Instances instances = split.getValue();
             int positiveIndex = instances.classAttribute().indexOfValue(positiveLabel);
-            long positive = 0, negative = 0, missingClass = 0, missingD12 = 0;
+            long positive = 0, negative = 0, missingClass = 0, missingDiscretization = 0;
             for (int r = 0; r < instances.numInstances(); r++) {
                 Instance row = instances.instance(r);
                 if (row.isMissing(instances.classIndex())) missingClass++;
                 else if ((int) row.classValue() == positiveIndex) positive++;
                 else negative++;
-                for (String feature : D12MixedDiscretizer.config().keySet()) {
-                    if (row.isMissing(instances.attribute(feature).index())) missingD12++;
+                for (String feature : MixedDiscretizer.config().keySet()) {
+                    if (row.isMissing(instances.attribute(feature).index())) missingDiscretization++;
                 }
             }
             rows.add(new String[]{split.getKey(), Integer.toString(instances.numInstances()), Integer.toString(instances.numAttributes()), positiveLabel,
-                    Long.toString(positive), Long.toString(negative), Long.toString(missingClass), Long.toString(missingD12)});
+                    Long.toString(positive), Long.toString(negative), Long.toString(missingClass), Long.toString(missingDiscretization)});
         }
         return rows;
-    }
-
-    private static List<String[]> b2StatusRows(Path inputDir) {
-        Path fullPrepared = Path.of("data/processed/full_prepared.csv");
-        Path manifest = Path.of("outputs/preparation/split_manifest.csv");
-        boolean available = Files.isRegularFile(fullPrepared) && Files.isRegularFile(manifest);
-        String status = available ? "BLOCKED_REQUIRES_ROW_LINK_VALIDATION" : "BLOCKED_MISSING_LINKAGE_FILES";
-        String reason = available
-                ? "Both candidate sources exist, but Discretize.D12Runner does not emit B2 until encounter_id membership and row order are explicitly validated against the canonical split ARFFs."
-                : "No verified B2 join was available for this run. Expected data/processed/full_prepared.csv (encounter_id + original readmitted) and outputs/preparation/split_manifest.csv (encounter_id + split). Do not join by predictor values.";
-        return List.of(new String[]{"status", "required_full_prepared_csv", "required_split_manifest", "reason"},
-                new String[]{status, fullPrepared.toString(), manifest.toString(), reason});
     }
 
     private static String interval(double[] cuts, int bin) {

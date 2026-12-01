@@ -19,7 +19,7 @@ public final class Tuner {
 
     /**
      * Train every setting of one model on train, keep the one with the best validation PR-AUC
-     * (the useful ranking metric at ~9% positives), then pick the threshold with the best
+     * for Any Readmission, then pick the threshold with the best
      * validation F1. Test data is never touched here.
      */
     public static Tuned tune(Data d, List<Candidate> grid) throws Exception {

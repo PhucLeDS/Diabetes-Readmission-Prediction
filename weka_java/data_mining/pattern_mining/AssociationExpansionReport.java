@@ -1,4 +1,4 @@
-package Association;
+package pattern_mining;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -12,10 +12,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import Association.AssociationApriori.Condition;
-import Association.AssociationExpansionEvaluation.Comparison;
-import Association.AssociationExpansionEvaluation.Status;
-import Association.AssociationRuleEvaluation.Metrics;
+import pattern_mining.AssociationApriori.Condition;
+import pattern_mining.AssociationExpansionEvaluation.Comparison;
+import pattern_mining.AssociationExpansionEvaluation.Status;
+import pattern_mining.AssociationRuleEvaluation.Metrics;
+import shared.ReadmissionTarget;
 
 public final class AssociationExpansionReport {
     private static final String DEFAULT_OUTPUT =
@@ -67,7 +68,7 @@ public final class AssociationExpansionReport {
             Map<Condition, String> binLabels
     ) {
         for (String label : List.of(
-                AssociationDataset.READMITTED, AssociationDataset.NOT_READMITTED)) {
+                ReadmissionTarget.POSITIVE, ReadmissionTarget.NEGATIVE)) {
             System.out.printf("%n%s | Validation PASS%n", label);
 
             int printed = 0;

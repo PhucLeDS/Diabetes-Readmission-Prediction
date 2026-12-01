@@ -1,4 +1,4 @@
-package Association;
+package pattern_mining;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -12,12 +12,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import Association.AssociationApriori.Condition;
-import Association.AssociationApriori.Rule;
-import Association.AssociationRuleEvaluation.Metrics;
-import Association.AssociationSubgroupEvaluation.GroupStatus;
-import Association.AssociationSubgroupEvaluation.Options;
-import Association.AssociationSubgroupEvaluation.Result;
+import pattern_mining.AssociationApriori.Condition;
+import pattern_mining.AssociationApriori.Rule;
+import pattern_mining.AssociationRuleEvaluation.Metrics;
+import pattern_mining.AssociationSubgroupEvaluation.GroupStatus;
+import pattern_mining.AssociationSubgroupEvaluation.Options;
+import pattern_mining.AssociationSubgroupEvaluation.Result;
+import shared.ReadmissionTarget;
 
 public final class AssociationSubgroupReport {
     private static final String DEFAULT_OUTPUT =
@@ -145,7 +146,7 @@ public final class AssociationSubgroupReport {
                 result.groups().size(), result.comparisons().size());
 
         for (String target : List.of(
-                AssociationDataset.READMITTED, AssociationDataset.NOT_READMITTED)) {
+                ReadmissionTarget.POSITIVE, ReadmissionTarget.NEGATIVE)) {
             var topRules = result.referenceRules().stream()
                     .filter(r -> r.rule().consequent().equals(target))
                     .limit(options.settings().topRulesPerGroup())
