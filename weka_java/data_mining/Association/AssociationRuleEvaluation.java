@@ -104,6 +104,20 @@ public final class AssociationRuleEvaluation {
         return List.copyOf(results);
     }
 
+    static Map<AssociationApriori.Rule, Metrics> measureRules(
+            Instances data,
+            List<AssociationApriori.Rule> rules
+    ) {
+        SplitIndex index = new SplitIndex(data);
+        Map<AssociationApriori.Rule, Metrics> metrics = new HashMap<>();
+
+        for (var rule : rules) {
+            metrics.put(rule, index.measure(rule));
+        }
+
+        return metrics;
+    }
+
     private static final class SplitIndex {
         private final int rows;
         private final Map<AssociationApriori.Condition, BitSet> conditionRows =
