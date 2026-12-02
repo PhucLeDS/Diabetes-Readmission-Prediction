@@ -74,15 +74,29 @@ corresponding split. Identical outputs can be reused. Pass `--overwrite` after
 reviewing a change that requires replacing existing outputs, including the
 move to LF line endings in the discretized ARFF files.
 
-Pattern Mining reads the two discretized splits. The rule report
-requires all five definitions in `config/selected_rules.json` to pass the
-Train and Validation criteria. It exports their metrics and the counts of
-rows whose predictors match each antecedent.
+Pattern Mining verifies both discretized ARFF files and all four CSV tables
+against the handoff manifest before mining on Train. If using `--bin-mapping`,
+place it alongside the four verified CSV tables. Its contents must match the
+verified bin summary. The rule report requires all five definitions in
+`config/selected_rules.json` to pass the Train and Validation criteria.
+It exports their metrics and the counts of rows whose predictors match each
+antecedent. The rule's consequent is used for evaluation only.
 
-Clustering fits on the original numeric Train predictors, and the cluster
-profiles cover Train and Validation in the original units. Feature Selection
-exports the Train ranking with the top 20 marked. All CSV reports go to
-`outputs/data_mining/`.
+Clustering verifies Train and Validation against Preparation and fits on
+eight numeric predictors before discretization. Its profiles show original
+units. Use `--include-refit` to also verify and profile a separate
+Train + Validation fit. Its rows carry `fit_split=train_validation`. The
+report opens no Test ARFF in either mode.
+
+Feature Selection verifies Train and exports its ranking with the top 20
+marked. Missing-value replacement and numeric binning support scoring.
+Transform keeps the original values of the selected columns and requires the
+same header used for fitting. This ranking is exploratory. The model-ready
+dataset includes all 32 original predictors.
+
+By default the reports write to `outputs/data_mining/` and can be rerun if
+the outputs are identical. Pass `--overwrite` after reviewing any intended
+change that replaces existing reports.
 
 ## Export the model-ready readmission dataset
 

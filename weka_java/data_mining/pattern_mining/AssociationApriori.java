@@ -150,7 +150,7 @@ public final class AssociationApriori {
 
     public static void main(String[] args) throws Exception {
         AssociationSettings settings = AssociationSettings.fromArgs(args);
-        AssociationDataset dataset = AssociationDataset.load(settings.inputDirectory());
+        AssociationDataset dataset = AssociationDataset.load(settings);
 
         long start = System.nanoTime();
         List<Rule> candidates = mine(dataset.train(), settings);

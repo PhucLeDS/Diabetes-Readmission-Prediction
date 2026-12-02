@@ -151,11 +151,20 @@ public final class PreparationSplits {
         members.put("train_validation", combined);
     }
 
+    public Instances loadTraining(Path arffDirectory) throws IOException {
+        return load("train", "train", "train", arffDirectory.resolve("train.arff").toString()).data();
+    }
+
+    public Instances loadTrainValidation(Path arffDirectory) throws IOException {
+        return load("train_validation", "train_validation", "train_validation",
+                arffDirectory.resolve("train_validation.arff").toString()).data();
+    }
+
     public Development loadDevelopment(Path arffDirectory) throws IOException {
-        var train = load("train", "train", "train", arffDirectory.resolve("train.arff").toString());
+        var train = loadTraining(arffDirectory);
         var validation = load("validation", "validation", "train", arffDirectory.resolve("validation.arff").toString());
-        ArffFiles.requireSameHeader(train.data(), validation.data(), "Preparation Validation");
-        return new Development(train.data(), validation.data(), target, arffAuditChecksum);
+        ArffFiles.requireSameHeader(train, validation.data(), "Preparation Validation");
+        return new Development(train, validation.data(), target, arffAuditChecksum);
     }
 
     Split load(String arffName, String sourceSplit, String fitScope) throws IOException {

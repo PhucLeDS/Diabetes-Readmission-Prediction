@@ -1,24 +1,28 @@
 package feature_selection;
 
+import data_mining.PreparationSplits;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import shared.ArffFiles;
+import java.util.Arrays;
+import java.util.Map;
+import shared.ArtifactBundle;
+import shared.InputFiles;
 import shared.ProfileTable;
-import shared.ReadmissionTarget;
 
 /** Exports the Symmetrical Uncertainty ranking fitted on the original Train predictors. */
 public final class FeatureSelectionReport {
     private FeatureSelectionReport() {}
 
     public static void main(String[] args) throws Exception {
-        if (args.length > 2) {
-            throw new IllegalArgumentException("Usage: FeatureSelectionReport [input-dir] [output-dir]");
+        boolean overwrite = Arrays.asList(args).contains("--overwrite");
+        var positional = Arrays.stream(args).filter(arg -> !arg.equals("--overwrite")).toList();
+        if (positional.size() > 2 || positional.stream().anyMatch(arg -> arg.startsWith("--"))) {
+            throw new IllegalArgumentException("Usage: FeatureSelectionReport [input-dir] [output-dir] [--overwrite]");
         }
-        Path input = args.length > 0 ? Path.of(args[0]) : Path.of("data", "weka");
-        Path output = args.length > 1 ? Path.of(args[1]) : Path.of("outputs", "data_mining");
-        var train = ArffFiles.readClassified(input.resolve("train.arff"));
-        if (train.numAttributes() != 33 || !ReadmissionTarget.COLUMN.equals(train.classAttribute().name())) {
-            throw new IllegalArgumentException("Expected 32 Preparation predictors followed by class.");
-        }
+        Path input = positional.size() > 0 ? Path.of(positional.get(0)) : Path.of("data", "weka");
+        Path output = positional.size() > 1 ? Path.of(positional.get(1)) : Path.of("outputs", "data_mining");
+        var inputs = new InputFiles(Path.of("."));
+        var train = new PreparationSplits(inputs).loadTraining(input);
         var selector = new SymmetricalUncertaintySelector();
         selector.fit(train);
 
@@ -27,7 +31,9 @@ public final class FeatureSelectionReport {
             ranking.add("train", score.rank, score.feature, score.score, score.selected);
         }
         Path report = output.resolve("feature_selection_ranking.csv");
-        ranking.csv().write(report);
+        inputs.requireSeparateOutputs(java.util.List.of(report));
+        inputs.verifyUnchanged();
+        ArtifactBundle.writeFiles(Map.of(report, ranking.csv().toCsv().getBytes(StandardCharsets.UTF_8)), overwrite);
         System.out.println("Feature Selection ranking: " + report.toAbsolutePath());
     }
 }

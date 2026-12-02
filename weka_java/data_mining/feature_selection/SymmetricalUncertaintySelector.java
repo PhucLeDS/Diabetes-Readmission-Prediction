@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import shared.ArffFiles;
 import weka.attributeSelection.AttributeSelection;
 import weka.attributeSelection.Ranker;
 import weka.attributeSelection.SymmetricalUncertAttributeEval;
@@ -59,6 +60,7 @@ public final class SymmetricalUncertaintySelector {
     private final int topK;
     private final List<FeatureScore> ranking = new ArrayList<>();
     private final List<String> selectedFeatures = new ArrayList<>();
+    private Instances fittingHeader;
     private Remove keepSelected;
 
     public SymmetricalUncertaintySelector(int topK) {
@@ -116,7 +118,8 @@ public final class SymmetricalUncertaintySelector {
         }
 
         int[] order = orderByScore(scores);
-        int[] selected = topKIndices(scores, topK);
+        int[] selected = Arrays.copyOf(order, Math.min(topK, featureCount));
+        Arrays.sort(selected);
         boolean[] isSelected = new boolean[featureCount];
         for (int index : selected) {
             isSelected[index] = true;
@@ -132,9 +135,11 @@ public final class SymmetricalUncertaintySelector {
             selectedFeatures.add(names[index]);
         }
 
-        keepSelected = new Remove();
-        keepSelected.setAttributeIndices(indicesToKeepComplement(train, selectedFeatures, classIndex));
-        keepSelected.setInputFormat(train);
+        var filter = new Remove();
+        filter.setAttributeIndices(indicesToKeepComplement(train, selectedFeatures, classIndex));
+        filter.setInputFormat(train);
+        keepSelected = filter;
+        fittingHeader = new Instances(train, 0);
     }
 
     /** Returns the original (undiscretised) selected columns, plus the class. */
@@ -142,6 +147,7 @@ public final class SymmetricalUncertaintySelector {
         if (keepSelected == null) {
             throw new IllegalStateException("Call fit() before transform().");
         }
+        ArffFiles.requireSameHeader(fittingHeader, data, "Feature Selection input");
         return Filter.useFilter(data, keepSelected);
     }
 
@@ -206,15 +212,6 @@ public final class SymmetricalUncertaintySelector {
             result[i] = order[i];
         }
         return result;
-    }
-
-    /** Indices of the k best columns, returned in ascending column order. */
-    static int[] topKIndices(double[] scores, int k) {
-        int count = Math.min(k, scores.length);
-        int[] ordered = orderByScore(scores);
-        int[] selected = Arrays.copyOf(ordered, count);
-        Arrays.sort(selected);
-        return selected;
     }
 
     /** 1-based indices of all non-class attributes that are not selected (for Weka's Remove). */

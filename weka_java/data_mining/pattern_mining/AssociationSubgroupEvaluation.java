@@ -72,8 +72,6 @@ public final class AssociationSubgroupEvaluation {
 
     private record GroupIndex(int[] groupByRow, int[] rows, int[] readmitted) {}
 
-    private record BoundCondition(int column, int value) {}
-
     private AssociationSubgroupEvaluation() {}
 
     public static Options fromArgs(String[] args) {
@@ -98,8 +96,11 @@ public final class AssociationSubgroupEvaluation {
     }
 
     public static Result run(Options options) throws Exception {
+        return run(options, AssociationDataset.load(options.settings()));
+    }
+
+    static Result run(Options options, AssociationDataset dataset) throws Exception {
         AssociationSettings settings = options.settings();
-        AssociationDataset dataset = AssociationDataset.load(settings.inputDirectory());
         var candidates = AssociationApriori.mine(dataset.train(), settings);
         var globalRules = AssociationRuleEvaluation.evaluate(candidates, dataset, settings);
 
@@ -121,6 +122,8 @@ public final class AssociationSubgroupEvaluation {
 
         GroupIndex trainIndex = indexGroups(train);
         GroupIndex validationIndex = indexGroups(validation);
+        var trainConditions = new RuleFlags.Antecedents(train);
+        var validationConditions = new RuleFlags.Antecedents(validation);
 
         Group[] groupsByValue = new Group[diagnosis.numValues()];
         List<Group> groups = new ArrayList<>();
@@ -152,9 +155,9 @@ public final class AssociationSubgroupEvaluation {
 
         List<Comparison> comparisons = new ArrayList<>();
         for (EvaluatedRule reference : references) {
-            Metrics[] trainMetrics = countByGroup(train, trainIndex, reference.rule());
+            Metrics[] trainMetrics = countByGroup(train, trainIndex, trainConditions, reference.rule());
             Metrics[] validationMetrics =
-                    countByGroup(validation, validationIndex, reference.rule());
+                    countByGroup(validation, validationIndex, validationConditions, reference.rule());
 
             for (int g = 0; g < groupsByValue.length; g++) {
                 Group group = groupsByValue[g];
@@ -220,16 +223,9 @@ public final class AssociationSubgroupEvaluation {
         return new GroupIndex(groupByRow, rows, readmitted);
     }
 
-    private static Metrics[] countByGroup(Instances data, GroupIndex index, Rule rule) {
-        List<BoundCondition> conditions = new ArrayList<>();
-        for (var condition : rule.antecedent()) {
-            Attribute attribute = data.attribute(condition.attribute());
-            int value = attribute == null ? -1 : attribute.indexOfValue(condition.value());
-            if (value < 0) {
-                throw new IllegalArgumentException("Unknown rule condition: " + condition);
-            }
-            conditions.add(new BoundCondition(attribute.index(), value));
-        }
+    private static Metrics[] countByGroup(Instances data, GroupIndex index, RuleFlags.Antecedents conditions,
+                                          Rule rule) {
+        var matched = conditions.match(rule.antecedent()).rows();
 
         int target = data.classAttribute().indexOfValue(rule.consequent());
         if (target < 0) {
@@ -240,26 +236,13 @@ public final class AssociationSubgroupEvaluation {
         int[] matches = new int[index.rows().length];
         int[] joint = new int[index.rows().length];
 
-        for (int row = 0; row < data.numInstances(); row++) {
+        for (int row = matched.nextSetBit(0); row >= 0; row = matched.nextSetBit(row + 1)) {
             int group = index.groupByRow()[row];
             if (group < 0) {
                 continue;
             }
-
-            var instance = data.instance(row);
-            boolean matched = true;
-            for (BoundCondition condition : conditions) {
-                if (instance.value(condition.column()) != condition.value()) {
-                    matched = false;
-                    break;
-                }
-            }
-            if (!matched) {
-                continue;
-            }
-
             matches[group]++;
-            if (instance.value(classColumn) == target) {
+            if (data.instance(row).value(classColumn) == target) {
                 joint[group]++;
             }
         }

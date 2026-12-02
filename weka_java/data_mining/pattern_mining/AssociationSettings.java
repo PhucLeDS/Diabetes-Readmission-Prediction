@@ -13,7 +13,8 @@ public record AssociationSettings(
         double minimumRiskDifferencePp,
         int minimumValidationCount,
         int maximumAntecedentSize,
-        int topRulesPerGroup
+        int topRulesPerGroup,
+        boolean overwrite
 ) {
     public static final List<String> FEATURES = List.of(
             "number_inpatient",
@@ -24,6 +25,7 @@ public record AssociationSettings(
 
     private static final Path TABLE_DIRECTORY =
             Path.of("outputs", "data_mining");
+    static final Path DEFAULT_BIN_MAPPING = TABLE_DIRECTORY.resolve("discretization_bin_summary.csv");
 
     public AssociationSettings {
         Objects.requireNonNull(inputDirectory, "inputDirectory");
@@ -61,9 +63,16 @@ public record AssociationSettings(
         }
     }
 
+    public AssociationSettings(Path inputDirectory, Path binMappingCsv, Path outputCsv, double minimumSupport,
+                               double minimumRiskDifferencePp, int minimumValidationCount, int maximumAntecedentSize,
+                               int topRulesPerGroup) {
+        this(inputDirectory, binMappingCsv, outputCsv, minimumSupport, minimumRiskDifferencePp, minimumValidationCount,
+                maximumAntecedentSize, topRulesPerGroup, false);
+    }
+
     public static AssociationSettings fromArgs(String[] args) {
         Path inputDirectory = AssociationDataset.DEFAULT_DIRECTORY;
-        Path binMappingCsv = TABLE_DIRECTORY.resolve("discretization_bin_summary.csv");
+        Path binMappingCsv = DEFAULT_BIN_MAPPING;
         Path outputCsv = TABLE_DIRECTORY.resolve("association_part1_rules.csv");
 
         double minimumSupport = 0.01;
@@ -72,7 +81,12 @@ public record AssociationSettings(
         int maximumAntecedentSize = 2;
         int topRulesPerGroup = 5;
 
+        boolean overwrite = false;
         for (String arg : args) {
+            if ("--overwrite".equals(arg)) {
+                overwrite = true;
+                continue;
+            }
             int separator = arg.indexOf('=');
             if (!arg.startsWith("--") || separator <= 2) {
                 throw new IllegalArgumentException("Expected --name=value: " + arg);
@@ -113,7 +127,8 @@ public record AssociationSettings(
                 minimumRiskDifferencePp,
                 minimumValidationCount,
                 maximumAntecedentSize,
-                topRulesPerGroup
+                topRulesPerGroup,
+                overwrite
         );
     }
 

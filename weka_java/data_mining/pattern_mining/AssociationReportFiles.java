@@ -1,24 +1,44 @@
 package pattern_mining;
 
 import java.io.IOException;
-import java.nio.file.Files;
+import discretization.DiscretizationHandoff;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import pattern_mining.AssociationApriori.Condition;
+import shared.ArtifactBundle;
 import shared.CsvTable;
+import shared.InputFiles;
+import pattern_mining.AssociationRuleEvaluation.Metrics;
 import shared.ProfileTable;
 
 final class AssociationReportFiles {
     private AssociationReportFiles() {}
 
-    static Map<Condition, String> loadBinLabels(Path path) throws IOException {
-        if (Files.notExists(path)) {
-            System.out.println("[BINS] Mapping file not found. Showing raw bin IDs.");
-            return Map.of();
+    static final List<String> METRIC_COLUMNS = List.of(
+            "rows", "antecedent_count", "joint_count", "target_count", "coverage",
+            "support", "confidence", "baseline", "lift", "leverage", "risk_difference_pp");
+
+    record Source(AssociationDataset dataset, Map<Condition, String> binLabels, InputFiles inputs) {}
+
+    static Source load(AssociationSettings settings) throws IOException {
+        var files = new InputFiles(Path.of("."));
+        Path path = settings.binMappingCsv().toAbsolutePath().normalize();
+        var split = DiscretizationHandoff.load(settings.inputDirectory(), path.getParent(), files);
+        Path canonical = path.resolveSibling(AssociationSettings.DEFAULT_BIN_MAPPING.getFileName());
+        if (!path.equals(canonical) && !Arrays.equals(split.binSummary(), files.read(path.toString()))) {
+            throw new IOException("Bin summary differs from the verified Discretization handoff: " + path);
         }
-        CsvTable table = CsvTable.read(path);
+        var dataset = AssociationDataset.fromVerified(split, settings.inputDirectory(), files);
+        files.verifyUnchanged();
+        return new Source(dataset, loadBinLabels(split.binSummary(), path), files);
+    }
+
+    private static Map<Condition, String> loadBinLabels(byte[] bytes, Path path) throws IOException {
+        CsvTable table = CsvTable.parse(InputFiles.text(bytes), path.toString());
         int feature = table.column("feature");
         int bin = table.column("bin_id");
         int display = table.column("display_name");
@@ -34,35 +54,28 @@ final class AssociationReportFiles {
         return labels;
     }
 
-    static void writeCsv(Path output, List<String> header, List<List<Object>> rows) throws IOException {
+    static byte[] csvBytes(List<String> header, List<List<Object>> rows) throws IOException {
         var table = new ProfileTable(header.toArray(String[]::new));
         for (var row : rows) {
             table.add(row.toArray());
         }
-        table.csv().write(output);
+        return table.csv().toCsv().getBytes(StandardCharsets.UTF_8);
     }
 
-    static void requireSeparateOutputs(AssociationSettings settings, Path... outputs) throws IOException {
-        Path root = settings.inputDirectory();
-        var inputs = List.of(root.resolve("train.arff"), root.resolve("validation.arff"),
-                root.resolve("test.arff"), settings.binMappingCsv(), SelectedRules.CONFIG_PATH);
-        for (int i = 0; i < outputs.length; i++) {
-            Path output = outputs[i];
-            for (Path input : inputs) {
-                if (sameFile(output, input)) {
-                    throw new IOException("Output points to an input file: " + input);
-                }
-            }
-            for (int j = 0; j < i; j++) {
-                if (sameFile(output, outputs[j])) {
-                    throw new IOException("Report outputs must be different files: " + output);
-                }
-            }
+    static void publish(AssociationSettings settings, Source source, Map<Path, byte[]> artifacts)
+            throws IOException {
+        source.inputs().requireSeparateOutputs(artifacts.keySet(),
+                settings.inputDirectory().resolve("test.arff"), SelectedRules.CONFIG_PATH);
+        source.inputs().verifyUnchanged();
+        ArtifactBundle.writeFiles(artifacts, settings.overwrite());
+    }
+
+    static void appendMetrics(List<Object> row, Metrics metrics, boolean includeTargetCount) {
+        row.addAll(List.of(metrics.rows(), metrics.antecedentCount(), metrics.jointCount()));
+        if (includeTargetCount) {
+            row.add(metrics.targetCount());
         }
-    }
-
-    private static boolean sameFile(Path a, Path b) throws IOException {
-        return a.toAbsolutePath().normalize().equals(b.toAbsolutePath().normalize())
-                || (Files.exists(a) && Files.exists(b) && Files.isSameFile(a, b));
+        row.addAll(List.of(metrics.coverage(), metrics.support(), metrics.confidence(), metrics.baseline(),
+                metrics.lift(), metrics.leverage(), metrics.riskDifferencePp()));
     }
 }

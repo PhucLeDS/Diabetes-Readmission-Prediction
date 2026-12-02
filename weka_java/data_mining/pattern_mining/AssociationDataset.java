@@ -4,7 +4,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Locale;
 
-import shared.ArffFiles;
+import discretization.DiscretizationHandoff;
+import shared.InputFiles;
 import shared.ReadmissionTarget;
 import weka.core.Attribute;
 import weka.core.Instances;
@@ -16,21 +17,26 @@ public record AssociationDataset(
     public static final Path DEFAULT_DIRECTORY = Path.of("data", "weka", "discretized");
 
     public static AssociationDataset load(Path directory) throws IOException {
-        Path root = directory.toAbsolutePath().normalize();
-
-        ReadmissionTarget target = ReadmissionTarget.load();
-        Instances train = readSplit(root.resolve("train.arff"), target);
-        Instances validation = readSplit(root.resolve("validation.arff"), target);
-        ArffFiles.requireSameHeader(train, validation, "Validation");
-        return new AssociationDataset(train, validation);
+        var inputs = new InputFiles(Path.of("."));
+        var split = DiscretizationHandoff.load(directory, AssociationSettings.DEFAULT_BIN_MAPPING.getParent(), inputs);
+        var dataset = fromVerified(split, directory, inputs);
+        inputs.verifyUnchanged();
+        return dataset;
     }
 
-    private static Instances readSplit(Path file, ReadmissionTarget mapping) throws IOException {
-        Instances data = ArffFiles.readClassified(file);
+    static AssociationDataset load(AssociationSettings settings) throws IOException {
+        return AssociationReportFiles.load(settings).dataset();
+    }
 
-        if (data.numInstances() == 0) {
-            throw new IOException("ARFF has no records: " + file);
-        }
+    static AssociationDataset fromVerified(DiscretizationHandoff.Development split, Path directory, InputFiles inputs)
+            throws IOException {
+        var target = ReadmissionTarget.parse(inputs.read(ReadmissionTarget.CONFIG_PATH));
+        validateSplit(split.train(), directory.resolve("train.arff"), target);
+        validateSplit(split.validation(), directory.resolve("validation.arff"), target);
+        return new AssociationDataset(split.train(), split.validation());
+    }
+
+    private static void validateSplit(Instances data, Path file, ReadmissionTarget mapping) throws IOException {
 
         Attribute target = data.attribute(ReadmissionTarget.COLUMN);
         if (target == null || target.index() != data.numAttributes() - 1) {
@@ -56,7 +62,6 @@ public record AssociationDataset(
             }
         }
 
-        return data;
     }
 
     public static void main(String[] args) throws IOException {

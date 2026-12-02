@@ -60,8 +60,9 @@ public final class AssociationRuleExpansion {
         }
 
         List<Candidate> candidates = new ArrayList<>();
+        var trainIndex = new AssociationRuleEvaluation.SplitIndex(train);
         for (var base : baseRules) {
-            addExpansions(train, base, extraAttributes, settings.minimumSupport(), candidates);
+            addExpansions(trainIndex, base, extraAttributes, settings.minimumSupport(), candidates);
         }
 
         candidates.sort(Comparator
@@ -76,71 +77,26 @@ public final class AssociationRuleExpansion {
     }
 
     private static void addExpansions(
-            Instances train,
+            AssociationRuleEvaluation.SplitIndex train,
             AssociationRuleEvaluation.EvaluatedRule base,
             List<Attribute> extraAttributes,
             double minimumSupport,
             List<Candidate> candidates
     ) {
-        AssociationApriori.Rule baseRule = base.rule();
-        AssociationApriori.Condition anchor = baseRule.antecedent().get(0);
-        Attribute anchorAttribute = train.attribute(anchor.attribute());
-        int anchorValue = anchorAttribute.indexOfValue(anchor.value());
-        int targetValue = train.classAttribute().indexOfValue(baseRule.consequent());
-
-        int[][] antecedentCounts = new int[extraAttributes.size()][];
-        int[][] jointCounts = new int[extraAttributes.size()][];
-        for (int i = 0; i < extraAttributes.size(); i++) {
-            int values = extraAttributes.get(i).numValues();
-            antecedentCounts[i] = new int[values];
-            jointCounts[i] = new int[values];
-        }
-
-        for (int row = 0; row < train.numInstances(); row++) {
-            var instance = train.instance(row);
-            int anchorColumn = anchorAttribute.index();
-            if (instance.isMissing(anchorColumn)
-                    || instance.value(anchorColumn) != anchorValue) {
-                continue;
-            }
-
-            boolean matchesTarget = instance.value(train.classIndex()) == targetValue;
-            for (int i = 0; i < extraAttributes.size(); i++) {
-                int column = extraAttributes.get(i).index();
-                if (instance.isMissing(column)) {
-                    continue;
-                }
-
-                int value = (int) instance.value(column);
-                antecedentCounts[i][value]++;
-                if (matchesTarget) {
-                    jointCounts[i][value]++;
-                }
-            }
-        }
-
-        for (int i = 0; i < extraAttributes.size(); i++) {
-            Attribute attribute = extraAttributes.get(i);
+        var baseRule = base.rule();
+        var anchor = baseRule.antecedent().getFirst();
+        for (Attribute attribute : extraAttributes) {
             for (int value = 0; value < attribute.numValues(); value++) {
                 String label = attribute.value(value);
                 if (!eligibleValue(attribute.name(), label)) {
                     continue;
                 }
-
-                var metrics = new AssociationRuleEvaluation.Metrics(
-                        train.numInstances(),
-                        antecedentCounts[i][value],
-                        jointCounts[i][value],
-                        base.train().targetCount()
-                );
-                if (metrics.support() < minimumSupport) {
-                    continue;
-                }
-
                 var added = new AssociationApriori.Condition(attribute.name(), label);
-                var expanded = new AssociationApriori.Rule(
-                        List.of(anchor, added), baseRule.consequent());
-                candidates.add(new Candidate(baseRule, added, expanded, metrics));
+                var expanded = new AssociationApriori.Rule(List.of(anchor, added), baseRule.consequent());
+                var metrics = train.measure(expanded);
+                if (metrics.support() >= minimumSupport) {
+                    candidates.add(new Candidate(baseRule, added, expanded, metrics));
+                }
             }
         }
     }
@@ -155,7 +111,7 @@ public final class AssociationRuleExpansion {
 
     public static void main(String[] args) throws Exception {
         AssociationSettings settings = AssociationSettings.fromArgs(args);
-        AssociationDataset dataset = AssociationDataset.load(settings.inputDirectory());
+        AssociationDataset dataset = AssociationDataset.load(settings);
         List<Candidate> candidates = generate(dataset, settings);
 
         System.out.println("\nCandidate preview — Train");
