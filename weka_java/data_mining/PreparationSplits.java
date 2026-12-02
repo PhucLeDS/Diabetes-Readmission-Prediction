@@ -22,8 +22,9 @@ public final class PreparationSplits {
     public static final String ARFF_AUDIT_PATH = "outputs/preparation/arff_export_audit.json";
     private static final String PREPARED = "data/processed/full_prepared.csv";
     private static final String SPLIT_CONFIG = "config/split.json";
-    private static final String MEMBERSHIP = "outputs/preparation/split_manifest.csv";
+    public static final String MEMBERSHIP = "outputs/preparation/split_manifest.csv";
     private static final List<String> KEY_COLUMNS = List.of("encounter_id", "patient_nbr");
+    private static final List<String> MEMBERSHIP_COLUMNS = List.of("encounter_id", "patient_nbr", "split");
     private static final List<String> PARTITIONS = List.of("train", "validation", "test");
     private final InputFiles files;
     private final List<String> columns;
@@ -121,7 +122,7 @@ public final class PreparationSplits {
                 throw new IOException("Invalid or duplicate encounter/patient in the prepared cohort.");
             }
         }
-        if (!splitManifest.columns().equals(List.of("encounter_id", "patient_nbr", "split"))) {
+        if (!splitManifest.columns().equals(MEMBERSHIP_COLUMNS)) {
             throw new IOException("Invalid split manifest columns.");
         }
         PARTITIONS.forEach(split -> members.put(split, new ArrayList<>()));
@@ -149,6 +150,18 @@ public final class PreparationSplits {
         var combined = new ArrayList<>(members.get("train"));
         combined.addAll(members.get("validation"));
         members.put("train_validation", combined);
+    }
+
+    public CsvTable membership(String source) {
+        return new CsvTable(MEMBERSHIP_COLUMNS, members.get(source).stream().map(Member::key).toList());
+    }
+
+    public List<String> predictors() {
+        return columns.subList(0, columns.size() - 1);
+    }
+
+    public ReadmissionTarget target() {
+        return target;
     }
 
     public Instances loadTraining(Path arffDirectory) throws IOException {
@@ -217,9 +230,7 @@ public final class PreparationSplits {
                 }
             }
         }
-        var keys = new CsvTable(List.of("encounter_id", "patient_nbr", "split"),
-                membership.stream().map(Member::key).toList());
-        return new Split(data, keys, missing, unseen);
+        return new Split(data, membership(sourceSplit), missing, unseen);
     }
 
     private void validateAttributes(Instances data) throws IOException {

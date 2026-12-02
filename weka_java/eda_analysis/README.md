@@ -113,12 +113,20 @@ rules on Train and Validation, then publishes `train` and `validation`. Read
 `outputs/data_mining/readmission_development_manifest.json` to find the artifact
 paths, checksums, fitting scope, and missing-value audit.
 
-`FinalDatasetExport final` runs after Model Training creates
-`outputs/model_training/model_selection.json` with `model`, `parameters`,
-`threshold`, and `development_manifest_sha256`. It verifies the lock, refits
-on Train + Validation, and publishes the complete `final_dataset_manifest.json`.
-Both commands accept an optional project root after the stage for isolated runs.
-Re-running a stage verifies existing files and rejects any differing artifacts.
+To generate or verify the Validation lock without opening Test, run:
+
+```bash
+java -Xmx1536m --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" benchmarking.Benchmark --validation-only
+```
+
+`FinalDatasetExport final` verifies `model_selection.json`,
+`validation_results.csv` and the current Development manifest before opening
+Test. It refits on Train + Validation and publishes the five CSV/ARFF pairs
+with the complete `final_dataset_manifest.json`. An earlier lock cannot be
+reused if its Development manifest changed. To rebuild in that case, use a
+clean output location and recompute the Validation comparison and lock.
+Both export stages accept an optional project root. Re-running a stage verifies
+existing files and rejects any differing artifacts.
 
 | Fit data | Compatible evaluation files |
 | --- | --- |
