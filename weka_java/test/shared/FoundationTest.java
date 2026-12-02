@@ -1,15 +1,22 @@
 package shared;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.NotDirectoryException;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -118,6 +125,114 @@ class FoundationTest {
         var modified = Files.getLastModifiedTime(file);
         ArtifactBundle.write(directory, artifacts, false);
         assertEquals(modified, Files.getLastModifiedTime(file));
+    }
+
+    @Test
+    void blockedParentDoesNotReplaceAnEarlierArtifact() throws IOException {
+        Path table = directory.resolve("table.csv");
+        Files.writeString(table, "old");
+        Files.writeString(directory.resolve("blocked"), "regular file");
+        var artifacts = new LinkedHashMap<Path, byte[]>();
+        artifacts.put(Path.of("table.csv"), bytes("new"));
+        artifacts.put(Path.of("blocked", "other.csv"), bytes("second"));
+        assertThrows(NotDirectoryException.class, () -> ArtifactBundle.write(directory, artifacts, true));
+        assertEquals("old", Files.readString(table));
+    }
+
+    @Test
+    void interruptedPublishLeavesDetectableManifestMismatchAndCanBeRetried() throws IOException {
+        Path table = directory.resolve("table.csv");
+        Path manifest = directory.resolve("manifest.json");
+        Files.writeString(table, "old");
+        String previousManifest = manifestFor(bytes("old"));
+        Files.writeString(manifest, previousManifest);
+
+        var artifacts = new LinkedHashMap<Path, byte[]>();
+        artifacts.put(Path.of("table.csv"), bytes("new"));
+        artifacts.put(Path.of("manifest.json"), bytes(manifestFor(bytes("new"))));
+        var error = assertThrows(IOException.class, () -> ArtifactBundle.write(
+                directory, artifacts, true, (staged, destination, replace) -> {
+                    if (destination.equals(manifest)) {
+                        throw new IOException("Simulated publish failure");
+                    }
+                    try (var files = Files.list(directory)) {
+                        assertEquals(2, files.filter(path -> path.toString().endsWith(".tmp")).count());
+                    }
+                    Files.move(staged, destination, StandardCopyOption.REPLACE_EXISTING);
+                }));
+        assertTrue(error.getMessage().contains("Retry the export"));
+        assertEquals("new", Files.readString(table));
+        assertEquals(previousManifest, Files.readString(manifest));
+        assertNotEquals(manifestFor(Files.readAllBytes(table)), Files.readString(manifest));
+        try (var files = Files.list(directory)) {
+            assertEquals(List.of(manifest, table), files.sorted().toList());
+        }
+
+        ArtifactBundle.write(directory, artifacts, true);
+        assertEquals(manifestFor(Files.readAllBytes(table)), Files.readString(manifest));
+    }
+
+    @Test
+    void configurationNewlinesAreCompatibleButRawChangesAreRejected() throws IOException {
+        Path config = Files.createDirectory(directory.resolve("config")).resolve("preparation.json");
+        String lf = "{\n  \"seed\": 42\n}\n";
+        String crlf = lf.replace("\n", "\r\n");
+        Files.writeString(config, lf);
+        var input = new InputFiles(directory);
+        var entry = new JsonObject();
+        String relative = "config/preparation.json";
+        entry.addProperty("path", relative);
+        entry.addProperty("sha256", InputFiles.sha256(bytes(lf)));
+        input.readPreparationConfig(entry);
+        Files.writeString(config, crlf);
+        input.readPreparationConfig(entry);
+        assertEquals(InputFiles.sha256(bytes(lf)), input.checksums().get(relative));
+        input.verifyUnchanged();
+
+        entry.addProperty("sha256", InputFiles.sha256(bytes(crlf)));
+        Files.writeString(config, lf);
+        input.readPreparationConfig(entry);
+        Files.writeString(config, lf.replace("42", "43"));
+        assertThrows(IOException.class, () -> new InputFiles(directory).readPreparationConfig(entry));
+        assertThrows(IOException.class, input::verifyUnchanged);
+
+        Path raw = Files.createDirectory(directory.resolve("raw")).resolve("data.csv");
+        Files.writeString(raw, "id,value\n1,2\n");
+        var rawInput = new InputFiles(directory);
+        rawInput.read("raw/data.csv");
+        Files.writeString(raw, "id,value\r\n1,2\r\n");
+        assertThrows(IOException.class, rawInput::verifyUnchanged);
+        assertFalse(InputFiles.matchesInputChecksum("raw/data.csv", Files.readAllBytes(raw),
+                InputFiles.sha256(bytes("id,value\n1,2\n"))));
+    }
+
+    @Test
+    void bothArffWritersVerifyHeaderValuesMissingnessAndWeights() throws IOException {
+        String header = "@relation sample\n@attribute value numeric\n@attribute class {no,yes}\n@data\n";
+        var instances = ArffFiles.readClassified(new StringReader(header + "123,yes,{2}\n?,no\n"), "sample");
+        Path destination = directory.resolve("sample.arff");
+        var encoded = ArffFiles.encodeVerified(instances, destination);
+        ArffFiles.writeVerified(destination, instances);
+        var written = ArffFiles.readClassified(destination);
+        ArffFiles.requireSameHeader(instances, written, "sample");
+        assertArrayEquals(instances.instance(0).toDoubleArray(), written.instance(0).toDoubleArray());
+        assertTrue(written.instance(1).isMissing(0));
+        assertEquals(2.0, written.instance(0).weight());
+
+        var imprecise = ArffFiles.readClassified(new StringReader(header + "0.12345678912345,yes\n"), "precision");
+        byte[] before = Files.readAllBytes(destination);
+        assertThrows(IOException.class, () -> ArffFiles.encodeVerified(imprecise, destination));
+        assertThrows(IOException.class, () -> ArffFiles.writeVerified(destination, imprecise));
+        assertArrayEquals(before, Files.readAllBytes(destination));
+        assertTrue(InputFiles.text(encoded).contains("123,yes,{2}"));
+    }
+
+    private static String manifestFor(byte[] data) {
+        return "{\"artifact_sha256\":{\"table.csv\":\"" + InputFiles.sha256(data) + "\"}}";
+    }
+
+    private static byte[] bytes(String text) {
+        return text.getBytes(StandardCharsets.UTF_8);
     }
 
     @Test

@@ -13,7 +13,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Records checksums of the exact inputs consumed by the loader. */
+/** Tracks exact input bytes, with LF checksums for project configuration. */
 public final class InputFiles {
     private final Path root;
     private final Map<String, String> checksums = new LinkedHashMap<>();
@@ -24,9 +24,20 @@ public final class InputFiles {
 
     public byte[] read(String relativePath) throws IOException {
         byte[] content = Files.readAllBytes(root.resolve(relativePath));
-        String previous = checksums.putIfAbsent(relativePath, sha256(content));
-        if (previous != null && !previous.equals(sha256(content))) {
+        String digest = inputChecksum(relativePath, content);
+        String previous = checksums.putIfAbsent(relativePath, digest);
+        if (previous != null && !previous.equals(digest)) {
             throw new IOException("Input changed since loading: " + relativePath);
+        }
+        return content;
+    }
+
+    public byte[] readPreparationConfig(JsonObject configuration) throws IOException {
+        String path = "config/preparation.json";
+        byte[] content = read(path);
+        if (!path.equals(configuration.get("path").getAsString())
+                || !matchesInputChecksum(path, content, configuration.get("sha256").getAsString())) {
+            throw new IOException("Preparation configuration differs from its manifest.");
         }
         return content;
     }
@@ -34,7 +45,7 @@ public final class InputFiles {
     public void verifyUnchanged() throws IOException {
         for (var entry : checksums.entrySet()) {
             Path path = root.resolve(entry.getKey());
-            if (!sha256(Files.readAllBytes(path)).equals(entry.getValue())) {
+            if (!inputChecksum(entry.getKey(), Files.readAllBytes(path)).equals(entry.getValue())) {
                 throw new IOException("Input changed since loading: " + entry.getKey());
             }
         }
@@ -51,6 +62,34 @@ public final class InputFiles {
 
     public static JsonObject json(byte[] content) throws IOException {
         return JsonParser.parseString(text(content)).getAsJsonObject();
+    }
+
+    private static boolean isConfiguration(String relativePath) {
+        Path path = Path.of(relativePath).normalize();
+        return Path.of("config").equals(path.getParent()) && relativePath.endsWith(".json");
+    }
+
+    private static String lfText(byte[] content) {
+        // ISO-8859-1 preserves every byte while replacing line endings.
+        return new String(content, StandardCharsets.ISO_8859_1).replace("\r\n", "\n");
+    }
+
+    private static String inputChecksum(String relativePath, byte[] content) {
+        return isConfiguration(relativePath) ? sha256(lfText(content).getBytes(StandardCharsets.ISO_8859_1))
+                : sha256(content);
+    }
+
+    /** Accepts the canonical digest and legacy byte digests for project configuration. */
+    public static boolean matchesInputChecksum(String relativePath, byte[] content, String expected) {
+        if (sha256(content).equals(expected)) {
+            return true;
+        }
+        if (!isConfiguration(relativePath)) {
+            return false;
+        }
+        String lf = lfText(content);
+        return sha256(lf.getBytes(StandardCharsets.ISO_8859_1)).equals(expected)
+                || sha256(lf.replace("\n", "\r\n").getBytes(StandardCharsets.ISO_8859_1)).equals(expected);
     }
 
     public static String sha256(byte[] content) {

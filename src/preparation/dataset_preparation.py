@@ -3,13 +3,12 @@
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from hashlib import sha256
 from pathlib import Path
 from platform import python_version
 
 import pandas as pd
 
-from src.io_utils import read_csv, read_json, sha256_file, write_csv, write_json
+from src.io_utils import configuration_checksums, read_csv, read_json, sha256_file, write_csv, write_json
 from src.paths import (
     CONFIG_DIR, IDS_MAPPING_PATH, INTERIM_DIR, PREPARATION_OUTPUT_DIR,
     PROCESSED_DIR, PROJECT_ROOT, RAW_DATA_PATH,
@@ -351,15 +350,7 @@ PREPARATION_MANIFEST_PATH = PREPARATION_OUTPUT_DIR / "preparation_manifest.json"
 
 def preparation_config_checksums(path: Path) -> tuple[str, tuple[str, ...]]:
     """Return the LF checksum and the accepted checksums from earlier exports."""
-    content = path.read_bytes()
-    lf_content = content.replace(b"\r\n", b"\n")
-    canonical = sha256(lf_content).hexdigest()
-    compatible = (
-        canonical,
-        sha256(lf_content.replace(b"\n", b"\r\n")).hexdigest(),
-        sha256(content).hexdigest(),
-    )
-    return canonical, compatible
+    return configuration_checksums(path.read_bytes())
 
 
 def validate_full_prepared(

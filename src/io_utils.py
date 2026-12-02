@@ -5,7 +5,7 @@ import hashlib
 import json
 import os
 from collections.abc import Collection, Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from filecmp import cmp
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -28,6 +28,17 @@ def sha256_file(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def configuration_checksums(content: bytes) -> tuple[str, tuple[str, ...]]:
+    """Return the LF digest and digests accepted from older configuration snapshots."""
+    lf = content.replace(b"\r\n", b"\n")
+    canonical = hashlib.sha256(lf).hexdigest()
+    return canonical, (
+        canonical,
+        hashlib.sha256(lf.replace(b"\n", b"\r\n")).hexdigest(),
+        hashlib.sha256(content).hexdigest(),
+    )
+
+
 def input_checksums(
     paths: Mapping[str, Path], *, root: Path, normalize_lf: Collection[str] = (),
 ) -> dict[str, dict[str, str]]:
@@ -35,7 +46,7 @@ def input_checksums(
     checksums = {}
     for name, path in paths.items():
         if name in normalize_lf:
-            digest = hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+            digest, _ = configuration_checksums(path.read_bytes())
             mode = "LF line endings"
         else:
             digest = sha256_file(path)
@@ -63,7 +74,7 @@ def read_csv(path: Path, *, expected_columns: Sequence[str] | None = None) -> pd
 
 
 @contextmanager
-def _temporary_output(path: Path, *, overwrite: bool) -> Iterator[Path]:
+def _staged_output(path: Path) -> Iterator[Path]:
     ensure_directory(path.parent)
     temporary_path = None
     try:
@@ -72,22 +83,31 @@ def _temporary_output(path: Path, *, overwrite: bool) -> Iterator[Path]:
         ) as stream:
             temporary_path = Path(stream.name)
         yield temporary_path
-
-        if overwrite:
-            temporary_path.replace(path)
-        else:
-            try:
-                if os.name == "nt":
-                    # Windows rename fails when the destination already exists.
-                    temporary_path.rename(path)
-                else:
-                    path.hardlink_to(temporary_path)
-            except FileExistsError:
-                if not cmp(temporary_path, path, shallow=False):
-                    raise FileExistsError(f"Existing output differs: {path}") from None
     finally:
         if temporary_path is not None:
             temporary_path.unlink(missing_ok=True)
+
+
+def _publish_output(staged: Path, path: Path, *, overwrite: bool) -> None:
+    if overwrite:
+        staged.replace(path)
+        return
+    try:
+        if os.name == "nt":
+            # Windows rename fails when the destination already exists.
+            staged.rename(path)
+        else:
+            path.hardlink_to(staged)
+    except FileExistsError:
+        if not cmp(staged, path, shallow=False):
+            raise FileExistsError(f"Existing output differs: {path}") from None
+
+
+@contextmanager
+def _temporary_output(path: Path, *, overwrite: bool) -> Iterator[Path]:
+    with _staged_output(path) as staged:
+        yield staged
+        _publish_output(staged, path, overwrite=overwrite)
 
 
 @contextmanager
@@ -136,10 +156,30 @@ def write_bytes(path: Path, data: bytes, *, overwrite: bool = False) -> Path:
 def write_artifacts(
     output_dir: Path, artifacts: Mapping[Path, bytes], *, overwrite: bool = False,
 ) -> None:
-    """Check all destinations for conflicts, then publish each changed file."""
-    pending = []
+    """Stage every changed file, then publish in order. Pass the manifest last.
+
+    A failed publish may leave mixed file versions. Readers should verify the
+    manifest's artifact checksums, and the same export can be retried.
+    """
+    root = Path(os.path.abspath(output_dir))
+    destinations = {}
     for relative, content in artifacts.items():
-        path = output_dir / relative
+        path = Path(os.path.abspath(root / relative))
+        if relative.anchor or path == root or not path.is_relative_to(root):
+            raise ValueError(f"Artifact must be inside the output directory: {relative}")
+        if path in destinations:
+            raise ValueError(f"Duplicate artifact destination: {path}")
+        destinations[path] = content
+
+    pending = []
+    for path, content in destinations.items():
+        for parent in path.parents:
+            if parent in destinations:
+                raise ValueError(f"Artifact destination is also a parent directory: {parent}")
+            if parent.exists() and not parent.is_dir():
+                raise NotADirectoryError(f"Artifact parent is not a directory: {parent}")
+        if path.exists() and not path.is_file():
+            raise FileExistsError(f"Artifact destination is not a regular file: {path}")
         try:
             existing = path.read_bytes()
         except FileNotFoundError:
@@ -148,7 +188,16 @@ def write_artifacts(
             continue
         if existing is not None and not overwrite:
             raise FileExistsError(f"Existing output differs: {path}")
-        pending.append((path, content))
+        pending.append((path, content, existing is not None))
 
-    for path, content in pending:
-        write_bytes(path, content, overwrite=overwrite)
+    with ExitStack() as temporary_files:
+        staged_outputs = []
+        for path, content, replace in pending:
+            staged = temporary_files.enter_context(_staged_output(path))
+            staged.write_bytes(content)
+            staged_outputs.append((staged, path, replace))
+        for staged, path, replace in staged_outputs:
+            try:
+                _publish_output(staged, path, overwrite=replace)
+            except OSError as error:
+                raise OSError(f"Could not publish {path}. Retry the export: {error}") from error

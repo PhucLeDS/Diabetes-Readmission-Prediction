@@ -79,11 +79,18 @@ def verify_manifest(root, phase, backend, repo):
               f"{manifest_path}: analysis scope differs")
     for name, digest, mode in inputs:
         content = (repo / name).read_bytes()
+        is_config = Path(name).parent == Path("config") and name.endswith(".json")
+        check(mode in ("exact file bytes", "LF line endings"), f"{name}: unsupported checksum mode {mode}")
         if mode == "LF line endings":
-            content = content.replace(b"\r\n", b"\n")
+            check(is_config, f"{name}: only project configuration supports LF checksums")
+            candidates = (content.replace(b"\r\n", b"\n"),)
+        elif backend == "java" and is_config:
+            lf = content.replace(b"\r\n", b"\n")
+            candidates = (content, lf, lf.replace(b"\n", b"\r\n"))
         else:
-            check(mode == "exact file bytes", f"{name}: unsupported checksum mode {mode}")
-        check(hashlib.sha256(content).hexdigest() == digest, f"Input checksum differs: {name}")
+            candidates = (content,)
+        check(any(hashlib.sha256(candidate).hexdigest() == digest for candidate in candidates),
+              f"Input checksum differs: {name}")
     return {p.name for p in csvs}, {p.name for p in pngs}
 
 

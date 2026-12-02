@@ -91,7 +91,7 @@ final class DatasetRelease {
 
     private byte[] readInput(String path) throws IOException {
         byte[] bytes = files.read(path);
-        if (!InputFiles.sha256(bytes).equals(manifest.getAsJsonObject("input_sha256").get(path).getAsString())) {
+        if (!InputFiles.matchesInputChecksum(path, bytes, manifest.getAsJsonObject("input_sha256").get(path).getAsString())) {
             throw new IOException("Preparation input differs from the release manifest: " + path);
         }
         return bytes;

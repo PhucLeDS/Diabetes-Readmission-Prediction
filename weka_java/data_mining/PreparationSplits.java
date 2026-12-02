@@ -35,19 +35,13 @@ final class PreparationSplits {
     PreparationSplits(InputFiles files) throws IOException {
         this.files = files;
         var manifest = json("outputs/preparation/preparation_manifest.json");
-        var configuration = manifest.getAsJsonObject("configuration");
-        String configPath = "config/preparation.json";
-        byte[] configBytes = files.read(configPath);
-        if (!configPath.equals(configuration.get("path").getAsString())
-                || !configuration.get("sha256").getAsString().equals(InputFiles.sha256(configBytes))) {
-            throw new IOException("Preparation configuration differs from its manifest.");
-        }
         if (manifest.get("manifest_version").getAsInt() != 1
                 || !"full_prepared".equals(manifest.get("dataset").getAsString())
                 || !PREPARED.equals(manifest.get("dataset_path").getAsString())) {
             throw new IOException("Invalid Preparation manifest.");
         }
 
+        byte[] configBytes = files.readPreparationConfig(manifest.getAsJsonObject("configuration"));
         var schema = manifest.getAsJsonArray("schema");
         var nameList = new ArrayList<String>();
         var typeList = new ArrayList<String>();
