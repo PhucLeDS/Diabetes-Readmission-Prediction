@@ -9,7 +9,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 
 /** Checks grouping rules before an Analysis can use them. */
-final class AnalysisConfig {
+public final class AnalysisConfig {
     private static final String NO_VISITS = "no_recorded_prior_visits";
     private static final String INPATIENT_ERROR = "inpatient_groups must cover every nonnegative integer exactly once.";
     private static final String RECORDING_ERROR =
@@ -17,7 +17,7 @@ final class AnalysisConfig {
 
     private AnalysisConfig() {}
 
-    static void validate(JsonObject configuration, CsvTable cohort) {
+    public static void validate(JsonObject configuration, CsvTable cohort) {
         if (!"full_prepared".equals(configuration.get("dataset").getAsString())
                 || !"full_cohort_including_test".equals(configuration.get("scope").getAsString())) {
             throw new IllegalArgumentException("Analysis requires the full prepared cohort, including test patients.");

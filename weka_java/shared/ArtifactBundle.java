@@ -73,7 +73,7 @@ public final class ArtifactBundle {
     }
 
     public Path publish(Path outputRoot, String manifestName, PreparedCohort cohort, Scope scope,
-                        boolean overwrite) throws IOException {
+                        boolean overwrite, InputFiles... additionalInputs) throws IOException {
         if (artifacts.isEmpty()) {
             throw new IllegalStateException("No artifacts to publish.");
         }
@@ -94,7 +94,11 @@ public final class ArtifactBundle {
         runtime.put("weka", WekaRuntime.VERSION);
         runtime.put("weka_jar_sha256", WekaRuntime.SHA256);
         manifest.put("runtime", runtime);
-        manifest.put("input_sha256", cohort.inputChecksums());
+        var inputs = new LinkedHashMap<>(cohort.inputChecksums());
+        for (InputFiles additional : additionalInputs) {
+            inputs.putAll(additional.checksums());
+        }
+        manifest.put("input_sha256", inputs);
         manifest.put("artifact_sha256", hashes);
 
         Path manifestPath = directory.resolve(fileName(manifestName, ".json"));
@@ -102,6 +106,9 @@ public final class ArtifactBundle {
         var gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
         bundle.put(manifestPath, (gson.toJson(manifest) + "\n").getBytes(StandardCharsets.UTF_8));
         cohort.verifyInputsUnchanged();
+        for (InputFiles additional : additionalInputs) {
+            additional.verifyUnchanged();
+        }
         write(outputRoot, bundle, overwrite);
         return outputRoot.resolve(manifestPath);
     }

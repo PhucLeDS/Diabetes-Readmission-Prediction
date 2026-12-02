@@ -18,13 +18,12 @@ public final class PreparedCohort {
     private final Map<String, Map<String, String>> descriptions;
     private final Map<String, String> targetMapping;
     private final JsonObject preparationConfig;
-    private final JsonObject analysisConfig;
     private final JsonObject preparationManifest;
     private final InputFiles inputs;
 
     PreparedCohort(Instances instances, CsvTable prepared, CsvTable cleaned, CsvTable eligible, CsvTable source,
                    CsvTable featureAudit, CsvTable cohortAudit, Map<String, Map<String, String>> descriptions,
-                   Map<String, String> targetMapping, JsonObject preparationConfig, JsonObject analysisConfig,
+                   Map<String, String> targetMapping, JsonObject preparationConfig,
                    JsonObject preparationManifest, InputFiles inputs) {
         this.instances = instances;
         this.prepared = prepared;
@@ -36,7 +35,6 @@ public final class PreparedCohort {
         this.descriptions = descriptions;
         this.targetMapping = targetMapping;
         this.preparationConfig = preparationConfig;
-        this.analysisConfig = analysisConfig;
         this.preparationManifest = preparationManifest;
         this.inputs = inputs;
     }
@@ -60,8 +58,6 @@ public final class PreparedCohort {
     public Map<String, String> targetMapping() { return targetMapping; }
 
     public JsonObject preparationConfig() { return preparationConfig.deepCopy(); }
-
-    public JsonObject analysisConfig() { return analysisConfig.deepCopy(); }
 
     public JsonObject preparationManifest() { return preparationManifest.deepCopy(); }
 

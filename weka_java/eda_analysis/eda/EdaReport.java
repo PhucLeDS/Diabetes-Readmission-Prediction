@@ -165,9 +165,14 @@ final class EdaReport {
             }
             case "age_prior_visit_distributions" -> {
                 var row = largestGroup("age_prior_visits", "service", "number_inpatient", "positive");
-                yield "The largest number of patients with a recorded prior inpatient visit is in the "
-                        + row.text("age") + " age band, with " + integer(row.count("positive")) + " of "
-                        + integer(row.count("patients")) + " patients in that band.";
+                var highestShare = TableRows.of(tables.get("age_prior_visits")).stream()
+                        .filter(age -> age.matches("service", "number_inpatient") && age.count("patients") > 0)
+                        .max(Comparator.comparingDouble(age -> age.number("percent_of_age_group"))).orElseThrow();
+                yield String.format(Locale.US, "The %s age band has the highest count of patients with a prior inpatient visit (%s of %s). "
+                        + "The %s age band has the highest share (%s of %s, %.2f%%).",
+                        row.text("age"), integer(row.count("positive")), integer(row.count("patients")),
+                        highestShare.text("age"), integer(highestShare.count("positive")),
+                        integer(highestShare.count("patients")), highestShare.number("percent_of_age_group"));
             }
             case "encounter_numeric_distributions" -> {
                 var stay = TableRows.of(tables.get("numeric_profile")).stream()
@@ -232,13 +237,16 @@ final class EdaReport {
 
     private String directions(EdaReportContent.Section section) {
         var directions = TableRows.of(tables.get("eda_analysis_directions"));
-        if (directions.size() != DIRECTION_LEADS.size() || !findingLinks.keySet().equals(findings.keySet())) {
+        var directionNames = new HashSet<>(directions.stream().map(row -> row.text("direction")).toList());
+        if (directions.size() != DIRECTION_LEADS.size() || !directionNames.equals(DIRECTION_LEADS.keySet())) {
+            throw new IllegalStateException("Unexpected EDA analysis directions.");
+        }
+        if (!findingLinks.keySet().equals(findings.keySet())) {
             throw new IllegalStateException("Every EDA finding must have one report location.");
         }
         var html = new StringBuilder(sectionHeader(section));
-        for (int index = 0; index < directions.size(); index++) {
-            var row = directions.get(index);
-            String lead = findings.get(DIRECTION_LEADS.get(index)).text("evidence");
+        for (var row : directions) {
+            String lead = findings.get(directionLead(row)).text("evidence");
             html.append("""
                     <section class="block direction">
                       <h2>%s</h2><p><strong>%s</strong></p><p>%s</p>
@@ -257,6 +265,15 @@ final class EdaReport {
             html.append("</ul></details></section>");
         }
         return html.append(supportingTables(section)).toString();
+    }
+
+    static String directionLead(TableRows.Row row) {
+        String direction = row.text("direction");
+        String lead = DIRECTION_LEADS.get(direction);
+        if (lead == null || !List.of(row.text("supporting_findings").split(", ")).contains(lead)) {
+            throw new IllegalStateException("Missing lead finding for " + direction);
+        }
+        return lead;
     }
 
     private String supportingTables(EdaReportContent.Section section) {

@@ -5,8 +5,9 @@ from dataclasses import dataclass
 import pandas as pd
 
 from src.eda.cohort_selection import MINIMUM_GROUP_SIZE
-from src.eda.data import MEDICATION_COLUMNS, align_source_cohort
-from src.eda.nominal import MEDICATION_LEVELS
+from src.eda.data import (
+    ADJUSTED_STATUSES, MEDICATION_COLUMNS, MEDICATION_LEVELS, RECORDED_STATUSES, align_source_cohort,
+)
 from src.preparation.data_loading import ID_COLUMNS
 
 
@@ -14,8 +15,6 @@ EXCLUDED_MEDICATION_COLUMNS = (
     "acetohexamide", "tolbutamide", "miglitol", "troglitazone", "tolazamide", "examide", "citoglipton",
     "glipizide-metformin", "glimepiride-pioglitazone", "metformin-rosiglitazone", "metformin-pioglitazone",
 )
-ADJUSTED_STATUSES = ("Up", "Down")
-RECORDED_STATUSES = ("Steady", *ADJUSTED_STATUSES)
 
 
 @dataclass
@@ -28,8 +27,8 @@ class MedicationDetail:
 
 
 def retained_medication_flag_measures(statuses: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
-    """Return the count of nonempty non-No statuses and the Up or Down indicator."""
-    non_no_count = (~statuses.fillna("").isin(["", "No"])).sum(axis=1)
+    """Return the count of recorded statuses and the Up or Down indicator."""
+    non_no_count = statuses.isin(RECORDED_STATUSES).sum(axis=1)
     has_up_or_down = statuses.isin(ADJUSTED_STATUSES).any(axis=1)
     return non_no_count, has_up_or_down
 

@@ -115,7 +115,8 @@ class EdaFigureEvidenceTest {
         }
         var ages = category("age_prior_visit_distributions", 0);
         for (var row : rows("age_prior_visits")) {
-            eq(ages.getValue(EdaFigures.SERVICES.get(row.text("service")), row.text("age")).doubleValue(),
+            eq(ages.getValue(EdaFigures.SERVICES.get(row.text("service")),
+                            EdaFigures.blank(row.text("age")) + " (n = " + EdaFigures.integer(row.count("patients")) + ")").doubleValue(),
                     row.number("percent_of_age_group"));
         }
     }

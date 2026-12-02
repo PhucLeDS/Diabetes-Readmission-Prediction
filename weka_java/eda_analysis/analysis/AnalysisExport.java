@@ -23,17 +23,18 @@ public final class AnalysisExport {
     }
 
     public static Path export(Path root, Path output, boolean overwrite) throws IOException {
-        return export(CohortLoader.load(root), output, overwrite).manifest();
+        return export(root, CohortLoader.load(root), output, overwrite).manifest();
     }
 
-    public static String exportSection(PreparedCohort cohort, Path output, boolean overwrite) throws IOException {
-        return export(cohort, output, overwrite).section();
+    public static String exportSection(Path root, PreparedCohort cohort, Path output, boolean overwrite)
+            throws IOException {
+        return export(root, cohort, output, overwrite).section();
     }
 
     private record Export(Path manifest, String section) {}
 
-    private static Export export(PreparedCohort cohort, Path output, boolean overwrite) throws IOException {
-        var data = new AnalysisData(cohort);
+    private static Export export(Path root, PreparedCohort cohort, Path output, boolean overwrite) throws IOException {
+        var data = new AnalysisData(root, cohort);
         var tables = buildTables(data);
         var bundle = new ArtifactBundle(ArtifactBundle.Phase.ANALYSIS);
         for (var entry : tables.entrySet()) {
@@ -45,7 +46,7 @@ public final class AnalysisExport {
         }
         String section = AnalysisReport.render(bundle, data, tables, figures);
         var scope = ArtifactBundle.Scope.fullCohort(cohort, data.configuration);
-        Path manifest = bundle.publish(output, "analysis_manifest", cohort, scope, overwrite);
+        Path manifest = bundle.publish(output, "analysis_manifest", cohort, scope, overwrite, data.inputs);
         return new Export(manifest, section);
     }
 

@@ -28,6 +28,9 @@ MEDICATION_COLUMNS = (
     "glipizide", "glyburide", "pioglitazone", "rosiglitazone", "acarbose",
     "insulin", "glyburide-metformin",
 )
+ADJUSTED_STATUSES = ("Up", "Down")
+RECORDED_STATUSES = ("Steady", *ADJUSTED_STATUSES)
+MEDICATION_LEVELS = ("No", *RECORDED_STATUSES)
 ADMISSION = "At admission"
 CURRENT_ENCOUNTER = "During the representative encounter"
 PRIOR_YEAR = "Year before the representative encounter"

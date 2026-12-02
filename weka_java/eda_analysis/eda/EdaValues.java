@@ -35,6 +35,13 @@ public final class EdaValues {
     static final double RARE_LEVEL_PERCENT = 1.0;
     static final Comparator<String> CODE_ORDER = Comparator.comparingInt(String::length).thenComparing(Comparator.naturalOrder());
 
+    static boolean mappedDiagnosisGroup(String group, String column) {
+        if (!DIAGNOSIS_LEVELS.contains(group)) {
+            throw new IllegalArgumentException("Unexpected diagnosis group in " + column + ": " + group);
+        }
+        return !"Missing".equals(group) && !"Unmapped".equals(group);
+    }
+
     private EdaValues() {}
 
     static double percent(long count, long denominator) {

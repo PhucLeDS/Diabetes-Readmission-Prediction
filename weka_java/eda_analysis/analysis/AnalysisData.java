@@ -3,11 +3,15 @@ package analysis;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import shared.AnalysisConfig;
+import shared.InputFiles;
 import shared.PreparedCohort;
 import weka.core.Instance;
 
@@ -42,6 +46,7 @@ final class AnalysisData {
     }
 
     final PreparedCohort cohort;
+    final InputFiles inputs;
     final JsonObject configuration;
     final JsonObject directions;
     final JsonObject service;
@@ -58,9 +63,11 @@ final class AnalysisData {
     final int minimumPatients;
     final int minimumPerClass;
 
-    AnalysisData(PreparedCohort cohort) {
+    AnalysisData(Path root, PreparedCohort cohort) throws IOException {
         this.cohort = cohort;
-        configuration = cohort.analysisConfig();
+        inputs = new InputFiles(root);
+        configuration = InputFiles.json(inputs.read("config/analysis.json"));
+        AnalysisConfig.validate(configuration, cohort.prepared());
         directions = configuration.getAsJsonObject("directions");
         service = direction("prior_service_use");
         clinical = direction("clinical_documentation");

@@ -19,7 +19,7 @@ class AnalysisFigureEvidenceTest {
         Path root = Path.of(System.getProperty("basedir", ".")).toAbsolutePath().resolve("..").normalize();
         assumeTrue(Files.isRegularFile(root.resolve("data/processed/full_prepared.csv")),
                 "Run Preparation to enable the full-cohort figure check.");
-        var data = new AnalysisData(CohortLoader.load(root));
+        var data = new AnalysisData(root, CohortLoader.load(root));
         var tables = AnalysisExport.buildTables(data);
         var figures = AnalysisFigures.build(tables, data);
         var prior = EvaluationMap.rows(tables, "prior_visit_summary");

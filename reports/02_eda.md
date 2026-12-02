@@ -98,7 +98,7 @@ See `diagnosis_summary.csv`, `diagnosis_coverage.csv`, `diagnosis_position_depth
 | Admission type and source | **31,456/35,480 Emergency admissions (88.66%)** record the Emergency Room as their source. | This share is conditional on Emergency admission type. The table also retains less frequent and unclear codes. |
 | Laboratory recording and prior service use | Neither result is recorded for **39,726/51,784 (76.71%)** with zero prior visits and **14,315/18,206 (78.63%)** with at least one prior visit. | These proportions describe recorded results within each history group. They do not establish why results are absent. |
 
-See `stay_service_summary.csv`, `age_prior_visits.csv`, `admission_type_source.csv`, and `lab_recording_by_prior_history.csv`.
+The age figure shows the size of each band, including 153 patients aged 0 to under 10. Prior inpatient visits were most numerous in the 70 to under 80 band (2,284 of 17,751), while the highest share was in the 80 to under 90 band (1,454 of 11,110, or 13.09%). The stay figure gives the counts at the endpoints, including 642 patients with a 14-day stay. See `stay_service_summary.csv`, `age_prior_visits.csv`, `admission_type_source.csv`, and `lab_recording_by_prior_history.csv`.
 
 ## 7. Any Readmission Outcome
 

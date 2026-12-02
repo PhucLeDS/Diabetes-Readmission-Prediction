@@ -11,6 +11,7 @@ import java.util.Map;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.annotations.XYTextAnnotation;
+import org.jfree.chart.axis.CategoryLabelPositions;
 import org.jfree.chart.axis.NumberAxis;
 import org.jfree.chart.axis.SymbolAxis;
 import org.jfree.chart.plot.PlotOrientation;
@@ -106,11 +107,10 @@ final class EdaContextFigures {
         var panels = new ArrayList<JFreeChart>();
         for (String measure : RelationshipProfile.STAY_SERVICES) {
             var series = new YIntervalSeries("Median and Q1 to Q3");
-            for (var row : select(rows, "measure", measure)) {
-                double days = row.number("time_in_hospital");
-                if (!Double.isNaN(days)) {
-                    series.add(days, row.number("median"), row.number("q1"), row.number("q3"));
-                }
+            var observed = select(rows, "measure", measure).stream()
+                    .filter(row -> !row.text("time_in_hospital").isEmpty()).toList();
+            for (var row : observed) {
+                series.add(row.number("time_in_hospital"), row.number("median"), row.number("q1"), row.number("q3"));
             }
             var dataset = new YIntervalSeriesCollection();
             dataset.addSeries(series);
@@ -119,7 +119,15 @@ final class EdaContextFigures {
             renderer.setSeriesFillPaint(0, ChartPanels.BLUE);
             renderer.setSeriesStroke(0, new BasicStroke(1.5f));
             renderer.setAlpha(0.17f);
-            var x = ChartPanels.integerAxis("Days in hospital");
+            String xLabel = "Days in hospital";
+            if (!observed.isEmpty()) {
+                xLabel += " (" + staySize(observed.getFirst());
+                if (observed.size() > 1) {
+                    xLabel += " · " + staySize(observed.getLast());
+                }
+                xLabel += ")";
+            }
+            var x = ChartPanels.integerAxis(xLabel);
             x.setAutoRangeIncludesZero(false);
             var plot = new XYPlot(dataset, x, new NumberAxis(MEASURES.get(measure).unit()), renderer);
             ChartPanels.style(plot);
@@ -128,22 +136,28 @@ final class EdaContextFigures {
         return figure("Services by Length of Stay", total, panels, 3, 425, 345);
     }
 
+    private static String staySize(TableRows.Row row) {
+        return row.text("time_in_hospital") + "d: n = " + integer(row.count("patients"));
+    }
+
     private static Figure ageVisits(List<TableRows.Row> rows, int total) {
         var dataset = new DefaultCategoryDataset();
         for (var row : rows) {
-            dataset.addValue(row.number("percent_of_age_group"), SERVICES.get(row.text("service")), blank(row.text("age")));
+            String label = blank(row.text("age")) + " (n = " + integer(row.count("patients")) + ")";
+            dataset.addValue(row.number("percent_of_age_group"), SERVICES.get(row.text("service")), label);
         }
         var chart = ChartFactory.createLineChart("", "Age band (years)", "Patients with 1+ visits (% of age band)",
                 dataset, PlotOrientation.VERTICAL, true, false, false);
         var plot = chart.getCategoryPlot();
         plot.setBackgroundPaint(Color.WHITE);
         plot.setOutlineVisible(false);
+        plot.getDomainAxis().setCategoryLabelPositions(CategoryLabelPositions.UP_45);
         var renderer = (LineAndShapeRenderer) plot.getRenderer();
         renderer.setDefaultShapesVisible(true);
         for (int index = 0; index < dataset.getRowCount(); index++) {
             renderer.setSeriesPaint(index, ChartPanels.SERIES.get(index));
             renderer.setSeriesStroke(index, new BasicStroke(1.6f));
         }
-        return figure("Recorded Prior Visits by Age Band", total, List.of(chart), 1, 1100, 465);
+        return figure("Recorded Prior Visits by Age Band", total, List.of(chart), 1, 1100, 520);
     }
 }

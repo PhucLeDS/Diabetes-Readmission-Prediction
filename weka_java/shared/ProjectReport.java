@@ -109,7 +109,7 @@ public final class ProjectReport {
                 + sources("model_training", "model_selection.json", "model_evaluation_manifest.json"));
 
         sections.put("eda", EdaExport.exportSection(cohort, output, overwrite) + cohortLinks("eda"));
-        sections.put("analysis", AnalysisExport.exportSection(cohort, output, overwrite) + cohortLinks("analysis"));
+        sections.put("analysis", AnalysisExport.exportSection(root, cohort, output, overwrite) + cohortLinks("analysis"));
         String html = StaticReport.document(navigation, sections);
         ArtifactBundle.write(output, Map.of(Path.of("index.html"), html.getBytes(StandardCharsets.UTF_8),
                 Path.of("report.css"), StaticReport.stylesheet()), overwrite);

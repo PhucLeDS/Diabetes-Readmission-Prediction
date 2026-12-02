@@ -68,15 +68,17 @@ def verify_manifest(root, phase, backend, repo):
                      "data/raw/IDS_mapping.csv"}
     if phase == "eda" or backend == "java":
         common_inputs.add("outputs/preparation/feature_audit.csv")
+    if phase == "analysis":
+        common_inputs.add("config/analysis.json")
     if phase == "analysis" or backend == "java":
-        common_inputs.update({"config/analysis.json", "outputs/preparation/cohort_audit.csv"})
+        common_inputs.add("outputs/preparation/cohort_audit.csv")
     check({name for name, _, _ in inputs} == common_inputs, f"{manifest_path}: input inventory")
     scope = manifest["scope"]
     check(scope["patients"] == 69990 and scope["unit"] == "one representative encounter per patient",
           f"{manifest_path}: cohort scope differs")
+    check(scope.get("includes_test_patients") is True, f"{manifest_path}: full cohort must include test patients")
     if phase == "analysis":
-        check(scope["includes_test_patients"] is True and scope["prediction_point"] == "near discharge",
-              f"{manifest_path}: analysis scope differs")
+        check(scope["prediction_point"] == "near discharge", f"{manifest_path}: analysis scope differs")
     for name, digest, mode in inputs:
         content = (repo / name).read_bytes()
         is_config = Path(name).parent == Path("config") and name.endswith(".json")

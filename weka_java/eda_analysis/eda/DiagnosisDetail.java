@@ -21,8 +21,6 @@ import static eda.EdaValues.small;
 final class DiagnosisDetail {
     private static final Pattern NUMERIC = Pattern.compile("[0-9]{1,3}(?:\\.[0-9]{1,2})?");
     private static final Pattern SUPPLEMENTARY = Pattern.compile("[VE][0-9]{1,4}(?:\\.[0-9]{1,2})?");
-    private static final Set<String> MAPPED = Set.copyOf(
-            EdaValues.DIAGNOSIS_LEVELS.stream().filter(label -> !Set.of("Missing", "Unmapped").contains(label)).toList());
     private static final List<Range> RANGES = List.of(
             new Range("Diabetes", 250, 250, -1), new Range("Circulatory", 390, 459, 785),
             new Range("Respiratory", 460, 519, 786), new Range("Digestive", 520, 579, 787),
@@ -55,10 +53,11 @@ final class DiagnosisDetail {
             for (int position = 0; position < groups.length; position++) {
                 String code = sourceRow.get(codes[position]);
                 String group = row.get(groups[position]);
+                boolean isMapped = EdaValues.mappedDiagnosisGroup(group, EdaValues.DIAGNOSES.get(position));
                 if (!lookup.computeIfAbsent(code, DiagnosisDetail::group).equals(group)) {
                     throw new IllegalArgumentException("ICD-9 source code disagrees with its prepared diagnosis group: " + code);
                 }
-                if (MAPPED.contains(group)) {
+                if (isMapped) {
                     mapped.add(group);
                     mappedCount++;
                 } else if (group.equals("Missing")) {
@@ -127,7 +126,7 @@ final class DiagnosisDetail {
                 "additional_patients", "primary_percent_of_cohort", "any_position_percent_of_cohort",
                 "additional_percent_of_cohort", "small_primary_cell", "small_any_position_cell");
         for (var row : TableRows.of(summary)) {
-            if (MAPPED.contains(row.text("group"))) {
+            if (EdaValues.mappedDiagnosisGroup(row.text("group"), "diagnosis_summary.group")) {
                 int primary = row.count("diag_1_group_patients");
                 int any = row.count("patients_at_any_position");
                 int total = row.count("cohort_size");

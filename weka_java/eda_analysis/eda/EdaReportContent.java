@@ -1,6 +1,7 @@
 package eda;
 
 import java.util.List;
+import java.util.Map;
 
 final class EdaReportContent {
     record Figure(String name, String title, String description, String table, boolean supporting) {}
@@ -35,7 +36,7 @@ final class EdaReportContent {
                                     "admission_type_source", true),
                             new Figure("prior_visit_distributions", "Recorded service use in the prior year",
                                     "The left panels compare zero and positive counts. The right panels show the positive counts only.",
-                                    "prior_visit_positive_profile", false),
+                                    "numeric_frequency", false),
                             new Figure("age_prior_visit_distributions", "Prior service use by age band",
                                     "Each percentage uses all patients in the corresponding age band.",
                                     "age_prior_visits", true),
@@ -92,9 +93,11 @@ final class EdaReportContent {
                     List.of(), List.of(), List.of("eda_findings", "eda_analysis_directions"))
     );
 
-    static final List<String> DIRECTION_LEADS = List.of(
-            "Cohort selection", "Prior service use", "Laboratory coverage by admission type",
-            "Diabetes diagnosis group coverage");
+    static final Map<String, String> DIRECTION_LEADS = Map.of(
+            "Cohort composition and outcome coverage", "Cohort selection",
+            "Prior service use and admission context", "Prior service use",
+            "Laboratory recording and treatment documentation", "Laboratory coverage by admission type",
+            "Diagnosis burden and coding coverage", "Diabetes diagnosis group coverage");
 
     private EdaReportContent() {}
 }

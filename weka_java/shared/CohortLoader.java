@@ -50,9 +50,6 @@ public final class CohortLoader {
         }
         var lookup = lookupSections(verifiedCsv(input, manifest.getAsJsonObject("raw_sha256"),
                 "data/raw/IDS_mapping.csv"));
-        var analysis = InputFiles.json(input.read("config/analysis.json"));
-        AnalysisConfig.validate(analysis, prepared);
-
         var instances = WekaData.create(prepared, manifest.getAsJsonArray("schema"), preparation);
         verifyStatistics(prepared, manifest.getAsJsonObject("statistics"));
         Set<String> excluded = Set.copyOf(strings(preparation.getAsJsonObject("cohort")
@@ -66,7 +63,7 @@ public final class CohortLoader {
 
         input.verifyUnchanged();
         return new PreparedCohort(instances, prepared, cleaned, eligible, source, featureAudit, cohortAudit,
-                lookup, target.mapping(), preparation, analysis, manifest, input);
+                lookup, target.mapping(), preparation, manifest, input);
     }
 
     private static CsvTable verifiedCsv(InputFiles input, JsonObject hashes, String path) throws IOException {

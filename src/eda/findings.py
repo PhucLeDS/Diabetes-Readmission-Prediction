@@ -19,6 +19,13 @@ def _share(patients: int, denominator: int) -> str:
     return f"{patients:,}/{denominator:,} ({100 * patients / denominator:.2f}%)"
 
 
+def _age_band_share(profile: pd.DataFrame, group: str, band: str) -> str:
+    ages = profile.loc[profile["group"].eq(group) & profile["attribute"].eq("age")]
+    patients = ages.loc[ages["value"].eq(band), "encounters"].sum()
+    denominator = int(ages["group_encounters"].iloc[0]) if not ages.empty else 0
+    return _share(int(patients), denominator)
+
+
 def summarize_findings(
     eda: EdaInputs,
     completeness: CompletenessProfile,
@@ -78,9 +85,9 @@ def summarize_findings(
     diabetes_flag = reconciled.loc[("diabetesMed", "matching_status_recorded")]
     change_flag = reconciled.loc[("change", "matching_status_recorded")]
 
-    eligible_age = selection.discharge_eligibility_profile.set_index(["group", "attribute", "value"])
-    older_eligible = eligible_age.loc[("eligible", "age", "[80-90)")]
-    older_excluded = eligible_age.loc[("excluded", "age", "[80-90)")]
+    eligibility = selection.discharge_eligibility_profile
+    older_eligible = _age_band_share(eligibility, "eligible", "[80-90)")
+    older_excluded = _age_band_share(eligibility, "excluded", "[80-90)")
     depth = diagnosis_detail.diagnosis_position_depth
     mapped = depth.loc[depth["mapped_positions"].eq(3)]
     repeated = mapped.loc[mapped["distinct_mapped_groups"].lt(3), "patients"].sum()
@@ -104,8 +111,8 @@ def summarize_findings(
             "Discharge eligibility",
             f"{overlap.at['eligible_and_excluded', 'patients']:,} patients have both eligible and excluded "
             f"encounters, and {overlap.at['excluded_only', 'patients']:,} have only excluded encounters. "
-            f"Ages 80 to under 90 account for {_share(older_excluded['encounters'], older_excluded['group_encounters'])} "
-            f"of excluded encounters and {_share(older_eligible['encounters'], older_eligible['group_encounters'])} "
+            f"Ages 80 to under 90 account for {older_excluded} "
+            f"of excluded encounters and {older_eligible} "
             "of eligible encounters.",
             "A patient can contribute an eligible representative encounter even if another encounter was excluded.",
             "The overlap counts patients. The two age percentages count encounters and can include repeat visits.",
