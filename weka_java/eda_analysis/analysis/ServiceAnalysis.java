@@ -19,6 +19,13 @@ final class ServiceAnalysis {
     private static final String TYPE = "admission_type_id";
     private static final String SOURCE = "admission_source_id";
     private static final String STAY = "stay_group";
+    private static final List<String> STAY_DETAIL_COLUMNS = List.of(TYPE, STAY, HISTORY, "patients", "readmissions",
+            "no_recorded_readmission", "cohort_size", "cohort_readmissions", "coverage_percent",
+            "readmission_rate_percent", "share_of_readmissions_percent", "small_group", "reference_rate_percent",
+            "reference_small_group", "reference_group", "readmission_rate_difference_pp", "description", "lookup_status");
+    private static final List<String> SERVICE_DETAIL_COLUMNS = List.of(TYPE, HISTORY, STAY, "measure", "patients",
+            "valid", "zero_count", "q1", "median", "q3", "missing", "zero_percent_of_valid", "small_group",
+            "description", "lookup_status");
 
     private ServiceAnalysis() {}
 
@@ -111,7 +118,7 @@ final class ServiceAnalysis {
         var detail = all.stream().filter(p -> selected.contains(p.text(TYPE))).toList();
         var stays = byStratum(data, detail, List.of(TYPE, STAY), p -> List.of(p.text(TYPE), p.stay()));
         stays.forEach(row -> data.addLookup(row, TYPE, (String) row.get(TYPE)));
-        tables.put("stay_by_admission_type_and_history", csv(stays));
+        tables.put("stay_by_admission_type_and_history", csv(stays, STAY_DETAIL_COLUMNS));
         tables.put("current_services_by_admission_type_and_history", currentServices(data, detail,
                 strings(context.getAsJsonArray("current_service_columns"))));
         tables.put("rule_comparisons", RuleAnalysis.build(data));
@@ -167,6 +174,6 @@ final class ServiceAnalysis {
                 rows.add(row);
             }
         }
-        return csv(rows);
+        return csv(rows, SERVICE_DETAIL_COLUMNS);
     }
 }

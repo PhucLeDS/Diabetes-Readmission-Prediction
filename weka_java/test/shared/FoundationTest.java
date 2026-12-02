@@ -101,13 +101,40 @@ class FoundationTest {
                  {"label":"a1c_only","a1c_recorded":true,"glucose_recorded":false},
                  {"label":"glucose_only","a1c_recorded":false,"glucose_recorded":true}]
                 """).getAsJsonArray();
-        assertThrows(IllegalArgumentException.class, () -> AnalysisConfig.validateRecordingGroups(groups));
+        var clinical = new JsonObject();
+        clinical.add("recording_groups", groups);
+        clinical.addProperty("recording_reference_group", "neither");
+        assertThrows(IllegalArgumentException.class, () -> AnalysisConfig.validateRecordingGroups(clinical));
         groups.add(JsonParser.parseString("""
                 {"label":"both","a1c_recorded":true,"glucose_recorded":false}
                 """));
-        assertThrows(IllegalArgumentException.class, () -> AnalysisConfig.validateRecordingGroups(groups));
+        assertThrows(IllegalArgumentException.class, () -> AnalysisConfig.validateRecordingGroups(clinical));
         groups.get(3).getAsJsonObject().addProperty("glucose_recorded", true);
-        AnalysisConfig.validateRecordingGroups(groups);
+        AnalysisConfig.validateRecordingGroups(clinical);
+        for (String wrong : List.of("unknown", "a1c_only", "unexpected")) {
+            clinical.addProperty("recording_reference_group", wrong);
+            var exception = assertThrows(IllegalArgumentException.class,
+                    () -> AnalysisConfig.validateRecordingGroups(clinical));
+            assertTrue(exception.getMessage().contains("recording_reference_group must be neither"));
+        }
+        clinical.addProperty("recording_reference_group", "neither");
+        groups.get(1).getAsJsonObject().addProperty("label", "both");
+        groups.get(3).getAsJsonObject().addProperty("label", "a1c_only");
+        var exception = assertThrows(IllegalArgumentException.class, () -> AnalysisConfig.validateRecordingGroups(clinical));
+        assertTrue(exception.getMessage().contains("recording_groups label"));
+    }
+
+    @Test
+    void rejectsDuplicateReservedAndMisleadingStayLabels() {
+        var groups = JsonParser.parseString("""
+                [{"label":"1-3","minimum":1,"maximum":3},{"label":"8-14","minimum":8,"maximum":14}]
+                """).getAsJsonArray();
+        AnalysisConfig.validateStayGroups(groups);
+        for (String wrong : List.of("8-14", "missing", "outside_configured_range", "2-3")) {
+            groups.get(0).getAsJsonObject().addProperty("label", wrong);
+            var exception = assertThrows(IllegalArgumentException.class, () -> AnalysisConfig.validateStayGroups(groups));
+            assertTrue(exception.getMessage().contains("stay_groups"));
+        }
     }
 
     @Test

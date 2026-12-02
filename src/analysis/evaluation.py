@@ -17,10 +17,12 @@ def build_evaluation_map(config: dict, tables: dict[str, pd.DataFrame]) -> pd.Da
     captured = int(alert["true_positives"])
     missed = int(alert["false_negatives"])
     lab = tables["lab_recording_by_context"]
-    both = lab.loc[lab["stratification"].eq("admission_type_id") & lab["recording_pattern"].eq("both")]
-    top = both.sort_values(["patients", "stratum"], ascending=[False, True]).iloc[0]
+    both = lab.loc[
+        lab["stratification"].eq("admission_type_id") & lab["recording_pattern"].eq("both") & lab["patients"].gt(0)
+    ]
     lab_finding = "No patient had both results recorded."
-    if top["pattern_patients"]:
+    if not both.empty:
+        top = both.sort_values(["patients", "stratum"], ascending=[False, True]).iloc[0]
         lab_finding = (
             f"Admission code {top['stratum']} accounted for {top['patients']:,}/{top['pattern_patients']:,} patients "
             f"with both results. Within that code, the coverage was {top['patients']:,}/{top['stratum_patients']:,}."

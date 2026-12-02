@@ -31,7 +31,7 @@ final class ClinicalAnalysis {
             String column = entry.getKey();
             var levels = new ArrayList<>(strings(entry.getValue().getAsJsonArray()));
             levels.add(noResult);
-            var rows = levelOutcomes(data, column, levels);
+            var rows = levelOutcomes(data, column, levels, null);
             for (var row : rows) {
                 if (noResult.equals(row.get("value"))) {
                     row.put("value_status", "no_recorded_result");
@@ -49,7 +49,7 @@ final class ClinicalAnalysis {
         tables.put("lab_results_by_outcome", csv(labLevels));
         var statuses = new ArrayList<Map<String, Object>>();
         treatment.entrySet().forEach(entry -> statuses.addAll(levelOutcomes(
-                data, entry.getKey(), strings(entry.getValue().getAsJsonArray()))));
+                data, entry.getKey(), strings(entry.getValue().getAsJsonArray()), null)));
         tables.put("treatment_by_outcome", csv(statuses));
 
         var a1cLevels = strings(labs.getAsJsonArray("A1Cresult"));
@@ -78,9 +78,6 @@ final class ClinicalAnalysis {
         patternOrder.add(UNKNOWN);
         var context = new ArrayList<Map<String, Object>>();
         String reference = config.get("recording_reference_group").getAsString();
-        if (!patternOrder.contains(reference)) {
-            throw new IllegalArgumentException("Unknown laboratory recording reference group: " + reference);
-        }
         for (String column : List.of("history_group", TYPE)) {
             boolean admission = column.equals(TYPE);
             java.util.function.Function<Patient, String> stratum = p -> admission ? present(p.text(TYPE)) : p.history();
@@ -117,14 +114,21 @@ final class ClinicalAnalysis {
         return levels.contains(value) ? Boolean.TRUE : null;
     }
 
-    private static List<Map<String, Object>> levelOutcomes(AnalysisData data, String column, List<String> expected) {
+    private static List<Map<String, Object>> levelOutcomes(
+            AnalysisData data, String column, List<String> expected, String referenceLevel) {
         var groups = group(data.patients, p -> List.of(p.text(column)));
+        var baseline = referenceLevel == null ? null : count(groups, List.of(referenceLevel));
         var order = new ArrayList<>(expected);
         groups.keySet().stream().map(List::getFirst).filter(value -> !expected.contains(value)).sorted().forEach(order::add);
         var result = new ArrayList<Map<String, Object>>();
         for (String value : order) {
             String status = value.isEmpty() ? "blank_field" : expected.contains(value) ? "recorded" : "invalid_value";
-            result.add(outcome(data, count(groups, List.of(value)), "column", column, "value", value, "value_status", status));
+            var observed = count(groups, List.of(value));
+            var row = outcome(data, observed, "column", column, "value", value, "value_status", status);
+            if (baseline != null) {
+                reference(data, row, referenceLevel, observed, baseline);
+            }
+            result.add(row);
         }
         return result;
     }
@@ -132,12 +136,7 @@ final class ClinicalAnalysis {
     private static void addMedicationTables(AnalysisData data, Map<String, CsvTable> tables) {
         var status = new ArrayList<Map<String, Object>>();
         for (String column : MEDICATIONS) {
-            var rows = levelOutcomes(data, column, MEDICATION_LEVELS);
-            var groups = group(data.patients, p -> List.of(p.text(column)));
-            for (var row : rows) {
-                reference(data, row, "No", count(groups, List.of((String) row.get("value"))), count(groups, List.of("No")));
-                status.add(row);
-            }
+            status.addAll(levelOutcomes(data, column, MEDICATION_LEVELS, "No"));
         }
         tables.put("retained_medication_status_outcomes", csv(status));
 

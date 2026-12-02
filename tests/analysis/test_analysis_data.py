@@ -114,6 +114,18 @@ class AnalysisInputTests(TestCase):
                 clinical["recording_groups"] = definitions
                 self.assert_invalid_analysis_config(config, "recording_groups.*exactly once")
 
+    def test_lab_recording_labels_and_reference_match_their_meaning(self):
+        config = read_json(ANALYSIS_CONFIG_PATH)
+        clinical = config["directions"]["clinical_documentation"]
+        for invalid in ("unknown", "a1c_only", "unexpected"):
+            with self.subTest(reference=invalid):
+                clinical["recording_reference_group"] = invalid
+                self.assert_invalid_analysis_config(config, "recording_reference_group must be neither")
+        clinical["recording_reference_group"] = "neither"
+        groups = clinical["recording_groups"]
+        groups[1]["label"], groups[3]["label"] = groups[3]["label"], groups[1]["label"]
+        self.assert_invalid_analysis_config(config, "recording_groups label")
+
     def test_duplicate_encounter_or_patient_is_rejected(self):
         for key in ID_COLUMNS:
             with self.subTest(key=key):

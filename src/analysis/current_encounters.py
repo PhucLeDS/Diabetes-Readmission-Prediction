@@ -5,13 +5,10 @@ from itertools import product
 
 import pandas as pd
 
+from src.analysis.config import MISSING_STAY, OUTSIDE_STAY_RANGE, validate_stay_groups
 from src.analysis.data import AnalysisInputs
 from src.analysis.outcomes import summarize_group_outcomes
 from src.analysis.prior_visits import UNKNOWN_HISTORY, prior_visit_groups
-
-
-MISSING_STAY = "missing"
-OUTSIDE_STAY_RANGE = "outside_configured_range"
 
 
 @dataclass
@@ -25,12 +22,7 @@ class CurrentEncounterProfile:
 
 def stay_groups(days: pd.Series, intervals: list[dict]) -> pd.Series:
     """Assign inclusive stay intervals and identify missing or out-of-range values."""
-    ordered = sorted(intervals, key=lambda interval: interval["minimum"])
-    if (
-        any(interval["minimum"] > interval["maximum"] for interval in ordered)
-        or any(left["maximum"] >= right["minimum"] for left, right in zip(ordered, ordered[1:]))
-    ):
-        raise ValueError("Configured stay intervals must have valid bounds and must not overlap.")
+    validate_stay_groups(intervals)
 
     groups = pd.Series(OUTSIDE_STAY_RANGE, index=days.index, dtype="string", name="stay_group")
     groups.loc[days.isna()] = MISSING_STAY

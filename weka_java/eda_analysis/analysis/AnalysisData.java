@@ -17,8 +17,8 @@ import weka.core.Instance;
 
 final class AnalysisData {
     static final String UNKNOWN = "unknown";
-    static final String MISSING = "missing";
-    static final String OUTSIDE_STAY = "outside_configured_range";
+    static final String MISSING = AnalysisConfig.MISSING_STAY;
+    static final String OUTSIDE_STAY = AnalysisConfig.OUTSIDE_STAY;
     static final Set<String> UNCLEAR = Set.of("NULL", "Not Available", "Not Mapped", "Unknown/Invalid");
     static final Comparator<String> NUMBER_ORDER = Comparator.comparingDouble(
             value -> value.isEmpty() || MISSING.equals(value) ? Double.POSITIVE_INFINITY : Double.parseDouble(value));
@@ -77,14 +77,6 @@ final class AnalysisData {
         diagnosisCount = diagnosis.get("diagnoses_count_column").getAsString();
         inpatientGroups = intervals(service.getAsJsonArray("inpatient_groups"));
         stayGroups = intervals(service.getAsJsonArray("stay_groups"));
-        var sorted = stayGroups.stream().sorted(Comparator.comparingDouble(Interval::minimum)).toList();
-        double previous = Double.NEGATIVE_INFINITY;
-        for (var stay : sorted) {
-            if (stay.minimum() > stay.maximum() || stay.minimum() <= previous || !Double.isFinite(stay.maximum())) {
-                throw new IllegalArgumentException("Configured stay intervals must have valid bounds and must not overlap.");
-            }
-            previous = stay.maximum();
-        }
         var comparison = strings(service.getAsJsonArray("comparison_groups"));
         if (comparison.size() != 2 || comparison.get(0).equals(comparison.get(1))) {
             throw new IllegalArgumentException("Expected two distinct history groups.");

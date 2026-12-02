@@ -231,9 +231,3 @@ the group covers. Compare the two laboratory recording rates within admission ty
 positions from the total number of diagnoses recorded. All of these comparisons
 describe the full cohort, including Test patients. Use Train and Validation for
 model or rule selection.
-
-**Reading note for the original Python Analysis notebook.** In the Zero prior visits
-stratum, the Diabetes-only minus neither-observed difference is **−1.32 percentage
-points** at two decimal places. The notebook commentary displays −1.31. The exported
-table (`diagnosis_pair_outcomes.csv`), Java report and written Analysis report give
-the underlying value or its corrected rounding.
