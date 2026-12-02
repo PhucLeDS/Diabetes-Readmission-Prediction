@@ -35,9 +35,8 @@ from src.preparation.dataset_preparation import (
 )
 
 
-TABLE_DIR = Path("tables/eda/python")
-FIGURE_DIR = Path("figures/eda/python")
-MANIFEST_PATH = TABLE_DIR / "eda_manifest.json"
+ARTIFACT_DIR = Path("eda/python")
+MANIFEST_PATH = ARTIFACT_DIR / "eda_manifest.json"
 FIGURE_DPI = 150
 INPUT_PATHS = {
     "prepared_cohort": FULL_PREPARED_PATH,
@@ -177,7 +176,7 @@ def export_eda(output_dir: Path = OUTPUT_DIR, *, overwrite: bool = False) -> Pat
                 tables[field.name] = value
 
     artifacts = {
-        TABLE_DIR / f"{name}.csv": table.to_csv(index=False, lineterminator="\n").encode("utf-8")
+        ARTIFACT_DIR / f"{name}.csv": table.to_csv(index=False, lineterminator="\n").encode("utf-8")
         for name, table in tables.items()
     }
     with matplotlib.rc_context(matplotlib.rcParamsDefault):
@@ -193,7 +192,7 @@ def export_eda(output_dir: Path = OUTPUT_DIR, *, overwrite: bool = False) -> Pat
             for name, figure in figures.items():
                 with BytesIO() as buffer:
                     figure.savefig(buffer, dpi=FIGURE_DPI, format="png")
-                    artifacts[FIGURE_DIR / f"{name}.png"] = buffer.getvalue()
+                    artifacts[ARTIFACT_DIR / f"{name}.png"] = buffer.getvalue()
         finally:
             for figure in figures.values():
                 plt.close(figure)

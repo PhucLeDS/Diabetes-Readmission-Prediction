@@ -106,7 +106,8 @@ public final class EdaOverview {
         for (var entry : tables.entrySet()) {
             bundle.addTable(entry.getKey(), entry.getValue());
         }
-        var manifest = bundle.publish(Path.of(args[1]), "eda_overview_manifest", data, false);
+        var manifest = bundle.publish(Path.of(args[1]), "eda_overview_manifest", data,
+                ArtifactBundle.Scope.fullCohort(data, null), false);
         System.out.printf("Wrote %d EDA overview tables. Manifest: %s%n", tables.size(), manifest);
     }
 }

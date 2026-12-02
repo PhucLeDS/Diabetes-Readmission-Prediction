@@ -1,6 +1,5 @@
 package eda;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -30,19 +29,16 @@ final class EdaReport {
         TableRows.of(tables.get("eda_findings")).forEach(row -> findings.put(row.text("finding"), row));
     }
 
-    static void addTo(ArtifactBundle bundle, Map<String, CsvTable> tables, Map<String, EdaFigures.Figure> figures)
-            throws IOException {
+    static String render(ArtifactBundle bundle, Map<String, CsvTable> tables,
+                         Map<String, EdaFigures.Figure> figures) {
         var report = new EdaReport(bundle, tables);
         report.verifyCoverage(figures);
-        for (int index = 0; index < SECTIONS.size() - 1; index++) {
-            var section = SECTIONS.get(index);
-            String content = report.section(section);
-            bundle.addReportFile(file(section), document(section.title(), index + 1, content));
+        var html = new StringBuilder(report.overview());
+        for (var section : SECTIONS.subList(0, SECTIONS.size() - 1)) {
+            html.append(StaticReport.topic(id(section), section.title(), report.section(section)));
         }
         var findings = SECTIONS.getLast();
-        bundle.addReportFile(file(findings), document(findings.title(), SECTIONS.size(), report.directions(findings)));
-        bundle.addReportFile("index.html", document("Exploratory Data Analysis", 0, report.overview()));
-        StaticReport.addStylesheet(bundle);
+        return html.append(StaticReport.topic(id(findings), findings.title(), report.directions(findings))).toString();
     }
 
     private void verifyCoverage(Map<String, EdaFigures.Figure> figures) {
@@ -76,7 +72,7 @@ final class EdaReport {
         for (var section : SECTIONS) {
             html.append("""
                     <li><a href="%s"><strong>%s</strong><span>%s</span></a></li>
-                    """.formatted(file(section), escape(section.title()), escape(section.introduction())));
+                    """.formatted("#" + id(section), escape(section.title()), escape(section.introduction())));
         }
         return html.append("</ol><p class=\"note\">These descriptive results reflect the full cohort. "
                 + "Any Readmission combines the original &lt;30 and &gt;30 categories. "
@@ -89,11 +85,11 @@ final class EdaReport {
             appendCohortFlow(html);
         }
         if ("diagnosis".equals(section.id())) {
-            html.append("<p>See the <a href=\"patient-encounter.html#encounter_numeric_distributions\">diagnosis count "
+            html.append("<p>See the <a href=\"#encounter_numeric_distributions\">diagnosis count "
                     + "panel</a> for the full distribution before reviewing the three recorded positions.</p>");
         }
-        section.observations().forEach(observation -> appendFinding(html, section, observation));
-        section.figures().forEach(figure -> appendFigure(html, section, figure));
+        section.observations().forEach(observation -> appendFinding(html, observation));
+        section.figures().forEach(figure -> appendFigure(html, figure));
         return html.append(supportingTables(section)).toString();
     }
 
@@ -126,7 +122,7 @@ final class EdaReport {
                 """);
     }
 
-    private void appendFigure(StringBuilder html, EdaReportContent.Section section, EdaReportContent.Figure figure) {
+    private void appendFigure(StringBuilder html, EdaReportContent.Figure figure) {
         String id = figure.name();
         if (figure.supporting()) {
             html.append("<details class=\"block\" id=\"").append(id).append("\"><summary>")
@@ -149,7 +145,7 @@ final class EdaReport {
             html.append("<p>").append(escape(note)).append("</p>");
         }
         for (String observation : observationsFor(id)) {
-            appendFinding(html, section, observation);
+            appendFinding(html, observation);
         }
         html.append(figure.supporting() ? "</details>" : "</section>");
     }
@@ -206,10 +202,10 @@ final class EdaReport {
         };
     }
 
-    private void appendFinding(StringBuilder html, EdaReportContent.Section section, String name) {
+    private void appendFinding(StringBuilder html, String name) {
         var finding = findings.get(name);
         String anchor = "finding-" + name.toLowerCase(Locale.ROOT).replace(' ', '-');
-        if (findingLinks.putIfAbsent(name, file(section) + "#" + anchor) != null) {
+        if (findingLinks.putIfAbsent(name, "#" + anchor) != null) {
             throw new IllegalStateException("Duplicate EDA finding: " + name);
         }
         html.append("""
@@ -283,27 +279,7 @@ final class EdaReport {
     }
 
     private String relative(Path path) {
-        return StaticReport.relative(bundle, path);
-    }
-
-    private static String document(String title, int position, String content) {
-        boolean index = position == 0;
-        String pageLabel = index ? "Overview" : "Section " + position + " of " + SECTIONS.size();
-        return StaticReport.document(title, pageLabel, content, index ? "" : navigation(position));
-    }
-
-    private static String navigation(int position) {
-        String previous = position == 1 ? "" : pageLink(SECTIONS.get(position - 2), "Previous");
-        String next = position == SECTIONS.size() ? "" : pageLink(SECTIONS.get(position), "Next");
-        return """
-                <nav class="wrapper pagination" aria-label="Section navigation">
-                  %s<a href="index.html">Overview</a>%s
-                </nav>
-                """.formatted(previous, next);
-    }
-
-    private static String pageLink(EdaReportContent.Section section, String direction) {
-        return "<a href=\"%s\"><small>%s</small>%s</a>".formatted(file(section), direction, escape(section.title()));
+        return StaticReport.relative(path);
     }
 
     private static String sectionHeader(EdaReportContent.Section section) {
@@ -311,8 +287,8 @@ final class EdaReport {
                 .formatted(escape(section.title()), escape(section.introduction()));
     }
 
-    private static String file(EdaReportContent.Section section) {
-        return section.id() + ".html";
+    private static String id(EdaReportContent.Section section) {
+        return "eda-" + section.id();
     }
 
     private static String integer(int value) {

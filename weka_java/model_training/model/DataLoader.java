@@ -4,28 +4,58 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import data_mining.FinalDatasetExport;
+import shared.ArffFiles;
+import shared.ReadmissionTarget;
 import weka.core.Instances;
-import weka.core.converters.ConverterUtils.DataSource;
 
-/**
- * Step 1 - LOAD: read the ARFF files written by notebooks/02_split_export.ipynb (data/weka/).
- *
- *   train.arff + validation.arff                          development pair: tune settings and threshold
- *   train_validation.arff + test_for_train_validation.arff final pair: refit and score the holdout once
- *
- * Each pair shares nominal domains learned from its own training file, so the two pairs are
- * checked separately. test.arff holds the same holdout rows as test_for_train_validation.arff
- * in the development schema; it is not needed here.
- */
+/** Loads the manifest-verified Development and Final ARFF pairs separately. */
 public final class DataLoader {
 
-    /** The four files of one data folder and the index of the positive class value. */
+    /** The four baseline ARFFs used by standalone examples and synthetic checks. */
     public record Data(String name, Instances train, Instances val, Instances trainVal, Instances test, int pos) {
         /** The positive class label, e.g. "readmitted". */
         public String positive() { return train.classAttribute().value(pos); }
     }
 
+    public record Development(Instances train, Instances val, int pos, String manifestSha256) {}
+    public record FinalPair(Instances trainVal, Instances test, int pos, String manifestSha256) {}
+
     private DataLoader() {}
+
+    public static Development loadDevelopment(Path projectRoot) throws IOException {
+        var release = new DatasetRelease(projectRoot, FinalDatasetExport.DEVELOPMENT_MANIFEST, "development");
+        Instances train = release.load("train", "train", "train");
+        Instances validation = release.load("validation", "validation", "train");
+        ArffFiles.requireSameHeader(train, validation, "Validation");
+        release.verifyUnchanged();
+        return new Development(train, validation, positiveIndex(train), release.manifestSha256());
+    }
+
+    public static FinalPair loadFinal(Path projectRoot) throws IOException {
+        var release = new DatasetRelease(projectRoot, FinalDatasetExport.FINAL_MANIFEST, "final");
+        Instances trainVal = release.load("train_validation", "train_validation", "train_validation");
+        Instances test = release.load("test_for_train_validation", "test", "train_validation");
+        ArffFiles.requireSameHeader(trainVal, test, "Final Test");
+        release.verifyUnchanged();
+        return new FinalPair(trainVal, test, positiveIndex(trainVal), release.manifestSha256());
+    }
+
+    /** Loads Test prepared for the Train fit. Use it only with the Development header. */
+    public static Instances loadTrainScopedTest(Path projectRoot, Development development) throws IOException {
+        var release = new DatasetRelease(projectRoot, FinalDatasetExport.FINAL_MANIFEST, "final");
+        if (!release.developmentSha256().equals(development.manifestSha256())) {
+            throw new IOException("Train-scoped Test does not belong to this Development release.");
+        }
+        Instances test = release.load("test", "test", "train");
+        ArffFiles.requireSameHeader(development.train(), test, "Train-scoped Test");
+        release.verifyUnchanged();
+        return test;
+    }
+
+    private static int positiveIndex(Instances data) {
+        return data.classAttribute().indexOfValue(ReadmissionTarget.POSITIVE);
+    }
 
     /**
      * Load the four ARFF files from `dir`, use the last column as the class, and fail early if a
@@ -37,8 +67,8 @@ public final class DataLoader {
         Instances val = read(dir, "validation");
         Instances trainVal = read(dir, "train_validation");
         Instances test = read(dir, "test_for_train_validation");
-        if (!train.equalHeaders(val)) throw new IllegalArgumentException("validation vs train: " + train.equalHeadersMsg(val));
-        if (!trainVal.equalHeaders(test)) throw new IllegalArgumentException("test vs train_validation: " + trainVal.equalHeadersMsg(test));
+        ArffFiles.requireSameHeader(train, val, "validation");
+        ArffFiles.requireSameHeader(trainVal, test, "test_for_train_validation");
         if (trainVal.numInstances() != train.numInstances() + val.numInstances()) {
             throw new IllegalArgumentException("train_validation has " + trainVal.numInstances() + " rows, expected train + validation = "
                     + (train.numInstances() + val.numInstances()));
@@ -57,8 +87,6 @@ public final class DataLoader {
         if (!Files.exists(file)) {
             throw new IOException("missing " + file + " (run notebooks/02_split_export.ipynb to create it)");
         }
-        Instances data = DataSource.read(file.toString());
-        data.setClassIndex(data.numAttributes() - 1);
-        return data;
+        return ArffFiles.readClassified(file);
     }
 }
