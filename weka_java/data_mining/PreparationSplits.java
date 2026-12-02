@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.io.StringReader;
 import java.math.BigInteger;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -17,7 +18,8 @@ import shared.ReadmissionTarget;
 import weka.core.Instances;
 
 /** Resolves each original model row to its verified Preparation encounter. */
-final class PreparationSplits {
+public final class PreparationSplits {
+    public static final String ARFF_AUDIT_PATH = "outputs/preparation/arff_export_audit.json";
     private static final String PREPARED = "data/processed/full_prepared.csv";
     private static final String SPLIT_CONFIG = "config/split.json";
     private static final String MEMBERSHIP = "outputs/preparation/split_manifest.csv";
@@ -28,13 +30,17 @@ final class PreparationSplits {
     private final List<String> types;
     private final Map<String, List<Member>> members = new LinkedHashMap<>();
     private final JsonObject arffAudit;
+    private final String arffAuditChecksum;
     private final ReadmissionTarget target;
 
     private record Member(List<String> source, List<String> key) {}
     record Split(Instances data, CsvTable membership, Map<String, Integer> sourceMissing,
             Map<String, Map<String, Integer>> unseenNominal) {}
 
-    PreparationSplits(InputFiles files) throws IOException {
+    public record Development(Instances train, Instances validation, ReadmissionTarget target,
+                              String preparationAuditSha256) {}
+
+    public PreparationSplits(InputFiles files) throws IOException {
         this.files = files;
         var manifest = json("outputs/preparation/preparation_manifest.json");
         if (manifest.get("manifest_version").getAsInt() != 1
@@ -74,7 +80,9 @@ final class PreparationSplits {
                 || cohort.rows().size() != manifest.getAsJsonObject("statistics").get("rows").getAsInt()) {
             throw new IOException("Prepared cohort dimensions differ from its manifest.");
         }
-        var audit = json("outputs/preparation/arff_export_audit.json");
+        byte[] auditBytes = files.read(ARFF_AUDIT_PATH);
+        arffAuditChecksum = InputFiles.sha256(auditBytes);
+        var audit = InputFiles.json(auditBytes);
         byte[] membership = readVerifiedMembership(audit, preparedChecksum);
         assignMembership(cohort, CsvTable.parse(InputFiles.text(membership), MEMBERSHIP));
         arffAudit = audit.getAsJsonObject("datasets");
@@ -143,9 +151,19 @@ final class PreparationSplits {
         members.put("train_validation", combined);
     }
 
+    public Development loadDevelopment(Path arffDirectory) throws IOException {
+        var train = load("train", "train", "train", arffDirectory.resolve("train.arff").toString());
+        var validation = load("validation", "validation", "train", arffDirectory.resolve("validation.arff").toString());
+        ArffFiles.requireSameHeader(train.data(), validation.data(), "Preparation Validation");
+        return new Development(train.data(), validation.data(), target, arffAuditChecksum);
+    }
+
     Split load(String arffName, String sourceSplit, String fitScope) throws IOException {
+        return load(arffName, sourceSplit, fitScope, "data/weka/" + arffName + ".arff");
+    }
+
+    private Split load(String arffName, String sourceSplit, String fitScope, String arffPath) throws IOException {
         String csvPath = "data/processed/" + sourceSplit + ".csv";
-        String arffPath = "data/weka/" + arffName + ".arff";
         CsvTable csv = csv(csvPath);
         byte[] arffBytes = files.read(arffPath);
         var audit = arffAudit.getAsJsonObject(arffName);

@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -48,6 +49,27 @@ public final class InputFiles {
             if (!inputChecksum(entry.getKey(), Files.readAllBytes(path)).equals(entry.getValue())) {
                 throw new IOException("Input changed since loading: " + entry.getKey());
             }
+        }
+    }
+
+    /** Protects all verified inputs and any additional paths reserved by a caller. */
+    public void requireSeparateOutputs(Iterable<Path> outputs, Path... reserved) throws IOException {
+        var protectedPaths = new ArrayList<Path>();
+        checksums.keySet().forEach(path -> protectedPaths.add(root.resolve(path)));
+        for (Path input : reserved) {
+            protectedPaths.add(root.resolve(input));
+        }
+        for (Path output : outputs) {
+            Path destination = output.toAbsolutePath().normalize();
+            for (Path previous : protectedPaths) {
+                Path protectedPath = previous.toAbsolutePath().normalize();
+                if (destination.equals(protectedPath)
+                        || Files.exists(destination) && Files.exists(protectedPath)
+                                && Files.isSameFile(destination, protectedPath)) {
+                    throw new IOException("Output overlaps an input or another output: " + destination);
+                }
+            }
+            protectedPaths.add(destination);
         }
     }
 

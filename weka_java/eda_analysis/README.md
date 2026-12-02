@@ -64,8 +64,17 @@ java --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" clustering.Clustering
 java --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" feature_selection.FeatureSelectionReport
 ```
 
-Discretization fits on Train and writes `train.arff` and `validation.arff` to
-`data/weka/discretized/`. Pattern Mining reads those two splits. The rule report
+Discretization verifies the Preparation splits, fits cut points on Train, and
+applies them to Train and Validation. It writes two ARFF files to
+`data/weka/discretized/` and four CSV tables to `outputs/data_mining/`.
+The handoff manifest in the ARFF directory records checksums for all six files
+and identifies the verified Preparation audit. Each bin's baseline rate uses
+rows with an observed value for that feature and an observed class in the
+corresponding split. Identical outputs can be reused. Pass `--overwrite` after
+reviewing a change that requires replacing existing outputs, including the
+move to LF line endings in the discretized ARFF files.
+
+Pattern Mining reads the two discretized splits. The rule report
 requires all five definitions in `config/selected_rules.json` to pass the
 Train and Validation criteria. It exports their metrics and the counts of
 rows whose predictors match each antecedent.

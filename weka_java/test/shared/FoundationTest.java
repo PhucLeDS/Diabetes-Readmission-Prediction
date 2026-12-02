@@ -138,6 +138,25 @@ class FoundationTest {
     }
 
     @Test
+    void preflightsExplicitDestinationsAcrossOutputDirectories() throws IOException {
+        Path train = directory.resolve("arff/train.arff");
+        Path summary = directory.resolve("tables/bin_summary.csv");
+        Files.createDirectories(train.getParent());
+        Files.writeString(train, "old");
+        Files.createDirectories(summary);
+        var artifacts = new LinkedHashMap<Path, byte[]>();
+        artifacts.put(train, new byte[] {'n'});
+        artifacts.put(summary, new byte[] {'b'});
+        assertThrows(FileAlreadyExistsException.class, () -> ArtifactBundle.writeFiles(artifacts, true));
+        assertEquals("old", Files.readString(train));
+        Files.delete(summary);
+        ArtifactBundle.writeFiles(artifacts, true);
+        ArtifactBundle.writeFiles(artifacts, false);
+        assertEquals("n", Files.readString(train));
+        assertEquals("b", Files.readString(summary));
+    }
+
+    @Test
     void preflightsConflictsBeforeWritingAndRequiresExplicitOverwrite() throws IOException {
         var file = directory.resolve("existing.csv");
         Files.writeString(file, "old");

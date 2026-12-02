@@ -111,12 +111,10 @@ public final class MixedDiscretizer {
                 double[] cuts = cutPoints.get(source.name());
                 if (cuts != null) {
                     double value = row.value(a);
-                    if (Double.isNaN(value) || value == Double.POSITIVE_INFINITY) continue;
-                    if (value == Double.NEGATIVE_INFINITY) {
-                        values[a] = 0;
-                    } else {
-                        values[a] = binIndex(cuts, value);
+                    if (!Double.isFinite(value)) {
+                        throw new IllegalArgumentException("Nonfinite value for '" + source.name() + "' at row " + (r + 1));
                     }
+                    values[a] = binIndex(cuts, value);
                 } else if (source.isNominal()) {
                     String label = row.stringValue(a);
                     int mapped = target.indexOfValue(label);

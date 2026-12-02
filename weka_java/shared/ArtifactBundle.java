@@ -143,7 +143,17 @@ public final class ArtifactBundle {
 
     static void write(Path outputRoot, Map<Path, byte[]> artifacts, boolean overwrite,
                       FilePublisher publisher) throws IOException {
-        var pending = preflight(outputRoot, artifacts, overwrite);
+        writeFiles(resolveDestinations(outputRoot, artifacts), overwrite, publisher);
+    }
+
+    /** Publishes a single bundle with explicit destinations, even across output directories. */
+    public static void writeFiles(Map<Path, byte[]> artifacts, boolean overwrite) throws IOException {
+        writeFiles(artifacts, overwrite, ArtifactBundle::publishFile);
+    }
+
+    private static void writeFiles(Map<Path, byte[]> artifacts, boolean overwrite, FilePublisher publisher)
+            throws IOException {
+        var pending = preflight(artifacts, overwrite);
         var staged = new LinkedHashMap<PendingWrite, Path>();
         IOException failure = null;
         try {
@@ -184,8 +194,7 @@ public final class ArtifactBundle {
         }
     }
 
-    private static ArrayList<PendingWrite> preflight(Path outputRoot, Map<Path, byte[]> artifacts, boolean overwrite)
-            throws IOException {
+    private static Map<Path, byte[]> resolveDestinations(Path outputRoot, Map<Path, byte[]> artifacts) {
         Path root = outputRoot.toAbsolutePath().normalize();
         var destinations = new LinkedHashMap<Path, byte[]>();
         for (var entry : artifacts.entrySet()) {
@@ -194,6 +203,18 @@ public final class ArtifactBundle {
             if (relative.getRoot() != null || destination.equals(root) || !destination.startsWith(root)) {
                 throw new IllegalArgumentException("Artifact must be inside the output directory: " + relative);
             }
+            if (destinations.putIfAbsent(destination, entry.getValue()) != null) {
+                throw new IllegalArgumentException("Duplicate artifact destination: " + destination);
+            }
+        }
+
+        return destinations;
+    }
+
+    private static ArrayList<PendingWrite> preflight(Map<Path, byte[]> artifacts, boolean overwrite) throws IOException {
+        var destinations = new LinkedHashMap<Path, byte[]>();
+        for (var entry : artifacts.entrySet()) {
+            Path destination = entry.getKey().toAbsolutePath().normalize();
             if (destinations.putIfAbsent(destination, entry.getValue()) != null) {
                 throw new IllegalArgumentException("Duplicate artifact destination: " + destination);
             }
