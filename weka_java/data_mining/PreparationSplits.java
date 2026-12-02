@@ -19,6 +19,8 @@ import weka.core.Instances;
 /** Resolves each original model row to its verified Preparation encounter. */
 final class PreparationSplits {
     private static final String PREPARED = "data/processed/full_prepared.csv";
+    private static final String SPLIT_CONFIG = "config/split.json";
+    private static final String MEMBERSHIP = "outputs/preparation/split_manifest.csv";
     private static final List<String> KEY_COLUMNS = List.of("encounter_id", "patient_nbr");
     private static final List<String> PARTITIONS = List.of("train", "validation", "test");
     private final InputFiles files;
@@ -62,11 +64,9 @@ final class PreparationSplits {
         columns = List.copyOf(modelColumns);
         types = List.copyOf(typeList.subList(2, typeList.size() - 1));
         target = ReadmissionTarget.parse(files.read(ReadmissionTarget.CONFIG_PATH));
-        files.read("config/split.json");
-
         byte[] cohortBytes = files.read(PREPARED);
-        if (!manifest.getAsJsonObject("artifact_sha256").get(PREPARED).getAsString()
-                .equals(InputFiles.sha256(cohortBytes))) {
+        String preparedChecksum = InputFiles.sha256(cohortBytes);
+        if (!matchesChecksum(manifest.getAsJsonObject("artifact_sha256"), PREPARED, preparedChecksum)) {
             throw new IOException("Prepared cohort differs from its manifest.");
         }
         CsvTable cohort = CsvTable.parse(InputFiles.text(cohortBytes), PREPARED);
@@ -74,11 +74,35 @@ final class PreparationSplits {
                 || cohort.rows().size() != manifest.getAsJsonObject("statistics").get("rows").getAsInt()) {
             throw new IOException("Prepared cohort dimensions differ from its manifest.");
         }
-        assignMembership(cohort);
-        arffAudit = json("outputs/preparation/arff_export_audit.json").getAsJsonObject("datasets");
+        var audit = json("outputs/preparation/arff_export_audit.json");
+        byte[] membership = readVerifiedMembership(audit, preparedChecksum);
+        assignMembership(cohort, CsvTable.parse(InputFiles.text(membership), MEMBERSHIP));
+        arffAudit = audit.getAsJsonObject("datasets");
     }
 
-    private void assignMembership(CsvTable cohort) throws IOException {
+    private byte[] readVerifiedMembership(JsonObject audit, String preparedChecksum) throws IOException {
+        var entry = audit.get("split");
+        if (entry == null || !entry.isJsonObject()) {
+            throw new IOException("Preparation split evidence is missing. Rerun Preparation in a clean output directory.");
+        }
+        var split = entry.getAsJsonObject();
+        byte[] configuration = files.read(SPLIT_CONFIG);
+        byte[] membership = files.read(MEMBERSHIP);
+        if (!split.has("configuration_sha256")
+                || !InputFiles.matchesInputChecksum(SPLIT_CONFIG, configuration,
+                        split.get("configuration_sha256").getAsString())
+                || !matchesChecksum(split, "membership_sha256", InputFiles.sha256(membership))
+                || !matchesChecksum(split, "prepared_sha256", preparedChecksum)) {
+            throw new IOException("Preparation split configuration, membership or cohort differs from the ARFF audit.");
+        }
+        return membership;
+    }
+
+    private static boolean matchesChecksum(JsonObject entry, String key, String actual) {
+        return entry.has(key) && entry.get(key).isJsonPrimitive() && actual.equals(entry.get(key).getAsString());
+    }
+
+    private void assignMembership(CsvTable cohort, CsvTable splitManifest) throws IOException {
         var encounters = new HashMap<String, List<String>>();
         var patients = new HashSet<String>();
         for (var row : cohort.rows()) {
@@ -89,7 +113,6 @@ final class PreparationSplits {
                 throw new IOException("Invalid or duplicate encounter/patient in the prepared cohort.");
             }
         }
-        CsvTable splitManifest = csv("outputs/preparation/split_manifest.csv");
         if (!splitManifest.columns().equals(List.of("encounter_id", "patient_nbr", "split"))) {
             throw new IOException("Invalid split manifest columns.");
         }

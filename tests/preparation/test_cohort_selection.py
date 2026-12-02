@@ -108,3 +108,13 @@ class CohortTests(TestCase):
             ["2", "1", "1"],
         )
         self.assertEqual(float(race["cohort_missing_rate"]), 0.5)
+
+    def test_conflicting_audit_blocks_dataset_publication(self):
+        result = select_cohort(self.frame, self.mapping)
+        data_path = self.directory / "cohort.csv"
+        audit_path = self.directory / "cohort_audit.csv"
+        audit_path.write_bytes(b"stale\n")
+        with self.assertRaisesRegex(FileExistsError, "cohort_audit.csv"):
+            save_cohort_result(result, cohort_path=data_path, audit_path=audit_path)
+        self.assertFalse(data_path.exists())
+        self.assertEqual(audit_path.read_bytes(), b"stale\n")

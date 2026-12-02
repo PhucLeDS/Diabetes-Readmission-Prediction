@@ -171,7 +171,7 @@ def load_eda_inputs(*, project_root: Path = PROJECT_ROOT) -> EdaInputs:
     config = read_json(project_root / PREPARATION_CONFIG_PATH.relative_to(PROJECT_ROOT))
     audit = read_preparation_artifact(FEATURE_AUDIT_PATH, project_root, manifest)
     decisions = audit.loc[
-        audit["action"].isin(["drop_source", "replaced_diagnosis", "not_created"]),
+        audit["action"].isin(["drop_source", "replaced_diagnosis"]),
         ["column", "action", "input_stage", "output_column", "reason"],
     ].reset_index(drop=True)
 

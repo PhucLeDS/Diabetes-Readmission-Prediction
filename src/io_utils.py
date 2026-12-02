@@ -4,9 +4,10 @@ import csv
 import hashlib
 import json
 import os
-from collections.abc import Collection, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import ExitStack, contextmanager
 from filecmp import cmp
+from io import StringIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any, TextIO
@@ -117,12 +118,29 @@ def _output_stream(path: Path, *, overwrite: bool) -> Iterator[TextIO]:
             yield stream
 
 
+def _write_csv_frame(stream: TextIO, frame: pd.DataFrame) -> None:
+    validate_schema(list(frame.columns))
+    frame.to_csv(stream, index=False, lineterminator="\n")
+
+
+def encode_csv(frame: pd.DataFrame) -> bytes:
+    """Encode a table using the same CSV conventions as write_csv."""
+    with StringIO(newline="") as stream:
+        _write_csv_frame(stream, frame)
+        return stream.getvalue().encode("utf-8")
+
+
 def write_csv(path: Path, frame: pd.DataFrame, *, overwrite: bool = False) -> Path:
     """Write ordered columns in UTF-8 with LF separators and no index."""
-    validate_schema(list(frame.columns))
     with _output_stream(path, overwrite=overwrite) as stream:
-        frame.to_csv(stream, index=False, lineterminator="\n")
+        _write_csv_frame(stream, frame)
     return path
+
+
+def write_csv_artifacts(frames: Iterable[tuple[Path, pd.DataFrame]]) -> None:
+    """Check and stage a group of CSV tables before publishing any of them."""
+    _publish_artifacts(((Path(os.path.abspath(path)), encode_csv(frame)) for path, frame in frames),
+                       overwrite=False)
 
 
 def read_json(path: Path) -> Any:
@@ -131,12 +149,14 @@ def read_json(path: Path) -> Any:
         return json.load(stream)
 
 
+def encode_json(data: object) -> bytes:
+    """Encode deterministic UTF-8 JSON followed by a newline."""
+    return (json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("utf-8")
+
+
 def write_json(path: Path, data: object, *, overwrite: bool = False) -> Path:
     """Write a deterministic UTF-8 JSON configuration or manifest."""
-    with _output_stream(path, overwrite=overwrite) as stream:
-        json.dump(data, stream, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False)
-        stream.write("\n")
-    return path
+    return write_bytes(path, encode_json(data), overwrite=overwrite)
 
 
 def write_text(path: Path, data: str, *, overwrite: bool = False) -> Path:
@@ -162,11 +182,19 @@ def write_artifacts(
     manifest's artifact checksums, and the same export can be retried.
     """
     root = Path(os.path.abspath(output_dir))
+    def absolute_artifacts() -> Iterator[tuple[Path, bytes]]:
+        for relative, content in artifacts.items():
+            path = Path(os.path.abspath(root / relative))
+            if relative.anchor or path == root or not path.is_relative_to(root):
+                raise ValueError(f"Artifact must be inside the output directory: {relative}")
+            yield path, content
+
+    _publish_artifacts(absolute_artifacts(), overwrite=overwrite)
+
+
+def _publish_artifacts(artifacts: Iterable[tuple[Path, bytes]], *, overwrite: bool) -> None:
     destinations = {}
-    for relative, content in artifacts.items():
-        path = Path(os.path.abspath(root / relative))
-        if relative.anchor or path == root or not path.is_relative_to(root):
-            raise ValueError(f"Artifact must be inside the output directory: {relative}")
+    for path, content in artifacts:
         if path in destinations:
             raise ValueError(f"Duplicate artifact destination: {path}")
         destinations[path] = content

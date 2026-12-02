@@ -277,6 +277,11 @@ class PreparationPipelineTests(TestCase):
         train_schema = create_arff_schema(predictors, train, **common)
         development_schema = create_arff_schema(predictors, development, **common)
         audit = read_json(self.root / "outputs/preparation/arff_export_audit.json")
+        self.assertEqual(audit["split"], {
+            "configuration_sha256": sha256((self.root / "config/split.json").read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
+            "membership_sha256": self.hashes["outputs/preparation/split_manifest.csv"],
+            "prepared_sha256": self.hashes["data/processed/full_prepared.csv"],
+        })
         self.assertEqual(audit["domains_added_in_final_schema"], {"admission_source_id": ["14"]})
         checks = (
             ("full_prepared", "full_prepared", exploration, False),

@@ -3,20 +3,26 @@
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from hashlib import sha256
 from pathlib import Path
 from platform import python_version
 
 import pandas as pd
 
-from src.io_utils import configuration_checksums, read_csv, read_json, sha256_file, write_csv, write_json
+from src.io_utils import (
+    configuration_checksums, encode_csv, read_csv, read_json, sha256_file,
+    write_csv, write_csv_artifacts, write_json,
+)
 from src.paths import (
     CONFIG_DIR, IDS_MAPPING_PATH, INTERIM_DIR, PREPARATION_OUTPUT_DIR,
     PROCESSED_DIR, PROJECT_ROOT, RAW_DATA_PATH,
 )
-from src.preparation.data_cleaning import CLEANED_DATA_PATH, CLEANING_AUDIT_PATH
+from src.preparation.data_cleaning import (
+    CLEANED_DATA_PATH, CLEANING_AUDIT_PATH, CleaningResult, clean_encounters,
+)
 from src.preparation.data_loading import (
     COUNT_COLUMNS, ENCOUNTER_COLUMNS, ENCOUNTER_SHA256, ID_COLUMNS,
-    MAPPING_SHA256, TARGET_COLUMN, TARGET_LABELS, RawTable, parse_ids_mapping,
+    MAPPING_SHA256, TARGET_COLUMN, TARGET_LABELS, RawTable, load_raw_encounters, parse_ids_mapping,
 )
 from src.validation import (
     validate_partitions, validate_required_columns, validate_schema, validate_target, validate_unique_ids,
@@ -154,8 +160,7 @@ def save_cohort_result(
     audit_path: Path = COHORT_AUDIT_PATH,
 ) -> tuple[Path, Path]:
     """Write the ordered cohort and its aggregate CSV audit."""
-    write_csv(cohort_path, result.frame)
-    write_csv(audit_path, result.audit)
+    write_csv_artifacts(((cohort_path, result.frame), (audit_path, result.audit)))
     return cohort_path, audit_path
 
 
@@ -254,7 +259,6 @@ def select_predictors(
     policy = read_json(config_path)["feature_selection"]
     predictors = policy["predictors"]
     drops = policy["dropped_source_columns"]
-    not_created = policy["not_created_columns"]
     if not isinstance(predictors, list) or len(predictors) != 32 or not all(
         isinstance(name, str) for name in predictors
     ):
@@ -262,18 +266,16 @@ def select_predictors(
     columns = (*ID_COLUMNS, *predictors, TARGET_COLUMN)
     validate_schema(columns)
     validate_required_columns(predictors, DIAGNOSIS_GROUP_COLUMNS)
-    if not isinstance(drops, dict) or not isinstance(not_created, dict):
-        raise ValueError("Expected name-to-reason mappings for dropped and uncreated columns.")
+    if not isinstance(drops, dict):
+        raise ValueError("Expected a name-to-reason mapping for dropped columns.")
     selected_columns = set(columns)
     if drops.keys() & selected_columns or selected_columns | drops.keys() != set(grouped_columns):
         raise ValueError("Output and dropped columns must account for the grouped schema without overlap.")
-    if set(not_created) & (set(ENCOUNTER_COLUMNS) | set(grouped_columns)):
-        raise ValueError("A column declared as not created is present in the source or grouped schema.")
-    if any(not isinstance(reason, str) or not reason.strip() for reason in (*drops.values(), *not_created.values())):
-        raise ValueError("Each dropped or not created column needs a reason.")
+    if any(not isinstance(reason, str) or not reason.strip() for reason in drops.values()):
+        raise ValueError("Each dropped column needs a reason.")
 
     prepared = grouped.frame.loc[:, list(columns)]
-    audit = _feature_audit(grouped, columns, drops, not_created)
+    audit = _feature_audit(grouped, columns, drops)
     return FeatureSelectionResult(frame=prepared, audit=audit)
 
 
@@ -281,7 +283,6 @@ def _feature_audit(
     grouped: DiagnosisGroupingResult,
     columns: tuple[str, ...],
     drops: dict[str, str],
-    not_created: dict[str, str],
 ) -> pd.DataFrame:
     row_count = len(grouped.frame)
     positions = {column: index for index, column in enumerate(columns, start=1)}
@@ -331,8 +332,6 @@ def _feature_audit(
             input_stage="cohort", empty_before=int(grouped.group_counts.at["Missing", replacement]),
             replacement=replacement,
         )
-    for column, reason in not_created.items():
-        add(column, "not_created", "", reason, input_stage="")
     integer_columns = ("output_position", "rows_before", "rows_after", "empty_before", "empty_after")
     return pd.DataFrame(audit, columns=FEATURE_AUDIT_COLUMNS).astype(dict.fromkeys(integer_columns, "Int64"))
 
@@ -392,9 +391,10 @@ def validate_full_prepared(
 
 
 def save_full_prepared(
-    selected: FeatureSelectionResult, cohort: CohortResult, *, project_root: Path = PROJECT_ROOT,
+    selected: FeatureSelectionResult, cohort: CohortResult, *,
+    project_root: Path = PROJECT_ROOT, cleaning: CleaningResult | None = None,
 ) -> tuple[Path, Path, dict]:
-    """Save the prepared CSV, verify the round trip, and write its manifest."""
+    """Check the saved audits, verify the prepared CSV round trip, and write its manifest."""
     config_key = PREPARATION_CONFIG_PATH.relative_to(PROJECT_ROOT).as_posix()
     config_path = project_root / config_key
     statistics = validate_full_prepared(selected, cohort, config_path=config_path)
@@ -406,12 +406,21 @@ def save_full_prepared(
         if raw_hashes[key] != expected:
             raise ValueError(f"Unexpected raw checksum for {key}.")
 
-    artifact_paths = (
-        CLEANED_DATA_PATH, COHORT_DATA_PATH, CLEANING_AUDIT_PATH,
-        COHORT_AUDIT_PATH, FEATURE_AUDIT_PATH,
-    )
-    artifact_keys = [path.relative_to(PROJECT_ROOT).as_posix() for path in artifact_paths]
-    artifact_hashes = {key: sha256_file(project_root / key) for key in artifact_keys}
+    if cleaning is None:
+        encounters = load_raw_encounters(project_root / RAW_DATA_PATH.relative_to(PROJECT_ROOT))
+        cleaning = clean_encounters(encounters, config_path=config_path)
+    artifact_hashes = {}
+    for path, audit in (
+        (CLEANING_AUDIT_PATH, cleaning.audit), (COHORT_AUDIT_PATH, cohort.audit), (FEATURE_AUDIT_PATH, selected.audit),
+    ):
+        key = path.relative_to(PROJECT_ROOT).as_posix()
+        saved = (project_root / key).read_bytes()
+        if saved != encode_csv(audit):
+            raise ValueError(f"{key} differs from the current preparation audit.")
+        artifact_hashes[key] = sha256(saved).hexdigest()
+    for path in (CLEANED_DATA_PATH, COHORT_DATA_PATH):
+        key = path.relative_to(PROJECT_ROOT).as_posix()
+        artifact_hashes[key] = sha256_file(project_root / key)
     full_key = FULL_PREPARED_PATH.relative_to(PROJECT_ROOT).as_posix()
     csv_path = write_csv(project_root / full_key, selected.frame)
     reloaded = read_csv(csv_path, expected_columns=list(selected.frame.columns))

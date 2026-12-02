@@ -76,15 +76,6 @@
       "discharge_disposition_id": "Used for cohort eligibility. Availability at prediction time is unverified.",
       "payer_code": "43.59% empty in the reference Train profile.",
       "medical_specialty": "47.96% empty and many categories in the reference Train profile."
-    },
-    "not_created_columns": {
-      "total_prior_visits": "The three source visit counts are retained.",
-      "has_prior_inpatient": "The source inpatient visit count is retained.",
-      "A1C_tested": "The original A1C result category is retained.",
-      "glucose_tested": "The original glucose result category is retained.",
-      "admission_type_desc": "The source code supplies the category.",
-      "admission_source_desc": "The source code supplies the category.",
-      "discharge_disposition_desc": "The source code supplies cohort eligibility."
     }
   }
 }

@@ -21,7 +21,7 @@ import shared.ProfileTable;
 public final class EdaOverview {
     private static final List<String> FLOW = List.of("<30", ">30", "NO", "encounters", "patients", "removed", "stage");
     private static final List<String> DECISIONS = List.of("column", "action", "input_stage", "output_column", "reason");
-    private static final Set<String> SOURCE_ACTIONS = Set.of("drop_source", "replaced_diagnosis", "not_created");
+    private static final Set<String> SOURCE_ACTIONS = Set.of("drop_source", "replaced_diagnosis");
 
     private EdaOverview() {}
 

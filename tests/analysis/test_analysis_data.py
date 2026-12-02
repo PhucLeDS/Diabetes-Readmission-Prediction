@@ -47,6 +47,8 @@ class AnalysisInputTests(TestCase):
         frame = pd.DataFrame(self.rows, columns=self.columns, dtype="string")
         csv_path = write_csv(self.root / data_key, frame, overwrite=overwrite)
         write_json(self.root / PREPARATION_MANIFEST_PATH.relative_to(PROJECT_ROOT), {
+            "manifest_version": 1,
+            "dataset": "full_prepared",
             "dataset_path": data_key,
             "configuration": {"path": config_key, "sha256": sha256_file(self.root / config_key)},
             "artifact_sha256": {data_key: sha256_file(csv_path)},

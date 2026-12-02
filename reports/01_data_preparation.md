@@ -152,9 +152,8 @@ The selection step applies the ordered baseline in [preparation.json](../config/
 | Drop source columns | `acetohexamide`, `tolbutamide`, `miglitol`, `tolazamide`, `glipizide-metformin`, `metformin-rosiglitazone`, `metformin-pioglitazone` | Each had between 1 and 18 values other than `No` in the reference training set. |
 | Drop source column | `discharge_disposition_id` | Used to determine cohort eligibility. Its availability at the intended prediction point remains unverified. |
 | Replace source diagnoses during grouping | `diag_1`, `diag_2`, `diag_3` | The baseline retains their grouped counterparts. |
-| Omit derived columns | `total_prior_visits`, `has_prior_inpatient`, `A1C_tested`, `glucose_tested`, `admission_type_desc`, `admission_source_desc`, `discharge_disposition_desc` | The pipeline uses the original visit counts, laboratory categories, and admission or discharge codes at their relevant steps. |
 
-The 15 source columns are dropped from the already grouped schema. The audit also records the 3 earlier diagnosis replacements and the 7 derived columns that the pipeline omits. An audit of the 44,794 encounters assigned to Train reproduced the baseline rationale. Empty-field counts were 43,024 for `weight`, 19,527 for `payer_code`, and 21,483 for `medical_specialty`. The four constant medication columns and the seven counts of values other than `No` also matched. The three source diagnosis columns had 645, 672, and 700 distinct nonempty values in Train. Predictive value remains an empirical question.
+The 15 source columns are dropped from the already grouped schema. The audit also records the 3 earlier diagnosis replacements. An audit of the 44,794 encounters assigned to Train reproduced the baseline rationale. Empty-field counts were 43,024 for `weight`, 19,527 for `payer_code`, and 21,483 for `medical_specialty`. The four constant medication columns and the seven counts of values other than `No` also matched. The three source diagnosis columns had 645, 672, and 700 distinct nonempty values in Train. Predictive value remains an empirical question.
 
 ### Verified Output
 
@@ -166,7 +165,7 @@ The 15 source columns are dropped from the already grouped schema. The audit als
 
 All retained values were checked against the grouped cohort. The original labels remain `NO` (41,479), `<30` (6,285), and `>30` (22,226). The selected table contains 1,919 empty `race` fields and 3 empty `gender` fields across 1,920 encounters. The reduction in empty fields comes from column removal.
 
-The notebook writes `outputs/preparation/feature_audit.csv` with 60 entries. It records output positions, column roles, and before-and-after missingness where the column exists. The selected table is held in memory for the next step, which writes the full prepared CSV. [01_data_preparation.ipynb](../notebooks/01_data_preparation.ipynb)
+The notebook writes `outputs/preparation/feature_audit.csv` with 53 entries. It records output positions, column roles, and before-and-after missingness where the column exists. The selected table is held in memory for the next step, which writes the full prepared CSV. [01_data_preparation.ipynb](../notebooks/01_data_preparation.ipynb)
 
 ## 6. Full Prepared Dataset
 
@@ -184,7 +183,7 @@ The notebook writes `outputs/preparation/feature_audit.csv` with 60 entries. It 
 | Empty `gender` fields | 3 |
 | Encounters with at least one empty field | 1,920 |
 
-The export verified the ordered schema, unique IDs, and every prepared value against the cohort. Reading the CSV back reproduced the in-memory table. The two raw SHA-256 checksums matched before and after export.
+The export verifies the saved cleaning, cohort, and feature audits against the current preparation results. It also verifies the ordered schema, unique IDs, and every prepared value against the cohort. Reading the CSV back reproduced the in-memory table. The two raw SHA-256 checksums matched before and after export.
 
 The CSV has SHA-256 `0207daf2cb4f83700cf71337d39519aef7c7683e910a7ba6511216e6601a787f`. The local `outputs/preparation/preparation_manifest.json` records the schema, row and label counts, per-column empty counts, cohort flow, configuration checksum, and the checksums of 6 dataset and audit files.
 
@@ -206,7 +205,7 @@ The binary target follows the reference project's Any Readmission mapping, as ap
 | `not_readmitted` | 41,479 | 59.26% |
 | `readmitted` | 28,511 | 40.74% |
 
-[02_split_export.ipynb](../notebooks/02_split_export.ipynb) reads the saved CSV, checks its checksum, schema, original label counts, and identifier uniqueness, then constructs the binary target in memory. New manifests record the SHA-256 checksum of the preparation configuration with LF line endings. The loader accepts earlier checksums generated from equivalent LF or CRLF files. A preparation rerun can reuse that checksum when the full manifest matches, and the data CSV requires an exact byte match.
+[02_split_export.ipynb](../notebooks/02_split_export.ipynb) reads the saved CSV, checks its checksum, schema, original label counts, and identifier uniqueness, then constructs the binary target in memory. The loader requires the version 1 manifest for `full_prepared`. New manifests record the SHA-256 checksum of the preparation configuration with LF line endings. The loader accepts earlier checksums generated from equivalent LF or CRLF files. A preparation rerun can reuse that checksum when the full manifest matches, and the data CSV requires an exact byte match.
 
 The internal table has 36 columns, including both identifiers and both target representations. The model view has 33 columns, consisting of the 32 ordered predictors and `class` in the final position. Every predictor value was verified against the saved CSV across all 69,990 rows. The model view retains 1,919 empty `race` fields and 3 empty `gender` fields across 1,920 rows. The source CSV retains its original three labels and the checksum recorded in Section 6. The binary counts also match the totals across the reference Any Readmission partitions.
 
@@ -256,7 +255,7 @@ Each ARFF has 33 ordered attributes with 8 numeric predictors and 24 nominal pre
 | `train_validation.arff` | 55,992 | Train + Validation | 1,524 | 0 |
 | `test_for_train_validation.arff` | 13,998 | Train + Validation | 398 | 2 |
 
-Empty fields and source missing markers are serialized as `?`. Literal laboratory `None` and diagnosis group `Missing` are quoted nominal values. In Validation, both unseen values were `admission_source_id = 14`. That code becomes part of the Train + Validation schema. Both Test files retain the exact same 13,998 encounters in the same order. Their data sections are identical, with one `admission_source_id = 11` field and one `chlorpropamide = Down` field converted to `?` in each file. Their only header difference is the inclusion of admission-source code `14` in the final training schema. The local `outputs/preparation/arff_export_audit.json` records the conversion counts, added domain values, and output checksums.
+Empty fields and source missing markers are serialized as `?`. Literal laboratory `None` and diagnosis group `Missing` are quoted nominal values. In Validation, both unseen values were `admission_source_id = 14`. That code becomes part of the Train + Validation schema. Both Test files retain the exact same 13,998 encounters in the same order. Their data sections are identical, with one `admission_source_id = 11` field and one `chlorpropamide = Down` field converted to `?` in each file. Their only header difference is the inclusion of admission-source code `14` in the final training schema. The local `outputs/preparation/arff_export_audit.json` records the conversion counts, added domain values, and output checksums. Once the split has been reproduced from the prepared cohort, it also records checksums for the split configuration, split membership, and prepared cohort. Java requires this evidence before the Development export. Regenerate Preparation in a clean output directory if the saved audit predates these checks.
 
 Weka 3.9.7 loaded all six files. A Java check using Weka's `Instances` API verified relation names, ordered attribute types and domains, row counts, and every parsed value against the CSVs and the applicable nominal policy. Weka also confirmed header compatibility within each modeling stage and correctly decoded a separate fixture with quotes, backslashes, punctuation, control characters, and UTF-8 text. The five model ARFFs preserve the reference attribute declarations and data records.
 

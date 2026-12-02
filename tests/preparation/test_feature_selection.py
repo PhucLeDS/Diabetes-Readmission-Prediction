@@ -93,10 +93,10 @@ class FeatureSelectionTests(TestCase):
         with self.assertRaisesRegex(ValueError, "account for the grouped schema"):
             select_predictors(self.grouped, config_path=path)
 
-    def test_audit_distinguishes_removed_replaced_and_uncreated_columns(self):
+    def test_audit_distinguishes_removed_and_replaced_columns(self):
         result = select_predictors(self.grouped)
         audit = result.audit.set_index("column")
-        self.assertEqual(len(audit), 60)
+        self.assertEqual(len(audit), 53)
         self.assertEqual(audit.at["weight", "action"], "drop_source")
         self.assertEqual(audit.at["weight", "empty_before"], 1)
         self.assertTrue(pd.isna(audit.at["weight", "empty_after"]))
@@ -104,8 +104,8 @@ class FeatureSelectionTests(TestCase):
         self.assertEqual(audit.at["diag_2", "output_column"], "diag_2_group")
         self.assertEqual(audit.at["diag_2", "empty_before"], 1)
         self.assertEqual(audit.at["diag_2_group", "empty_after"], 0)
-        self.assertEqual(audit.at["total_prior_visits", "action"], "not_created")
-        self.assertTrue(pd.isna(audit.at["total_prior_visits", "rows_before"]))
+        self.assertEqual(audit["action"].eq("drop_source").sum(), 15)
+        self.assertEqual(audit["action"].eq("replaced_diagnosis").sum(), 3)
         self.assertEqual(audit.at["readmitted", "output_position"], 35)
         self.assertEqual(audit.at["race", "empty_after"], 1)
         self.assertEqual(audit["logical_type"].eq("numeric").sum(), 8)

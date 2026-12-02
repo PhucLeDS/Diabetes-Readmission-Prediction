@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 import pandas as pd
 
-from src.io_utils import read_json, write_json
+from src.io_utils import read_json, write_csv, write_json
+from src.preparation.data_cleaning import CleaningResult
 
 from src.preparation.data_loading import ENCOUNTER_COLUMNS
 from src.preparation.dataset_preparation import (
@@ -31,7 +32,7 @@ class FullPreparedTests(TestCase):
         second = first | {"encounter_id": "20", "patient_nbr": "102", "readmitted": "NO", "race": "Other"}
         self.cohort = CohortResult(
             frame=pd.DataFrame([first, second], dtype="string"),
-            flow=[], excluded_by_code={}, unclear_retained_by_code={}, audit=pd.DataFrame(),
+            flow=[], excluded_by_code={}, unclear_retained_by_code={}, audit=pd.DataFrame({"column": ["race"]}),
         )
         self.selection = select_predictors(group_diagnoses(self.cohort.frame))
 
@@ -64,21 +65,21 @@ class FullPreparedTests(TestCase):
             validate_full_prepared(self.selection, self.cohort)
 
 
-    def test_export_reuses_equivalent_manifest_and_rejects_changes(self):
+    def save_fixture(self):
         root = Path(self.enterContext(TemporaryDirectory()))
         for relative in (
             "data/raw/diabetic_data.csv",
             "data/raw/IDS_mapping.csv",
             "data/interim/cleaned.csv",
             "data/interim/cohort.csv",
-            "outputs/preparation/cleaning_audit.csv",
-            "outputs/preparation/cohort_audit.csv",
-            "outputs/preparation/feature_audit.csv",
         ):
             path = root / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"fixture")
 
+        cleaning = CleaningResult(self.cohort.frame, pd.DataFrame({"column": ["race"]}))
+        for name, audit in (("cleaning", cleaning.audit), ("cohort", self.cohort.audit), ("feature", self.selection.audit)):
+            write_csv(root / f"outputs/preparation/{name}_audit.csv", audit)
         config_path = root / "config/preparation.json"
         config_path.parent.mkdir()
         lf_config = PREPARATION_CONFIG_PATH.read_bytes().replace(b"\r\n", b"\n")
@@ -91,7 +92,21 @@ class FullPreparedTests(TestCase):
             MAPPING_SHA256=fixture_checksum,
         ))
 
-        _, manifest_path, manifest = save_full_prepared(self.selection, self.cohort, project_root=root)
+        return root, config_path, lf_config, crlf_config, cleaning
+
+    def test_export_rejects_stale_feature_audit_before_publishing(self):
+        root, _, _, _, cleaning = self.save_fixture()
+        tampered = self.selection.audit.copy()
+        tampered.loc[tampered["column"].eq("weight"), "reason"] = "Tampered reason."
+        write_csv(root / "outputs/preparation/feature_audit.csv", tampered, overwrite=True)
+        with self.assertRaisesRegex(ValueError, "feature_audit.csv differs"):
+            save_full_prepared(self.selection, self.cohort, project_root=root, cleaning=cleaning)
+        self.assertFalse((root / "data/processed/full_prepared.csv").exists())
+        self.assertFalse((root / "outputs/preparation/preparation_manifest.json").exists())
+
+    def test_export_reuses_equivalent_manifest_and_rejects_changes(self):
+        root, config_path, lf_config, crlf_config, cleaning = self.save_fixture()
+        _, manifest_path, manifest = save_full_prepared(self.selection, self.cohort, project_root=root, cleaning=cleaning)
         self.assertEqual(manifest["configuration"]["sha256"], sha256(lf_config).hexdigest())
 
         configurations = (
@@ -104,7 +119,7 @@ class FullPreparedTests(TestCase):
                 write_json(manifest_path, manifest, overwrite=True)
                 config_path.write_bytes(checkout)
                 earlier_bytes = manifest_path.read_bytes()
-                _, _, saved = save_full_prepared(self.selection, self.cohort, project_root=root)
+                _, _, saved = save_full_prepared(self.selection, self.cohort, project_root=root, cleaning=cleaning)
                 self.assertEqual(saved, manifest)
                 self.assertEqual(manifest_path.read_bytes(), earlier_bytes)
 
@@ -112,7 +127,7 @@ class FullPreparedTests(TestCase):
         write_json(manifest_path, manifest, overwrite=True)
         earlier_bytes = manifest_path.read_bytes()
         with self.assertRaisesRegex(FileExistsError, "preparation_manifest"):
-            save_full_prepared(self.selection, self.cohort, project_root=root)
+            save_full_prepared(self.selection, self.cohort, project_root=root, cleaning=cleaning)
         self.assertEqual(manifest_path.read_bytes(), earlier_bytes)
 
         manifest["statistics"]["rows"] -= 1
@@ -122,5 +137,5 @@ class FullPreparedTests(TestCase):
         config["cohort"]["excluded_discharge_codes"].remove("21")
         write_json(config_path, config, overwrite=True)
         with self.assertRaisesRegex(FileExistsError, "preparation_manifest"):
-            save_full_prepared(self.selection, self.cohort, project_root=root)
+            save_full_prepared(self.selection, self.cohort, project_root=root, cleaning=cleaning)
         self.assertEqual(manifest_path.read_bytes(), earlier_bytes)
