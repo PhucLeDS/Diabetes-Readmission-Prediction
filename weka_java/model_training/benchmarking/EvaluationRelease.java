@@ -21,7 +21,7 @@ public final class EvaluationRelease {
     static final String EVALUATION_SPLIT = "test_for_train_validation";
     private static final String DATASET = "readmission_final";
 
-    public record Verified(JsonObject manifest, JsonObject modelSelection, CsvTable validationResults,
+    public record Verified(JsonObject manifest, JsonObject modelSelection, JsonObject finalDataset, CsvTable validationResults,
                            CsvTable testResults, CsvTable confusionMatrix) {}
 
     private EvaluationRelease() {}
@@ -51,7 +51,7 @@ public final class EvaluationRelease {
         var evaluated = verifyFinalScope(files, finalRelease, selection);
         verifyResults(scores, matrix, evaluated, selection);
         files.verifyUnchanged();
-        return new Verified(report, selection.modelSelection(), selection.validationResults(), scores, matrix);
+        return new Verified(report, selection.modelSelection(), finalRelease, selection.validationResults(), scores, matrix);
     }
 
     private static boolean versionOne(JsonObject object) {
