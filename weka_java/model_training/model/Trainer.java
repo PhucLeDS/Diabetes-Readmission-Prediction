@@ -25,6 +25,9 @@ public final class Trainer {
     /** One model setting: how to build it, and whether it needs one-hot encoding / class balancing. */
     public record Candidate(String model, String params, Supplier<Classifier> make, boolean oneHot, boolean balance) {}
 
+    /** The fitted classifier and the data, including weights, used to fit it. */
+    public record Fitted(Classifier classifier, Instances trainingData) {}
+
     private Trainer() {}
 
     /** Every model and the settings the tuner tries for it. Add a model or a setting here. */
@@ -79,6 +82,10 @@ public final class Trainer {
 
     /** Fit one setting on the training split. Class balancing, if on, reweights a copy of train only. */
     public static Classifier train(Candidate c, Instances train) throws Exception {
+        return trainWithData(c, train).classifier();
+    }
+
+    public static Fitted trainWithData(Candidate c, Instances train) throws Exception {
         Instances data = train;
         if (c.balance()) {
             ClassBalancer balancer = new ClassBalancer();
@@ -87,6 +94,6 @@ public final class Trainer {
         }
         Classifier model = Encoder.encode(c.make().get(), c.oneHot());
         model.buildClassifier(data);
-        return model;
+        return new Fitted(model, data);
     }
 }

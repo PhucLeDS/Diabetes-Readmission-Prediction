@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -52,9 +53,9 @@ public final class Benchmark {
         Path root = positional.isEmpty() ? Path.of(".") : Path.of(positional.getFirst());
         if (validationOnly) {
             lockValidation(root);
-            System.out.println("Validation lock verified: " + root.resolve(SELECTION));
+            System.err.println("Validation lock verified: " + root.resolve(SELECTION));
         } else {
-            System.out.println("Benchmark verified: " + run(root));
+            System.err.println("Benchmark verified: " + run(root));
         }
     }
 
@@ -68,7 +69,7 @@ public final class Benchmark {
             return root.resolve(REPORT);
         }
         Verified selected = lockValidation(root);
-        System.out.printf(Locale.ROOT, "Locked from Validation: %s %s threshold=%.3f%n",
+        System.err.printf(Locale.ROOT, "Locked from Validation: %s %s threshold=%.3f%n",
                 selected.candidate().model(), selected.candidate().params(), selected.threshold());
 
         Path finalManifest = root.resolve(FinalDatasetExport.FINAL_MANIFEST);
@@ -96,8 +97,15 @@ public final class Benchmark {
     }
 
     public static Result evaluate(Candidate candidate, double threshold, FinalPair data) throws Exception {
-        var fitted = Trainer.train(candidate, data.trainVal());
-        var predictions = Metrics.predict(fitted, data.test());
+        System.err.printf("[Final Test] %s %s%n", candidate.model(), candidate.params());
+        long start = System.nanoTime();
+        var fitted = Trainer.trainWithData(candidate, data.trainVal());
+        long built = System.nanoTime();
+        var predictions = Metrics.predict(fitted.classifier(), data.test());
+        long tested = System.nanoTime();
+        ExplorerConsole.printEvaluation(System.out, fitted.classifier(),
+                Metrics.forExplorer(fitted.trainingData(), data.test(), predictions),
+                Duration.ofNanos(built - start), Duration.ofNanos(tested - built));
         return new Result(Metrics.score(predictions, data.pos(), threshold),
                 Metrics.confusion(predictions, data.pos(), threshold));
     }

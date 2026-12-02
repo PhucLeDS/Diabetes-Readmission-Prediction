@@ -26,6 +26,17 @@ public final class Metrics {
         return ev;
     }
 
+    /** Reuse the recorded distributions with the training priors used by Explorer. */
+    static Evaluation forExplorer(Instances train, Instances test, Evaluation predictions) throws Exception {
+        Evaluation evaluation = new Evaluation(train);
+        var recorded = predictions.predictions();
+        for (int i = 0; i < test.numInstances(); i++) {
+            NominalPrediction prediction = (NominalPrediction) recorded.get(i);
+            evaluation.evaluateModelOnceAndRecordPrediction(prediction.distribution(), test.instance(i));
+        }
+        return evaluation;
+    }
+
     /**
      * All scores at one threshold. ROC-AUC and PR-AUC come from Weka (its PR area is close to,
      * but not computed exactly like, sklearn's average_precision).
