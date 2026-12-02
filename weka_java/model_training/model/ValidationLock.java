@@ -12,8 +12,11 @@ import shared.ReadmissionTarget;
 public final class ValidationLock {
     public static final String VALIDATION_RESULTS = "outputs/model_training/validation_results.csv";
 
+    private static final List<String> SCOPE_FLAGS =
+            List.of("validation_also_confirmed_rules", "full_cohort_eda_analysis_included_test");
+
     public record Verified(JsonObject development, String developmentSha256, Trainer.Candidate candidate,
-                           double threshold, String sha256) {}
+                           double threshold, String sha256, JsonObject modelSelection, CsvTable validationResults) {}
 
     private ValidationLock() {}
 
@@ -28,6 +31,7 @@ public final class ValidationLock {
         if (!developmentSha.equals(lock.get("development_manifest_sha256").getAsString())
                 || !InputFiles.sha256(comparison).equals(lock.get("validation_results_sha256").getAsString())
                 || !ReadmissionTarget.POSITIVE.equals(lock.get("positive_class").getAsString())
+                || !hasExpectedScope(lock)
                 || !"validation_pr_auc".equals(lock.get("model_selection_metric").getAsString())
                 || !"validation_f1".equals(lock.get("threshold_selection_metric").getAsString())
                 || !Double.isFinite(threshold) || threshold <= 0 || threshold >= 1) {
@@ -41,7 +45,18 @@ public final class ValidationLock {
         var candidate = Trainer.models().getOrDefault(model, List.of()).stream()
                 .filter(option -> option.params().equals(parameters))
                 .findFirst().orElseThrow(() -> new IOException("Locked model setting is unavailable: " + model + " " + parameters));
-        return new Verified(development, developmentSha, candidate, threshold, InputFiles.sha256(lockBytes));
+        return new Verified(development, developmentSha, candidate, threshold, InputFiles.sha256(lockBytes), lock, table);
+    }
+
+    public static boolean hasExpectedScope(JsonObject object) {
+        for (String key : SCOPE_FLAGS) {
+            var value = object.get(key);
+            if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()
+                    || !value.getAsBoolean()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static void verifyWinner(CsvTable table, JsonObject development, JsonObject lock, String model,

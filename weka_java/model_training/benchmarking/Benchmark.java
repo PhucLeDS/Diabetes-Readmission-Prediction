@@ -31,9 +31,9 @@ import weka.core.Instances;
 public final class Benchmark {
     private static final Path VALIDATION = Path.of(ValidationLock.VALIDATION_RESULTS);
     private static final Path SELECTION = Path.of(FinalDatasetExport.MODEL_SELECTION);
-    private static final Path TEST = Path.of("outputs/model_training/test_results.csv");
-    private static final Path CONFUSION = Path.of("outputs/model_training/test_confusion_matrix.csv");
-    private static final Path REPORT = Path.of("outputs/model_training/model_evaluation_manifest.json");
+    private static final Path TEST = Path.of(EvaluationRelease.TEST_RESULTS);
+    private static final Path CONFUSION = Path.of(EvaluationRelease.TEST_CONFUSION);
+    private static final Path REPORT = Path.of(EvaluationRelease.MANIFEST);
     private static final String[] SCORE_COLUMNS = {"dataset", "split", "fit_scope", "rows", "positive_rows",
             "positive_class", "base_rate", "model", "parameters", "threshold",
             "pr_auc", "roc_auc", "precision", "recall", "f1", "accuracy", "brier"};
@@ -61,6 +61,12 @@ public final class Benchmark {
     /** Returns the completed report manifest. Retries reuse an existing verified model lock. */
     public static Path run(Path projectRoot) throws Exception {
         Path root = projectRoot.toAbsolutePath().normalize();
+        if (Files.exists(root.resolve(REPORT))) {
+            EvaluationRelease.verify(root);
+            DataLoader.loadDevelopment(root);
+            DataLoader.loadFinal(root);
+            return root.resolve(REPORT);
+        }
         Verified selected = lockValidation(root);
         System.out.printf(Locale.ROOT, "Locked from Validation: %s %s threshold=%.3f%n",
                 selected.candidate().model(), selected.candidate().params(), selected.threshold());
@@ -70,14 +76,9 @@ public final class Benchmark {
             FinalDatasetExport.exportFinal(root);
         }
         FinalPair finalData = DataLoader.loadFinal(root);
-        if (Files.isRegularFile(root.resolve(REPORT))) {
-            verifyCompleted(root, selected, selected.developmentSha256());
-            return root.resolve(REPORT);
-        }
-
         Result result = evaluate(selected.candidate(), selected.threshold(), finalData);
         publishTest(root, selected.developmentSha256(), selected, finalData, result);
-        verifyCompleted(root, selected, selected.developmentSha256());
+        EvaluationRelease.verify(root);
         return root.resolve(REPORT);
     }
 
@@ -151,7 +152,7 @@ public final class Benchmark {
     private static void publishTest(Path root, String developmentSha, Verified selection,
             FinalPair data, Result result) throws IOException {
         var scores = new ProfileTable(SCORE_COLUMNS);
-        scores.add(scoreRow("test", "train_validation", data.test(), data.pos(),
+        scores.add(scoreRow("test", EvaluationRelease.FIT_SCOPE, data.test(), data.pos(),
                 selection.candidate(), selection.threshold(), result.scores()).toArray());
         var confusion = new ProfileTable("actual_class", "predicted_class", "rows");
         var counts = result.confusion();
@@ -164,7 +165,7 @@ public final class Benchmark {
         var report = new JsonObject();
         report.addProperty("manifest_version", 1);
         report.addProperty("dataset", "readmission_final");
-        report.addProperty("evaluation_file", "test_for_train_validation");
+        report.addProperty("evaluation_file", EvaluationRelease.EVALUATION_SPLIT);
         report.addProperty("development_manifest_sha256", developmentSha);
         report.addProperty("final_manifest_sha256", data.manifestSha256());
         report.addProperty("model_selection_sha256", selection.sha256());
@@ -178,26 +179,6 @@ public final class Benchmark {
         artifacts.put(CONFUSION, matrix);
         artifacts.put(REPORT, json(report));
         ArtifactBundle.write(root, artifacts, false);
-    }
-
-    private static void verifyCompleted(Path root, Verified selected, String developmentSha) throws IOException {
-        var report = InputFiles.json(Files.readAllBytes(root.resolve(REPORT)));
-        if (report.get("manifest_version").getAsInt() != 1
-                || !check(selected.sha256(), report, "model_selection_sha256")
-                || !check(developmentSha, report, "development_manifest_sha256")
-                || !check(pathHash(root, Path.of(FinalDatasetExport.FINAL_MANIFEST)), report, "final_manifest_sha256")
-                || !check(pathHash(root, TEST), report, "test_results_sha256")
-                || !check(pathHash(root, CONFUSION), report, "test_confusion_matrix_sha256")) {
-            throw new IOException("Existing Test report differs from the locked evaluation.");
-        }
-    }
-
-    private static boolean check(String actual, JsonObject object, String key) {
-        return actual.equals(object.get(key).getAsString());
-    }
-
-    private static String pathHash(Path root, Path relative) throws IOException {
-        return InputFiles.sha256(Files.readAllBytes(root.resolve(relative)));
     }
 
     private static List<Object> scoreRow(String split, String fitScope, Instances data, int pos,

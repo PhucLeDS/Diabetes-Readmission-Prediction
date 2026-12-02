@@ -32,6 +32,8 @@ class ValidationLockTest {
         lock.addProperty("validation_pr_auc", 0.7);
         lock.addProperty("validation_f1", 0.6);
         lock.addProperty("positive_class", "readmitted");
+        lock.addProperty("validation_also_confirmed_rules", true);
+        lock.addProperty("full_cohort_eda_analysis_included_test", true);
         lock.addProperty("development_manifest_sha256", InputFiles.sha256(Files.readAllBytes(development)));
 
         String results = """
