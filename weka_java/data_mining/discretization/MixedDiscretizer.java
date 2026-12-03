@@ -18,7 +18,7 @@ public final class MixedDiscretizer {
 
     public enum Strategy { DOMAIN_BASED, EQUAL_FREQUENCY, OPTIMIZED_BINS }
 
-    public record FeatureSpec(Strategy strategy, int requestedBins, double[] domainCuts, String unit) {
+    public record FeatureSpec(Strategy strategy, int requestedBins, double[] domainCuts, String unit, String pluralUnit) {
         public FeatureSpec {
             domainCuts = domainCuts == null ? null : domainCuts.clone();
         }
@@ -28,14 +28,14 @@ public final class MixedDiscretizer {
     private static final Map<String, FeatureSpec> CONFIG;
     static {
         Map<String, FeatureSpec> c = new LinkedHashMap<>();
-        c.put("time_in_hospital", new FeatureSpec(Strategy.DOMAIN_BASED, 4, new double[]{2.5, 5.5, 9.5}, "ngày"));
-        c.put("num_lab_procedures", new FeatureSpec(Strategy.EQUAL_FREQUENCY, 5, null, "xét nghiệm"));
-        c.put("num_procedures", new FeatureSpec(Strategy.DOMAIN_BASED, 4, new double[]{0.5, 1.5, 2.5}, "thủ thuật"));
-        c.put("num_medications", new FeatureSpec(Strategy.EQUAL_FREQUENCY, 5, null, "thuốc"));
-        c.put("number_outpatient", new FeatureSpec(Strategy.DOMAIN_BASED, 4, new double[]{0.5, 1.5, 2.5}, "lần ngoại trú"));
-        c.put("number_emergency", new FeatureSpec(Strategy.DOMAIN_BASED, 4, new double[]{0.5, 1.5, 2.5}, "lần cấp cứu"));
-        c.put("number_inpatient", new FeatureSpec(Strategy.DOMAIN_BASED, 4, new double[]{0.5, 1.5, 2.5}, "lần nhập viện"));
-        c.put("number_diagnoses", new FeatureSpec(Strategy.OPTIMIZED_BINS, 10, null, "chẩn đoán"));
+        c.put("time_in_hospital", new FeatureSpec(Strategy.DOMAIN_BASED, 4, new double[]{2.5, 5.5, 9.5}, "day", "days"));
+        c.put("num_lab_procedures", new FeatureSpec(Strategy.EQUAL_FREQUENCY, 5, null, "lab procedure", "lab procedures"));
+        c.put("num_procedures", new FeatureSpec(Strategy.DOMAIN_BASED, 4, new double[]{0.5, 1.5, 2.5}, "procedure", "procedures"));
+        c.put("num_medications", new FeatureSpec(Strategy.EQUAL_FREQUENCY, 5, null, "medication", "medications"));
+        c.put("number_outpatient", new FeatureSpec(Strategy.DOMAIN_BASED, 4, new double[]{0.5, 1.5, 2.5}, "outpatient visit", "outpatient visits"));
+        c.put("number_emergency", new FeatureSpec(Strategy.DOMAIN_BASED, 4, new double[]{0.5, 1.5, 2.5}, "emergency visit", "emergency visits"));
+        c.put("number_inpatient", new FeatureSpec(Strategy.DOMAIN_BASED, 4, new double[]{0.5, 1.5, 2.5}, "inpatient visit", "inpatient visits"));
+        c.put("number_diagnoses", new FeatureSpec(Strategy.OPTIMIZED_BINS, 10, null, "diagnosis", "diagnoses"));
         CONFIG = Collections.unmodifiableMap(c);
     }
 

@@ -2,6 +2,7 @@
 import argparse
 import csv
 import hashlib
+import io
 import json
 from decimal import Decimal, InvalidOperation
 from html.parser import HTMLParser
@@ -22,6 +23,15 @@ DATASET_SCOPES = {
     "test_for_train_validation": "train_validation",
 }
 DISCRETIZATION_MANIFEST = "data/weka/discretized/discretization_manifest.json"
+DISCRETIZATION_TABLES = {
+    "discretization_cut_points.csv", "discretization_bin_summary.csv",
+    "readmission_rates_by_bin.csv", "discretization_split_audit.csv",
+}
+RULE_FLAGS = tuple(f"rule_{i:02d}" for i in range(1, 6))
+REPORT_FINDINGS = {
+    "validation-bin-readmission": "discretization",
+    "final-test-summary": "model-training",
+}
 
 # The expected title and evidence table identify each figure independently of its position.
 EDA_FIGURES = {
@@ -66,6 +76,8 @@ class ReportLinks(HTMLParser):
         self.figures = []
         self.figure_titles = {}
         self.overview = {}
+        self.findings = {}
+        self.finding_id = None
         self.table = self.row = self.figure = None
         self.capture = None
         self.label = None
@@ -101,6 +113,10 @@ class ReportLinks(HTMLParser):
                 and self.anchor not in self.figure_titles and tag in {"h2", "summary"}):
             self.capture = tag
             self.content = []
+        elif tag == "p" and self.panel is not None and REPORT_FINDINGS.get(attrs.get("id")) == self.panel:
+            self.finding_id = attrs["id"]
+            self.capture = tag
+            self.content = []
         elif (tag in {"caption", "td", "th", "figcaption"}
                 or (self.panel == "overview" and tag in {"dt", "dd"})):
             self.capture = tag
@@ -122,6 +138,9 @@ class ReportLinks(HTMLParser):
                 self.figure["caption"] = text
             elif tag in {"h2", "summary"}:
                 self.figure_titles[self.anchor] = text
+            elif tag == "p":
+                self.findings[self.finding_id] = text
+                self.finding_id = None
             elif tag == "dt":
                 self.label = text
             elif tag == "dd":
@@ -232,6 +251,8 @@ def verify_report(root, repo, tables, figures):
     check(data_links == expected, f"{page}: final dataset and Discretization links differ")
     check(root / "report.css" in linked, f"{page}: missing local stylesheet")
     verify_figure_links(parser, root)
+    verify_discretization(parser, repo)
+    verify_clustering_tables(parser, repo)
     verify_model_tables(parser, repo)
 
 
@@ -246,6 +267,7 @@ def verify_dataset_rows(parser, root, repo):
     rows = parser.tables["final-dataset", "Matching training and evaluation files"]
     check(len(rows) == 1 + len(splits), "Final Dataset report row count differs")
     paths = set()
+    flags = [["file", "training file", *(flag.replace("_", " ") for flag in RULE_FLAGS)]]
     for row, (name, scope) in zip(rows[1:], DATASET_SCOPES.items()):
         split = splits[name]
         source_split = "test" if name == "test_for_train_validation" else name
@@ -262,6 +284,10 @@ def verify_dataset_rows(parser, root, repo):
         check([local_path(root, url) for url in row["links"]] == expected,
               f"Final Dataset report links differ for {name}")
         paths.update(expected)
+        counts = split["flag_1_counts"]
+        check(set(counts) == set(RULE_FLAGS), f"Final Dataset flag inventory differs for {name}")
+        flags.append([name, scope, *(f"{counts[flag]:,}" for flag in RULE_FLAGS)])
+    verify_table(parser, "final-dataset", "Rule flag counts by export", flags)
     return paths
 
 
@@ -294,7 +320,62 @@ def load_json(repo, path):
 
 
 def verify_digest(path, expected):
-    check(hashlib.sha256(path.read_bytes()).hexdigest() == expected, f"Report source checksum differs: {path}")
+    content = path.read_bytes()
+    check(hashlib.sha256(content).hexdigest() == expected, f"Report source checksum differs: {path}")
+    return content
+
+
+def verify_table(parser, section, caption, expected):
+    rows = parser.tables.get((section, caption), ())
+    check([row["cells"] for row in rows] == expected, f"Report table differs: {caption}")
+
+
+def read_table(path, content=None):
+    if content is None:
+        content = path.read_bytes()
+    with io.StringIO(content.decode("utf-8"), newline="") as stream:
+        source = csv.DictReader(stream, strict=True)
+        return source.fieldnames, list(source)
+
+
+def table_cells(header, records):
+    return [[column.replace("_", " ") for column in header],
+            *[[compact(row[column]) for column in header] for row in records]]
+
+
+def verify_discretization(parser, repo):
+    manifest = load_json(repo, DISCRETIZATION_MANIFEST)
+    check(manifest["manifest_version"] == 1 and manifest["fit_split"] == "train"
+          and set(manifest["splits"]) == {"train", "validation"}
+          and set(manifest["table_sha256"]) == DISCRETIZATION_TABLES, "Invalid Discretization handoff")
+    verify_digest(repo / "outputs/preparation/arff_export_audit.json", manifest["preparation_arff_audit_sha256"])
+    folder = repo / "outputs/data_mining"
+    tables = {folder / name: verify_digest(folder / name, digest)
+              for name, digest in manifest["table_sha256"].items()}
+    cuts_path = folder / "discretization_cut_points.csv"
+    header, cuts = read_table(cuts_path, tables[cuts_path])
+    verify_table(parser, "discretization", "Cut points by feature", table_cells(header, cuts))
+    rates_path = folder / "readmission_rates_by_bin.csv"
+    _, rates = read_table(rates_path, tables[rates_path])
+    rate, = [row for row in rates if (row["feature"], row["bin_id"], row["split"])
+             == ("number_inpatient", "bin_3", "Validation")]
+    positives, count = int(rate["positive_count"]), int(rate["count"])
+    expected = (
+        f"On Validation, {positives:,} of {count:,} patients with at least three recorded prior inpatient visits "
+        f"had a recorded readmission ({float(rate['positive_rate_pct']):.2f}%)."
+    )
+    check(parser.findings.get("validation-bin-readmission") == expected,
+          "Discretization finding differs from the verified readmission rates")
+
+
+def verify_clustering_tables(parser, repo):
+    folder = repo / "outputs/data_mining"
+    for filename, caption in [
+        ("clustering_fit.csv", "K-means initialization results by fit scope"),
+        ("cluster_profiles.csv", "Cluster profiles by fit scope and scored split"),
+    ]:
+        header, rows = read_table(folder / filename)
+        verify_table(parser, "clustering", caption, table_cells(header, rows))
 
 
 def verify_model_tables(parser, repo):
@@ -303,6 +384,7 @@ def verify_model_tables(parser, repo):
     verify_digest(repo / f"{folder}/model_selection.json", evaluation["model_selection_sha256"])
     verify_digest(repo / "outputs/data_mining/final_dataset_manifest.json", evaluation["final_manifest_sha256"])
     model = load_json(repo, f"{folder}/model_selection.json")
+    verified_records = {}
     for caption, filename, digest, columns in (
         ("Validation comparison", "validation_results.csv", model["validation_results_sha256"],
          ["model", "parameters", "rows", "threshold", "pr_auc", "roc_auc", "precision", "recall", "f1", "selected"]),
@@ -310,14 +392,9 @@ def verify_model_tables(parser, repo):
         ("Final Test confusion matrix", "test_confusion_matrix.csv", evaluation["test_confusion_matrix_sha256"], None),
     ):
         path = repo / folder / filename
-        verify_digest(path, digest)
-        with path.open(encoding="utf-8", newline="") as stream:
-            source = csv.DictReader(stream, strict=True)
-            header = columns or source.fieldnames
-            expected = [[column.replace("_", " ") for column in header]]
-            expected.extend([compact(row[column]) for column in header] for row in source)
-        rows = parser.tables["model-training", caption]
-        check([row["cells"] for row in rows] == expected, f"Model report table differs from {filename}")
+        header, records = read_table(path, verify_digest(path, digest))
+        verified_records[filename] = records
+        verify_table(parser, "model-training", caption, table_cells(columns or header, records))
 
     preparation = load_json(repo, "outputs/preparation/preparation_manifest.json")
     cohort = preparation["cohort"]["flow"][2]
@@ -326,8 +403,23 @@ def verify_model_tables(parser, repo):
     schema = release["schemas"]["train"]
     verify_digest(repo / schema["path"], schema["sha256"])
     predictors = len(load_json(repo, schema["path"])["columns"]) - 1
-    with (repo / folder / "test_results.csv").open(encoding="utf-8", newline="") as stream:
-        pr_auc = float(next(csv.DictReader(stream, strict=True))["pr_auc"])
+    result, = verified_records["test_results.csv"]
+    pr_auc = float(result["pr_auc"])
+    matrix = verified_records["test_confusion_matrix.csv"]
+    positive = result["positive_class"]
+    alerts = sum(int(row["rows"]) for row in matrix if row["predicted_class"] == positive)
+    false_positives = sum(int(row["rows"]) for row in matrix
+                          if row["predicted_class"] == positive and row["actual_class"] != positive)
+    patients_test = int(result["rows"])
+    negatives_test = patients_test - int(result["positive_rows"])
+    expected_summary = (
+        f"Final Test PR-AUC was {pr_auc:.4f}, with a recorded readmission prevalence of {float(result['base_rate']):.2%}. "
+        f"At the locked threshold, {alerts:,} of {patients_test:,} patients ({alerts / patients_test:.2%}) "
+        f"were flagged, including {false_positives:,} false positives. "
+        f"Recall was {float(result['recall']):.2%} and specificity was {(negatives_test - false_positives) / negatives_test:.2%}."
+    )
+    check(parser.findings.get("final-test-summary") == expected_summary,
+          "Final Test summary differs from the verified results and confusion matrix")
     expected_overview = {
         "Prepared cohort": f"{patients:,} Patients in the full cohort",
         "Recorded readmission": f"{readmitted / patients:.2%} {readmitted:,} patients in the full cohort",

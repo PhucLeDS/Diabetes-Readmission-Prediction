@@ -142,7 +142,7 @@ public final class DiscretizationRunner {
                 long valCount = validation.counts()[bin];
                 rows.add(feature, entry.getValue().strategy().name().toLowerCase(java.util.Locale.ROOT),
                         Integer.toString(entry.getValue().requestedBins()), Integer.toString(cuts.length + 1), formatCuts(cuts), binId,
-                        interval(cuts, bin), displayName(entry.getValue().unit(), cuts, bin),
+                        interval(cuts, bin), displayName(entry.getValue(), cuts, bin),
                         Long.toString(trainCount), pct(trainCount, train.total()),
                         Long.toString(valCount), pct(valCount, validation.total()));
             }
@@ -192,7 +192,7 @@ public final class DiscretizationRunner {
                 BinCounts stats = counts.get(feature.getKey()).get(split);
                 for (int bin = 0; bin < stats.counts().length; bin++) {
                     long count = stats.counts()[bin], positive = stats.positives()[bin];
-                    rows.add(feature.getKey(), "bin_" + bin, interval(cuts, bin), displayName(spec.unit(), cuts, bin), split,
+                    rows.add(feature.getKey(), "bin_" + bin, interval(cuts, bin), displayName(spec, cuts, bin), split,
                             Long.toString(count), Long.toString(positive), pct(positive, count),
                             pct(count, stats.total()), pct(stats.totalPositive(), stats.total()));
                 }
@@ -228,14 +228,14 @@ public final class DiscretizationRunner {
         return "[" + lower + ", " + upper + ")";
     }
 
-    private static String displayName(String unit, double[] cuts, int bin) {
+    private static String displayName(MixedDiscretizer.FeatureSpec spec, double[] cuts, int bin) {
         Integer low = bin == 0 ? null : (int) Math.ceil(cuts[bin - 1]);
         Integer high = bin == cuts.length ? null : (int) Math.ceil(cuts[bin]) - 1;
-        if (low == null && high == null) return "Tất cả giá trị";
-        if (low == null) return "≤" + high + " " + unit;
-        if (high == null) return "≥" + low + " " + unit;
-        if (low.equals(high)) return low + " " + unit;
-        return low + "–" + high + " " + unit;
+        if (low == null && high == null) return "All values";
+        if (low == null) return "≤" + high + " " + spec.pluralUnit();
+        if (high == null) return "≥" + low + " " + spec.pluralUnit();
+        if (low.equals(high)) return low + " " + (low == 1 ? spec.unit() : spec.pluralUnit());
+        return low + "–" + high + " " + spec.pluralUnit();
     }
 
     private static String formatCuts(double[] cuts) {

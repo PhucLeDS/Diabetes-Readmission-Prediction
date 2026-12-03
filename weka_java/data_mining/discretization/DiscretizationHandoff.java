@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,9 +18,9 @@ import weka.core.Instances;
 /** Binds the two discretized splits and their human-readable bins to one verified Preparation export. */
 public final class DiscretizationHandoff {
     public static final String MANIFEST = "discretization_manifest.json";
-    static final String CUT_POINTS = "discretization_cut_points.csv";
+    public static final String CUT_POINTS = "discretization_cut_points.csv";
     static final String BIN_SUMMARY = "discretization_bin_summary.csv";
-    static final String RATES = "readmission_rates_by_bin.csv";
+    public static final String RATES = "readmission_rates_by_bin.csv";
     static final String SPLIT_AUDIT = "discretization_split_audit.csv";
     private static final List<String> TABLES = List.of(CUT_POINTS, BIN_SUMMARY, RATES, SPLIT_AUDIT);
 
@@ -55,27 +56,42 @@ public final class DiscretizationHandoff {
     /** Verifies the complete release before returning the data used for mining. */
     public static Development load(Path directory, Path tablesDirectory, InputFiles inputs) throws IOException {
         JsonObject manifest = readManifest(directory, inputs);
+        var datasets = InputFiles.json(readPreparationAudit(inputs, manifest)).getAsJsonObject("datasets");
+        Instances train = readSplit(directory, "train", inputs, manifest, datasets);
+        Instances validation = readSplit(directory, "validation", inputs, manifest, datasets);
+        ArffFiles.requireSameHeader(train, validation, "Discretized Validation");
+        return new Development(train, validation, readTables(tablesDirectory, inputs, manifest).get(BIN_SUMMARY));
+    }
+
+    /** Reads report tables after verifying their origin and exact bytes, without loading model rows. */
+    public static Map<String, byte[]> loadTables(Path directory, Path tablesDirectory, InputFiles inputs)
+            throws IOException {
+        JsonObject manifest = readManifest(directory, inputs);
+        readPreparationAudit(inputs, manifest);
+        return readTables(tablesDirectory, inputs, manifest);
+    }
+
+    private static byte[] readPreparationAudit(InputFiles inputs, JsonObject manifest) throws IOException {
         byte[] audit = inputs.read(PreparationSplits.ARFF_AUDIT_PATH);
         if (!InputFiles.sha256(audit).equals(manifest.get("preparation_arff_audit_sha256").getAsString())) {
             throw new IOException("Discretization belongs to a different Preparation ARFF audit.");
         }
-        var datasets = InputFiles.json(audit).getAsJsonObject("datasets");
-        Instances train = readSplit(directory, "train", inputs, manifest, datasets);
-        Instances validation = readSplit(directory, "validation", inputs, manifest, datasets);
-        ArffFiles.requireSameHeader(train, validation, "Discretized Validation");
+        return audit;
+    }
+
+    private static Map<String, byte[]> readTables(Path tablesDirectory, InputFiles inputs, JsonObject manifest)
+            throws IOException {
         var digests = manifest.getAsJsonObject("table_sha256");
-        byte[] binSummary = null;
+        var tables = new LinkedHashMap<String, byte[]>();
         for (String name : TABLES) {
             Path path = tablesDirectory.resolve(name);
             byte[] bytes = inputs.read(path.toString());
             if (!InputFiles.sha256(bytes).equals(digests.get(name).getAsString())) {
                 throw new IOException("Discretization table checksum differs: " + path);
             }
-            if (BIN_SUMMARY.equals(name)) {
-                binSummary = bytes;
-            }
+            tables.put(name, bytes);
         }
-        return new Development(train, validation, binSummary);
+        return Map.copyOf(tables);
     }
 
     private static JsonObject readManifest(Path directory, InputFiles inputs) throws IOException {

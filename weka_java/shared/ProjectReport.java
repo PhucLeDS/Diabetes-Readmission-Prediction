@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,6 +22,10 @@ import static shared.StaticReport.escape;
 
 /** Publishes the project report using the established phase exports. */
 public final class ProjectReport {
+    private static final List<String> FINAL_SPLITS =
+            List.of("train", "validation", "test", "train_validation", "test_for_train_validation");
+    private static final List<String> RULE_FLAGS = List.of("rule_01", "rule_02", "rule_03", "rule_04", "rule_05");
+
     private final Path root;
     private final Path output;
 
@@ -51,6 +56,13 @@ public final class ProjectReport {
         if (!output.getRoot().equals(root.getRoot())) {
             throw new IOException("The offline report must be on the same filesystem root as the repository.");
         }
+        var inputs = new InputFiles(root);
+        Path discretized = root.resolve("data/weka/discretized");
+        var discretization = DiscretizationHandoff.loadTables(discretized, source("data_mining"), inputs);
+        String cutPointsPath = "data_mining/" + DiscretizationHandoff.CUT_POINTS;
+        String ratesPath = "data_mining/" + DiscretizationHandoff.RATES;
+        var cuts = CsvTable.parse(InputFiles.text(discretization.get(DiscretizationHandoff.CUT_POINTS)), cutPointsPath);
+        var rates = CsvTable.parse(InputFiles.text(discretization.get(DiscretizationHandoff.RATES)), ratesPath);
         var evaluation = EvaluationRelease.verify(root);
         var cohort = CohortLoader.load(root);
         var navigation = new LinkedHashMap<String, String>();
@@ -72,10 +84,10 @@ public final class ProjectReport {
 
         navigation.put("discretization", "Discretization");
         sections.put("discretization", heading("Discretization", "Fit on Train · Applied to Train and Validation")
-                + discretizationFinding()
-                + table("Cut points by feature", "data_mining/discretization_cut_points.csv")
-                + "<p class=\"sources\">" + link(root.resolve("data/weka/discretized")
-                        .resolve(DiscretizationHandoff.MANIFEST), "Verified split handoff") + "</p>"
+                + discretizationFinding(cuts, rates)
+                + table("Cut points by feature", cutPointsPath, cuts)
+                + "<p class=\"sources\">" + link(discretized.resolve(DiscretizationHandoff.MANIFEST),
+                        "Verified split handoff") + "</p>"
                 + sources("data_mining", "discretization_bin_summary.csv", "discretization_split_audit.csv",
                 "readmission_rates_by_bin.csv"));
 
@@ -92,8 +104,8 @@ public final class ProjectReport {
         navigation.put("clustering", "Clustering");
         sections.put("clustering", heading("Clustering", "Five clusters · Separate fits on Train and Train + Validation")
                 + clusteringFinding(datasets)
-                + table("K-means initialization and fit results (Train fit)", "data_mining/clustering_fit.csv")
-                + table("Train and Validation profiles from the Train fit", "data_mining/cluster_profiles.csv")
+                + table("K-means initialization results by fit scope", "data_mining/clustering_fit.csv")
+                + table("Cluster profiles by fit scope and scored split", "data_mining/cluster_profiles.csv")
                 + sources("data_mining", "final_dataset_manifest.json"));
 
         navigation.put("feature-selection", "Feature Selection");
@@ -107,7 +119,7 @@ public final class ProjectReport {
                 + "Each flag is 1 when the row matches the rule conditions, and 0 otherwise. "
                 + "Choose the evaluation file that matches the training file and its fitted transformations.</p>"
                 + datasetLinks(datasets)
-                + table("Rule flag counts by export", "data_mining/rule_flag_counts.csv")
+                + table("Rule flag counts by export", datasetFlagCounts(datasets))
                 + sources("data_mining", "final_dataset_manifest.json", "readmission_development_manifest.json"));
 
         navigation.put("model-training", "Model Training");
@@ -121,6 +133,7 @@ public final class ProjectReport {
 
         sections.put("eda", EdaExport.exportSection(cohort, output, overwrite) + cohortLinks("eda"));
         sections.put("analysis", AnalysisExport.exportSection(root, cohort, output, overwrite) + cohortLinks("analysis"));
+        inputs.verifyUnchanged();
         String html = StaticReport.document(navigation, sections);
         ArtifactBundle.write(output, Map.of(Path.of("index.html"), html.getBytes(StandardCharsets.UTF_8),
                 Path.of("report.css"), StaticReport.stylesheet()), overwrite);
@@ -172,7 +185,7 @@ public final class ProjectReport {
     private String datasetLinks(JsonObject manifest) throws IOException {
         var rows = new StringBuilder();
         var splits = manifest.getAsJsonObject("splits");
-        for (String name : List.of("train", "validation", "test", "train_validation", "test_for_train_validation")) {
+        for (String name : FINAL_SPLITS) {
             var split = splits.getAsJsonObject(name);
             String csv = split.getAsJsonObject("csv").get("path").getAsString();
             String arff = split.getAsJsonObject("arff").get("path").getAsString();
@@ -188,6 +201,20 @@ public final class ProjectReport {
                 """.formatted(rows);
     }
 
+    private static CsvTable datasetFlagCounts(JsonObject manifest) {
+        var splits = manifest.getAsJsonObject("splits");
+        var headers = new ArrayList<>(List.of("file", "training_file"));
+        headers.addAll(RULE_FLAGS);
+        var rows = FINAL_SPLITS.stream().map(name -> {
+            var split = splits.getAsJsonObject(name);
+            var counts = split.getAsJsonObject("flag_1_counts");
+            var row = new ArrayList<>(List.of(name, split.get("fit_scope").getAsString()));
+            RULE_FLAGS.forEach(flag -> row.add(number(counts.get(flag).getAsInt())));
+            return List.copyOf(row);
+        }).toList();
+        return new CsvTable(headers, rows);
+    }
+
     private String cohortLinks(String phase) throws IOException {
         String name = phase + "_manifest.json";
         Path python = output.resolve(phase).resolve("python").resolve(name);
@@ -195,17 +222,16 @@ public final class ProjectReport {
                 + (Files.isRegularFile(python) ? " · " + link(python, "Python export manifest") : "") + "</p>";
     }
 
-    private String discretizationFinding() throws IOException {
-        var cuts = TableRows.of(readTable("data_mining/discretization_cut_points.csv"));
-        var diagnoses = cuts.stream().filter(row -> row.matches("feature", "number_diagnoses")).findFirst().orElseThrow();
-        var rates = TableRows.of(readTable("data_mining/readmission_rates_by_bin.csv"));
-        var inpatient = rates.stream().filter(row -> row.matches("feature", "number_inpatient")
+    private static String discretizationFinding(CsvTable cuts, CsvTable rates) {
+        var diagnoses = TableRows.of(cuts).stream().filter(row -> row.matches("feature", "number_diagnoses"))
+                .findFirst().orElseThrow();
+        var inpatient = TableRows.of(rates).stream().filter(row -> row.matches("feature", "number_inpatient")
                 && row.matches("bin_id", "bin_3") && row.matches("split", "Validation")).findFirst().orElseThrow();
         return """
                 <p>The greedy split for diagnosis counts produced %s bins with an upper limit of %s.
                 It stops when no remaining split meets the Train frequency and gain criteria and uses only predictor counts.
                 Bin intervals include the lower boundary and exclude the upper boundary.\n                The baseline rate uses rows with an observed bin and class in that split.</p>
-                <p>On Validation, %s of %s patients with at least three recorded prior inpatient visits had a recorded
+                <p id="validation-bin-readmission">On Validation, %s of %s patients with at least three recorded prior inpatient visits had a recorded
                 readmission (%s).</p>
                 """.formatted(number(diagnoses.count("actual_bins")), number(diagnoses.count("requested_bins")),
                 number(inpatient.count("positive_count")), number(inpatient.count("count")),
@@ -300,7 +326,7 @@ public final class ProjectReport {
         int rows = result.count("rows");
         int negatives = rows - result.count("positive_rows");
         return String.format(Locale.US, """
-                <p>Final Test PR-AUC was %.4f, with a recorded readmission prevalence of %s.
+                <p id="final-test-summary">Final Test PR-AUC was %.4f, with a recorded readmission prevalence of %s.
                 At the locked threshold, %s of %s patients (%s) were flagged, including %s false positives.
                 Recall was %s and specificity was %s.</p>
                 <p data-validation-confirmed-rules="%s" data-full-cohort-included-test="%s">Validation helped confirm the
@@ -329,6 +355,11 @@ public final class ProjectReport {
     }
 
     private String table(String caption, String path, CsvTable table, String... columns) throws IOException {
+        return table(caption, table, columns) + "<p class=\"sources\">"
+                + link(source(path), "Download source CSV") + "</p>";
+    }
+
+    private static String table(String caption, CsvTable table, String... columns) {
         var headers = columns.length == 0 ? table.columns() : List.of(columns);
         var indices = headers.stream().map(table::column).toList();
         var html = new StringBuilder("<div class=\"table-wrap\"><table><caption>")
@@ -342,8 +373,7 @@ public final class ProjectReport {
             }
             html.append("</tr>");
         }
-        return html.append("</tbody></table></div><p class=\"sources\">")
-                .append(link(source(path), "Download source CSV")).append("</p>").toString();
+        return html.append("</tbody></table></div>").toString();
     }
 
     private JsonObject readJson(String path) throws IOException {
