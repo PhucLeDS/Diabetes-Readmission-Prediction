@@ -8,7 +8,7 @@ import java.util.TreeMap;
 import org.jfree.chart.ChartFactory;
 import org.jfree.data.category.DefaultCategoryDataset;
 
-/** Exports a small example that exercises the data and artifact paths end to end. */
+/** Manual smoke check for the prepared cohort and artifact exports. Run from the test classpath. */
 public final class FoundationSmoke {
     private FoundationSmoke() {}
 

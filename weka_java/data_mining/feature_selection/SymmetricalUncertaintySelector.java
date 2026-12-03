@@ -18,24 +18,9 @@ import weka.filters.unsupervised.attribute.ReplaceMissingValues;
 /**
  * Feature selection by Symmetrical Uncertainty, with the top 20 predictors selected by default.
  *
- * <p>Self-contained: takes plain {@link Instances} with its class index already set, so it does
- * not depend on how the data was loaded. Wire it to {@code model.DataLoader.Data} from the
- * caller, for example:
- * <pre>{@code
- *     DataLoader.Data data = DataLoader.load(dir, "readmitted");
- *
- *     // Development: tune on Train, compare on Validation.
- *     SymmetricalUncertaintySelector devSelector = new SymmetricalUncertaintySelector();
- *     devSelector.fit(data.train());
- *     Instances valSelected = devSelector.transform(data.val());
- *
- *     // Final: refit on Train+Validation, score once on the held-out Test.
- *     SymmetricalUncertaintySelector finalSelector = new SymmetricalUncertaintySelector();
- *     finalSelector.fit(data.trainVal());
- *     Instances testSelected = finalSelector.transform(data.test());
- * }</pre>
- * Scoring, discretisation edges, and the selected set are learned only from the split passed to
- * {@link #fit}; {@link #transform} reuses them without refitting or rescoring.
+ * <p>{@link FeatureSelectionReport} scores the original prepared predictors on Train and
+ * exports {@link #ranking()}. {@link #transform} can apply a fitted selection to a compatible
+ * dataset and returns the original columns selected during fitting.
  */
 public final class SymmetricalUncertaintySelector {
 

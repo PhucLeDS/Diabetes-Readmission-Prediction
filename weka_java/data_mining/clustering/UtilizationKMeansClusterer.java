@@ -16,23 +16,9 @@ import weka.filters.unsupervised.attribute.Standardize;
 /**
  * K-Means with k = 5 on eight numeric utilization and encounter complexity features.
  *
- * <p>Self-contained: takes plain {@link Instances} only, so it does not depend on how the data
- * was loaded. Wire it to {@code model.DataLoader.Data} from the caller, for example:
- * <pre>{@code
- *     DataLoader.Data data = DataLoader.load(dir, "readmitted");
- *
- *     // Development: tune on Train, compare on Validation.
- *     UtilizationKMeansClusterer devClusterer = new UtilizationKMeansClusterer(42);
- *     int[] trainClusters = devClusterer.fitTransform(data.train());
- *     int[] valClusters = devClusterer.transform(data.val());
- *
- *     // Final: refit on Train+Validation, score once on the held-out Test.
- *     UtilizationKMeansClusterer finalClusterer = new UtilizationKMeansClusterer(42);
- *     int[] trainValClusters = finalClusterer.fitTransform(data.trainVal());
- *     int[] testClusters = finalClusterer.transform(data.test());
- * }</pre>
- * Preprocessing (Standardize) and the cluster centroids are learned only from the split passed to
- * {@link #fitTransform}; {@link #transform} reuses them without refitting.
+ * <p>{@link ClusteringReport} fits the scaler and centroids on the prepared Train split and
+ * uses {@link #transform} to assign Validation rows with the fitted model. Its optional
+ * refit uses Train + Validation to report profiles for that fitting scope.
  */
 public final class UtilizationKMeansClusterer {
 
