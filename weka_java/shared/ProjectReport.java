@@ -3,6 +3,7 @@ package shared;
 import analysis.AnalysisExport;
 import benchmarking.EvaluationRelease;
 import discretization.DiscretizationHandoff;
+import data_mining.MiningEvidence;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import eda.EdaExport;
@@ -63,6 +64,10 @@ public final class ProjectReport {
         String ratesPath = "data_mining/" + DiscretizationHandoff.RATES;
         var cuts = CsvTable.parse(InputFiles.text(discretization.get(DiscretizationHandoff.CUT_POINTS)), cutPointsPath);
         var rates = CsvTable.parse(InputFiles.text(discretization.get(DiscretizationHandoff.RATES)), ratesPath);
+        var mining = new LinkedHashMap<String, CsvTable>();
+        for (var evidence : MiningEvidence.values()) {
+            mining.putAll(evidence.read(source("data_mining"), inputs));
+        }
         var evaluation = EvaluationRelease.verify(root);
         var cohort = CohortLoader.load(root);
         var navigation = new LinkedHashMap<String, String>();
@@ -93,25 +98,29 @@ public final class ProjectReport {
 
         navigation.put("pattern-mining", "Pattern Mining");
         sections.put("pattern-mining", heading("Pattern Mining", "Mined on Train · Confirmed on Validation")
-                + patternFinding()
-                + table("Five selected rules", "data_mining/selected_rules.csv", "rule_id", "antecedent_display",
+                + patternFinding(mining)
+                + table("Five selected rules", "data_mining/selected_rules.csv", mining.get("selected_rules.csv"), "rule_id", "antecedent_display",
                 "consequent", "validation_status", "train_antecedent_count", "train_joint_count",
                 "train_support", "train_confidence", "train_lift", "validation_antecedent_count",
                 "validation_joint_count", "validation_support", "validation_confidence", "validation_lift")
                 + sources("data_mining", "association_part1_rules.csv", "association_part2_comparisons.csv",
-                "association_part3_subgroups.csv", "association_part3_subgroups_groups.csv", "rule_flag_counts.csv"));
+                "association_part3_subgroups.csv", "association_part3_subgroups_groups.csv", "rule_flag_counts.csv",
+                MiningEvidence.RULES.manifestName(), MiningEvidence.EXTENSIONS.manifestName(),
+                MiningEvidence.SUBGROUPS.manifestName()));
 
         navigation.put("clustering", "Clustering");
         sections.put("clustering", heading("Clustering", "Five clusters · Separate fits on Train and Train + Validation")
-                + clusteringFinding(datasets)
-                + table("K-means initialization results by fit scope", "data_mining/clustering_fit.csv")
-                + table("Cluster profiles by fit scope and scored split", "data_mining/cluster_profiles.csv")
-                + sources("data_mining", "final_dataset_manifest.json"));
+                + clusteringFinding(datasets, mining.get("cluster_profiles.csv"))
+                + table("K-means initialization results by fit scope", "data_mining/clustering_fit.csv", mining.get("clustering_fit.csv"))
+                + table("Cluster profiles by fit scope and scored split", "data_mining/cluster_profiles.csv", mining.get("cluster_profiles.csv"))
+                + sources("data_mining", "final_dataset_manifest.json", MiningEvidence.CLUSTERING.manifestName()));
 
         navigation.put("feature-selection", "Feature Selection");
         sections.put("feature-selection", heading("Feature Selection", "Ranking fitted on Train")
-                + featureSelectionFinding()
-                + table("Symmetrical uncertainty ranking", "data_mining/feature_selection_ranking.csv"));
+                + featureSelectionFinding(mining.get("feature_selection_ranking.csv"))
+                + table("Symmetrical uncertainty ranking", "data_mining/feature_selection_ranking.csv",
+                        mining.get("feature_selection_ranking.csv"))
+                + sources("data_mining", MiningEvidence.FEATURE_SELECTION.manifestName()));
 
         navigation.put("final-dataset", "Final Dataset");
         sections.put("final-dataset", heading("Final Dataset", "Any Readmission · 38 predictors and class")
@@ -238,16 +247,16 @@ public final class ProjectReport {
                 String.format(Locale.US, "%.2f%%", inpatient.number("positive_rate_pct")));
     }
 
-    private String patternFinding() throws IOException {
+    private String patternFinding(Map<String, CsvTable> mining) {
         var defaults = AssociationSettings.fromArgs(new String[0]);
-        var selected = TableRows.of(readTable("data_mining/selected_rules.csv"));
+        var selected = TableRows.of(mining.get("selected_rules.csv"));
         var rule = selected.stream().filter(row -> row.matches("rule_id", "rule_04")).findFirst().orElseThrow();
-        var expansions = TableRows.of(readTable("data_mining/association_part2_comparisons.csv"));
+        var expansions = TableRows.of(mining.get("association_part2_comparisons.csv"));
         long passed = expansions.stream().filter(row -> row.matches("validation_status", "PASS")).count();
         String bestGain = expansions.stream().mapToDouble(row -> row.number("gain_pp")).filter(Double::isFinite)
                 .max().stream().mapToObj(gain -> String.format(Locale.US, "%.2f points", gain)).findFirst()
                 .orElse("unavailable");
-        var subgroups = TableRows.of(readTable("data_mining/association_part3_subgroups.csv"));
+        var subgroups = TableRows.of(mining.get("association_part3_subgroups.csv"));
         long lowCount = subgroups.stream().filter(row -> row.matches("validation_status", "LOW_VALIDATION_COUNT")).count();
         return String.format(Locale.US, """
                 <p>The default Train criteria require at least %s support and a confidence at least %.0f percentage
@@ -264,11 +273,11 @@ public final class ProjectReport {
                 number((int) passed), number(expansions.size()), bestGain, number((int) lowCount), number(subgroups.size()));
     }
 
-    private String clusteringFinding(JsonObject datasets) throws IOException {
+    private String clusteringFinding(JsonObject datasets, CsvTable clusterProfiles) {
         var fits = datasets.getAsJsonObject("fits");
         var fit = fits.getAsJsonObject("train");
         var refit = fits.getAsJsonObject("train_validation");
-        var profiles = TableRows.of(readTable("data_mining/cluster_profiles.csv")).stream()
+        var profiles = TableRows.of(clusterProfiles).stream()
                 .filter(row -> row.matches("fit_split", "train") && row.matches("split", "train")).toList();
         var outpatient = profiles.stream().max(Comparator.comparingDouble(
                 row -> row.number("mean_number_outpatient"))).orElseThrow();
@@ -300,8 +309,8 @@ public final class ProjectReport {
         throw new IllegalArgumentException("Missing result for selected clustering seed " + seed);
     }
 
-    private String featureSelectionFinding() throws IOException {
-        var ranking = TableRows.of(readTable("data_mining/feature_selection_ranking.csv"));
+    private String featureSelectionFinding(CsvTable scores) {
+        var ranking = TableRows.of(scores);
         var selected = ranking.stream().filter(row -> Boolean.parseBoolean(row.text("selected"))).toList();
         var cutoff = selected.getLast();
         var next = ranking.get(selected.size());
@@ -350,10 +359,6 @@ public final class ProjectReport {
         return html.append("</ul></details>").toString();
     }
 
-    private String table(String caption, String path, String... columns) throws IOException {
-        return table(caption, path, readTable(path), columns);
-    }
-
     private String table(String caption, String path, CsvTable table, String... columns) throws IOException {
         return table(caption, table, columns) + "<p class=\"sources\">"
                 + link(source(path), "Download source CSV") + "</p>";
@@ -378,10 +383,6 @@ public final class ProjectReport {
 
     private JsonObject readJson(String path) throws IOException {
         return JsonParser.parseString(Files.readString(source(path))).getAsJsonObject();
-    }
-
-    private CsvTable readTable(String path) throws IOException {
-        return CsvTable.read(source(path));
     }
 
     private Path source(String path) {

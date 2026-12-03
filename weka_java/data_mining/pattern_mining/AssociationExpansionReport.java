@@ -1,5 +1,7 @@
 package pattern_mining;
 
+import data_mining.MiningEvidence;
+
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -49,7 +51,7 @@ public final class AssociationExpansionReport {
         }
 
         printTopRules(comparisons, settings.topRulesPerGroup(), binLabels);
-        AssociationReportFiles.publish(settings, source, Map.of(output, encodeComparisons(comparisons, binLabels)));
+        AssociationReportFiles.publish(MiningEvidence.EXTENSIONS, settings, source, Map.of(output, encodeComparisons(comparisons, binLabels)));
 
         System.out.println("\n[CSV] " + output);
     }

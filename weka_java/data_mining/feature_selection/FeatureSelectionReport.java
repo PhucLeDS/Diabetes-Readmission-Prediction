@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Map;
-import shared.ArtifactBundle;
+import data_mining.MiningEvidence;
 import shared.InputFiles;
 import shared.ProfileTable;
 
@@ -31,9 +31,8 @@ public final class FeatureSelectionReport {
             ranking.add("train", score.rank, score.feature, score.score, score.selected);
         }
         Path report = output.resolve("feature_selection_ranking.csv");
-        inputs.requireSeparateOutputs(java.util.List.of(report));
-        inputs.verifyUnchanged();
-        ArtifactBundle.writeFiles(Map.of(report, ranking.csv().toCsv().getBytes(StandardCharsets.UTF_8)), overwrite);
+        MiningEvidence.FEATURE_SELECTION.publish(output, inputs,
+                Map.of(report, ranking.csv().toCsv().getBytes(StandardCharsets.UTF_8)), null, false, overwrite);
         System.out.println("Feature Selection ranking: " + report.toAbsolutePath());
     }
 }

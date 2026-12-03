@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import pattern_mining.AssociationApriori.Condition;
-import shared.ArtifactBundle;
+import data_mining.MiningEvidence;
 import shared.CsvTable;
 import shared.InputFiles;
 import pattern_mining.AssociationRuleEvaluation.Metrics;
@@ -62,12 +62,12 @@ final class AssociationReportFiles {
         return table.csv().toCsv().getBytes(StandardCharsets.UTF_8);
     }
 
-    static void publish(AssociationSettings settings, Source source, Map<Path, byte[]> artifacts)
-            throws IOException {
-        source.inputs().requireSeparateOutputs(artifacts.keySet(),
+    static void publish(MiningEvidence report, AssociationSettings settings, Source source,
+                        Map<Path, byte[]> artifacts) throws IOException {
+        Path manifest = settings.inputDirectory().resolve(DiscretizationHandoff.MANIFEST);
+        report.publish(settings.outputCsv().toAbsolutePath().normalize().getParent(), source.inputs(),
+                artifacts, manifest, false, settings.overwrite(),
                 settings.inputDirectory().resolve("test.arff"), SelectedRules.CONFIG_PATH);
-        source.inputs().verifyUnchanged();
-        ArtifactBundle.writeFiles(artifacts, settings.overwrite());
     }
 
     static void appendMetrics(List<Object> row, Metrics metrics, boolean includeTargetCount) {

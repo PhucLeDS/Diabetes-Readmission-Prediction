@@ -1,5 +1,7 @@
 package pattern_mining;
 
+import data_mining.MiningEvidence;
+
 import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
@@ -60,7 +62,7 @@ public final class AssociationRuleReport {
         artifacts.put(selectedOutput, encodeRules(selected.stream().map(SelectedRules.Confirmed::evaluation).toList(),
                 binLabels, "rule_id", selected.stream().map(entry -> entry.entry().id()).toList()));
         artifacts.put(flagsOutput, flagAudit.csv().toCsv().getBytes(StandardCharsets.UTF_8));
-        AssociationReportFiles.publish(settings, source, artifacts);
+        AssociationReportFiles.publish(MiningEvidence.RULES, settings, source, artifacts);
         System.out.println("\n[CSV] " + output);
     }
 

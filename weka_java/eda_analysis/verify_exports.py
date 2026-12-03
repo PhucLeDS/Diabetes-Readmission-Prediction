@@ -252,7 +252,7 @@ def verify_report(root, repo, tables, figures):
     check(root / "report.css" in linked, f"{page}: missing local stylesheet")
     verify_figure_links(parser, root)
     verify_discretization(parser, repo)
-    verify_clustering_tables(parser, repo)
+    verify_mining_tables(parser, repo)
     verify_model_tables(parser, repo)
 
 
@@ -368,14 +368,62 @@ def verify_discretization(parser, repo):
           "Discretization finding differs from the verified readmission rates")
 
 
-def verify_clustering_tables(parser, repo):
+def verify_mining_tables(parser, repo):
     folder = repo / "outputs/data_mining"
-    for filename, caption in [
-        ("clustering_fit.csv", "K-means initialization results by fit scope"),
-        ("cluster_profiles.csv", "Cluster profiles by fit scope and scored split"),
-    ]:
-        header, rows = read_table(folder / filename)
-        verify_table(parser, "clustering", caption, table_cells(header, rows))
+    discretization = "data/weka/discretized/discretization_manifest.json"
+    target = "config/target_mapping.json"
+    preparation = "outputs/preparation/arff_export_audit.json"
+    releases = (
+        ("association_rules", (discretization, target, "config/selected_rules.json"),
+         ("association_part1_rules.csv", "selected_rules.csv", "rule_flag_counts.csv")),
+        ("association_extensions", (discretization, target), ("association_part2_comparisons.csv",)),
+        ("association_subgroups", (discretization, target),
+         ("association_part3_subgroups.csv", "association_part3_subgroups_groups.csv")),
+        ("clustering", (preparation,), ("clustering_fit.csv", "cluster_profiles.csv")),
+        ("feature_selection", (preparation,), ("feature_selection_ranking.csv",)),
+    )
+    tables = {}
+    for report, inputs, filenames in releases:
+        path = folder / f"{report}_manifest.json"
+        manifest = load_json(repo, path)
+        sources = manifest.get("input_sha256", {})
+        digests = manifest.get("table_sha256", {})
+        scope = manifest.get("fit_scope")
+        valid_scopes = {"train", "train_and_train_validation"} if report == "clustering" else {"train"}
+        check(manifest.get("manifest_version") == 1 and scope in valid_scopes
+              and set(sources) == set(inputs) and set(digests) == set(filenames),
+              f"Invalid Mining report manifest: {path}")
+        for source, digest in sources.items():
+            if source.startswith("config/"):
+                data = (repo / source).read_bytes()
+                lf = data.replace(b"\r\n", b"\n")
+                check(digest in {hashlib.sha256(form).hexdigest()
+                                 for form in (data, lf, lf.replace(b"\n", b"\r\n"))},
+                      f"Mining report input checksum differs: {source} ({path})")
+            else:
+                verify_digest(repo / source, digest)
+        for filename, digest in digests.items():
+            csv_path = folder / filename
+            header, rows = read_table(csv_path, verify_digest(csv_path, digest))
+            if report == "clustering":
+                expected = {"train"} if scope == "train" else {"train", "train_validation"}
+                check({row["fit_split"] for row in rows} == expected, f"Clustering fit scope differs: {csv_path}")
+            tables[filename] = (header, rows)
+
+    selected_fields = [
+        "rule_id", "antecedent_display", "consequent", "validation_status",
+        "train_antecedent_count", "train_joint_count", "train_support", "train_confidence", "train_lift",
+        "validation_antecedent_count", "validation_joint_count", "validation_support",
+        "validation_confidence", "validation_lift",
+    ]
+    for filename, section, caption, columns in (
+        ("selected_rules.csv", "pattern-mining", "Five selected rules", selected_fields),
+        ("clustering_fit.csv", "clustering", "K-means initialization results by fit scope", None),
+        ("cluster_profiles.csv", "clustering", "Cluster profiles by fit scope and scored split", None),
+        ("feature_selection_ranking.csv", "feature-selection", "Symmetrical uncertainty ranking", None),
+    ):
+        header, rows = tables[filename]
+        verify_table(parser, section, caption, table_cells(columns or header, rows))
 
 
 def verify_model_tables(parser, repo):

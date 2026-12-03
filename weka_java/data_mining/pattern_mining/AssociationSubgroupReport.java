@@ -1,5 +1,7 @@
 package pattern_mining;
 
+import data_mining.MiningEvidence;
+
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -44,7 +46,7 @@ public final class AssociationSubgroupReport {
         var artifacts = new LinkedHashMap<Path, byte[]>();
         artifacts.put(comparisonOutput, encodeComparisons(result, options, labels));
         artifacts.put(groupOutput, encodeGroups(result, options));
-        AssociationReportFiles.publish(options.settings(), source, artifacts);
+        AssociationReportFiles.publish(MiningEvidence.SUBGROUPS, options.settings(), source, artifacts);
         printSummary(result, options, labels);
 
         System.out.println("\n[CSV comparisons] " + comparisonOutput);

@@ -5,7 +5,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import shared.ArtifactBundle;
+import data_mining.MiningEvidence;
+import shared.CsvTable;
 import shared.InputFiles;
 import shared.ProfileTable;
 import weka.core.Instances;
@@ -28,9 +29,19 @@ public final class ClusteringReport {
         Path input = positional.size() > 0 ? Path.of(positional.get(0)) : Path.of("data", "weka");
         Path output = positional.size() > 1 ? Path.of(positional.get(1)) : Path.of("outputs", "data_mining");
         var inputs = new InputFiles(Path.of("."));
-        var preparation = new PreparationSplits(inputs);
-        var development = preparation.loadDevelopment(input);
         boolean includeRefit = options.contains("--include-refit");
+        var tables = buildTables(new PreparationSplits(inputs), input, includeRefit);
+        var artifacts = new LinkedHashMap<Path, byte[]>();
+        for (var entry : tables.entrySet()) {
+            artifacts.put(output.resolve(entry.getKey()), entry.getValue().toCsv().getBytes(StandardCharsets.UTF_8));
+        }
+        MiningEvidence.CLUSTERING.publish(output, inputs, artifacts, null, includeRefit, options.contains("--overwrite"));
+        System.out.println("Clustering reports: " + output.toAbsolutePath());
+    }
+
+    public static LinkedHashMap<String, CsvTable> buildTables(PreparationSplits preparation, Path input,
+                                                               boolean includeRefit) throws Exception {
+        var development = preparation.loadDevelopment(input);
         Instances trainValidation = includeRefit ? preparation.loadTrainValidation(input) : null;
 
         var fits = new ProfileTable("fit_split", "seed", "requested_k", "actual_clusters",
@@ -44,13 +55,10 @@ public final class ClusteringReport {
             fitAndProfile(fits, profiles, "train_validation", trainValidation);
         }
 
-        var artifacts = new LinkedHashMap<Path, byte[]>();
-        artifacts.put(output.resolve("clustering_fit.csv"), fits.csv().toCsv().getBytes(StandardCharsets.UTF_8));
-        artifacts.put(output.resolve("cluster_profiles.csv"), profiles.csv().toCsv().getBytes(StandardCharsets.UTF_8));
-        inputs.requireSeparateOutputs(artifacts.keySet());
-        inputs.verifyUnchanged();
-        ArtifactBundle.writeFiles(artifacts, options.contains("--overwrite"));
-        System.out.println("Clustering reports: " + output.toAbsolutePath());
+        var tables = new LinkedHashMap<String, CsvTable>();
+        tables.put("clustering_fit.csv", fits.csv());
+        tables.put("cluster_profiles.csv", profiles.csv());
+        return tables;
     }
 
     private static UtilizationKMeansClusterer fitAndProfile(ProfileTable fits, ProfileTable profiles,

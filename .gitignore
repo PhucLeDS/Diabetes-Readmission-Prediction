@@ -59,3 +59,6 @@ Thumbs.db
 
 # Generated Data Mining artifacts
 /outputs/data_mining/
+
+# Supplemental report snapshots generated locally
+/outputs/report_supplement/
