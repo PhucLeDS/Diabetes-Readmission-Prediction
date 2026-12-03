@@ -28,7 +28,7 @@ class ValidationLockTest {
         lock.addProperty("parameters", candidate.params());
         lock.addProperty("threshold", 0.4);
         lock.addProperty("model_selection_metric", "validation_pr_auc");
-        lock.addProperty("threshold_selection_metric", "validation_f1");
+        lock.addProperty("threshold_selection_metric", "validation_accuracy");
         lock.addProperty("validation_pr_auc", 0.7);
         lock.addProperty("validation_f1", 0.6);
         lock.addProperty("positive_class", "readmitted");

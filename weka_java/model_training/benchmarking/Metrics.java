@@ -81,13 +81,15 @@ public final class Metrics {
         return sum / ev.predictions().size();
     }
 
-    /** Threshold (0.005 to 0.995 in steps of 0.005) with the highest F1 on the given predictions. */
-    public static double bestF1Threshold(Evaluation ev, int pos) {
-        double bestT = 0.5, bestF1 = -1;
-        for (int i = 1; i < 200; i++) {
+    /** Threshold (0.05 to 0.945 in steps of 0.005) with the highest accuracy on the given predictions. */
+    public static double bestAccuracyThreshold(Evaluation ev, int pos) {
+        double bestT = 0.5;
+        int bestCorrect = -1;
+        for (int i = 10; i < 190; i++) {
             double t = i / 200.0;
-            double f1 = f1(confusion(ev, pos, t));
-            if (f1 > bestF1) { bestF1 = f1; bestT = t; }
+            int[] c = confusion(ev, pos, t);
+            int correct = c[0] + c[3];
+            if (correct > bestCorrect) { bestCorrect = correct; bestT = t; }
         }
         return bestT;
     }

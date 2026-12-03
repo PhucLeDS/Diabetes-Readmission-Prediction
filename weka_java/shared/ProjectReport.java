@@ -186,7 +186,7 @@ public final class ProjectReport {
 
     private String modelSelection(JsonObject model) {
         return """
-                <p>Validation PR-AUC selected <strong>%s</strong>. Validation F1 selected threshold <strong>%s</strong>.
+                <p>Validation PR-AUC selected <strong>%s</strong>. Validation accuracy selected threshold <strong>%s</strong>.
                 The final classifier was refit on Train + Validation.</p>
                 """.formatted(escape(model.get("model").getAsString()), escape(model.get("threshold").getAsString()));
     }
