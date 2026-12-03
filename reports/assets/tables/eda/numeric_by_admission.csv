@@ -1,0 +1,201 @@
+column,code,description,lookup_status,measure,group_patients,valid,missing,q1,median,q3,zero_count,zero_percent_of_valid,small_group
+admission_type_id,1,Emergency,Mapped,time_in_hospital,35480,35480,0,2.0,4.0,6.0,0,0.0,False
+admission_type_id,1,Emergency,Mapped,num_lab_procedures,35480,35480,0,38.0,48.0,60.0,0,0.0,False
+admission_type_id,1,Emergency,Mapped,num_procedures,35480,35480,0,0.0,0.0,2.0,19949,56.226042841037206,False
+admission_type_id,1,Emergency,Mapped,num_medications,35480,35480,0,10.0,14.0,19.0,0,0.0,False
+admission_type_id,1,Emergency,Mapped,number_outpatient,35480,35480,0,0.0,0.0,0.0,31170,87.85231116121759,False
+admission_type_id,1,Emergency,Mapped,number_emergency,35480,35480,0,0.0,0.0,0.0,32612,91.91657271702367,False
+admission_type_id,1,Emergency,Mapped,number_inpatient,35480,35480,0,0.0,0.0,0.0,31484,88.73731679819616,False
+admission_type_id,1,Emergency,Mapped,number_diagnoses,35480,35480,0,6.0,8.0,9.0,0,0.0,False
+admission_type_id,2,Urgent,Mapped,time_in_hospital,12803,12803,0,2.0,4.0,6.0,0,0.0,False
+admission_type_id,2,Urgent,Mapped,num_lab_procedures,12803,12803,0,28.0,41.0,55.0,0,0.0,False
+admission_type_id,2,Urgent,Mapped,num_procedures,12803,12803,0,0.0,1.0,3.0,4995,39.014293524955086,False
+admission_type_id,2,Urgent,Mapped,num_medications,12803,12803,0,9.0,13.0,18.0,0,0.0,False
+admission_type_id,2,Urgent,Mapped,number_outpatient,12803,12803,0,0.0,0.0,0.0,11438,89.33843630399126,False
+admission_type_id,2,Urgent,Mapped,number_emergency,12803,12803,0,0.0,0.0,0.0,11934,93.21252831367649,False
+admission_type_id,2,Urgent,Mapped,number_inpatient,12803,12803,0,0.0,0.0,0.0,11279,88.09653987346715,False
+admission_type_id,2,Urgent,Mapped,number_diagnoses,12803,12803,0,5.0,8.0,9.0,0,0.0,False
+admission_type_id,3,Elective,Mapped,time_in_hospital,13787,13787,0,2.0,3.0,6.0,0,0.0,False
+admission_type_id,3,Elective,Mapped,num_lab_procedures,13787,13787,0,21.0,35.0,47.0,0,0.0,False
+admission_type_id,3,Elective,Mapped,num_procedures,13787,13787,0,1.0,2.0,3.0,2605,18.8946108653079,False
+admission_type_id,3,Elective,Mapped,num_medications,13787,13787,0,12.0,17.0,23.0,0,0.0,False
+admission_type_id,3,Elective,Mapped,number_outpatient,13787,13787,0,0.0,0.0,0.0,12095,87.7275694494814,False
+admission_type_id,3,Elective,Mapped,number_emergency,13787,13787,0,0.0,0.0,0.0,13055,94.6906506128962,False
+admission_type_id,3,Elective,Mapped,number_inpatient,13787,13787,0,0.0,0.0,0.0,12339,89.49735257851599,False
+admission_type_id,3,Elective,Mapped,number_diagnoses,13787,13787,0,5.0,7.0,9.0,0,0.0,False
+admission_type_id,4,Newborn,Mapped,time_in_hospital,9,9,0,2.0,3.0,4.0,0,0.0,True
+admission_type_id,4,Newborn,Mapped,num_lab_procedures,9,9,0,39.0,46.0,56.0,0,0.0,True
+admission_type_id,4,Newborn,Mapped,num_procedures,9,9,0,0.0,1.0,2.0,4,44.44444444444444,True
+admission_type_id,4,Newborn,Mapped,num_medications,9,9,0,7.0,12.0,14.0,0,0.0,True
+admission_type_id,4,Newborn,Mapped,number_outpatient,9,9,0,0.0,0.0,0.0,8,88.88888888888889,True
+admission_type_id,4,Newborn,Mapped,number_emergency,9,9,0,0.0,0.0,0.0,9,100.0,True
+admission_type_id,4,Newborn,Mapped,number_inpatient,9,9,0,0.0,0.0,0.0,9,100.0,True
+admission_type_id,4,Newborn,Mapped,number_diagnoses,9,9,0,5.0,6.0,9.0,0,0.0,True
+admission_type_id,5,Not Available,Unclear description,time_in_hospital,3086,3086,0,2.0,3.0,5.0,0,0.0,False
+admission_type_id,5,Not Available,Unclear description,num_lab_procedures,3086,3086,0,16.0,23.0,38.0,0,0.0,False
+admission_type_id,5,Not Available,Unclear description,num_procedures,3086,3086,0,0.0,0.0,2.0,1567,50.77770576798444,False
+admission_type_id,5,Not Available,Unclear description,num_medications,3086,3086,0,11.0,15.0,19.0,0,0.0,False
+admission_type_id,5,Not Available,Unclear description,number_outpatient,3086,3086,0,0.0,0.0,1.0,1870,60.59624108878808,False
+admission_type_id,5,Not Available,Unclear description,number_emergency,3086,3086,0,0.0,0.0,0.0,2719,88.10758263123785,False
+admission_type_id,5,Not Available,Unclear description,number_inpatient,3086,3086,0,0.0,0.0,0.0,3019,97.82890473104342,False
+admission_type_id,5,Not Available,Unclear description,number_diagnoses,3086,3086,0,6.0,8.0,9.0,0,0.0,False
+admission_type_id,6,NULL,Unclear description,time_in_hospital,4516,4516,0,2.0,4.0,6.0,0,0.0,False
+admission_type_id,6,NULL,Unclear description,num_lab_procedures,4516,4516,0,41.0,53.0,66.0,0,0.0,False
+admission_type_id,6,NULL,Unclear description,num_procedures,4516,4516,0,0.0,1.0,3.0,1692,37.46678476527901,False
+admission_type_id,6,NULL,Unclear description,num_medications,4516,4516,0,11.0,15.0,20.0,0,0.0,False
+admission_type_id,6,NULL,Unclear description,number_outpatient,4516,4516,0,0.0,0.0,0.0,4034,89.32683790965456,False
+admission_type_id,6,NULL,Unclear description,number_emergency,4516,4516,0,0.0,0.0,0.0,4270,94.55270150575731,False
+admission_type_id,6,NULL,Unclear description,number_inpatient,4516,4516,0,0.0,0.0,0.0,3413,75.57573073516386,False
+admission_type_id,6,NULL,Unclear description,number_diagnoses,4516,4516,0,5.0,7.0,9.0,0,0.0,False
+admission_type_id,7,Trauma Center,Mapped,time_in_hospital,18,18,0,3.0,5.0,8.0,0,0.0,True
+admission_type_id,7,Trauma Center,Mapped,num_lab_procedures,18,18,0,42.75,50.5,60.75,0,0.0,True
+admission_type_id,7,Trauma Center,Mapped,num_procedures,18,18,0,1.25,2.0,4.0,2,11.11111111111111,True
+admission_type_id,7,Trauma Center,Mapped,num_medications,18,18,0,14.25,19.0,23.0,0,0.0,True
+admission_type_id,7,Trauma Center,Mapped,number_outpatient,18,18,0,0.0,0.0,0.0,18,100.0,True
+admission_type_id,7,Trauma Center,Mapped,number_emergency,18,18,0,0.0,0.0,0.0,18,100.0,True
+admission_type_id,7,Trauma Center,Mapped,number_inpatient,18,18,0,0.0,0.0,0.0,18,100.0,True
+admission_type_id,7,Trauma Center,Mapped,number_diagnoses,18,18,0,9.0,9.0,9.0,0,0.0,True
+admission_type_id,8,Not Mapped,Unclear description,time_in_hospital,291,291,0,1.0,1.0,4.0,0,0.0,False
+admission_type_id,8,Not Mapped,Unclear description,num_lab_procedures,291,291,0,32.0,45.0,59.5,0,0.0,False
+admission_type_id,8,Not Mapped,Unclear description,num_procedures,291,291,0,1.0,2.0,3.0,27,9.278350515463918,False
+admission_type_id,8,Not Mapped,Unclear description,num_medications,291,291,0,12.0,16.0,21.0,0,0.0,False
+admission_type_id,8,Not Mapped,Unclear description,number_outpatient,291,291,0,0.0,0.0,0.0,235,80.75601374570446,False
+admission_type_id,8,Not Mapped,Unclear description,number_emergency,291,291,0,0.0,0.0,0.0,272,93.47079037800687,False
+admission_type_id,8,Not Mapped,Unclear description,number_inpatient,291,291,0,0.0,0.0,0.0,234,80.41237113402062,False
+admission_type_id,8,Not Mapped,Unclear description,number_diagnoses,291,291,0,5.0,5.0,5.0,0,0.0,False
+admission_source_id,1,Physician Referral,Mapped,time_in_hospital,21749,21749,0,2.0,3.0,5.0,0,0.0,False
+admission_source_id,1,Physician Referral,Mapped,num_lab_procedures,21749,21749,0,25.0,37.0,49.0,0,0.0,False
+admission_source_id,1,Physician Referral,Mapped,num_procedures,21749,21749,0,0.0,1.0,3.0,5971,27.45413582233666,False
+admission_source_id,1,Physician Referral,Mapped,num_medications,21749,21749,0,11.0,15.0,21.0,0,0.0,False
+admission_source_id,1,Physician Referral,Mapped,number_outpatient,21749,21749,0,0.0,0.0,0.0,18358,84.40847855073797,False
+admission_source_id,1,Physician Referral,Mapped,number_emergency,21749,21749,0,0.0,0.0,0.0,20608,94.75378178307048,False
+admission_source_id,1,Physician Referral,Mapped,number_inpatient,21749,21749,0,0.0,0.0,0.0,19571,89.98574647110212,False
+admission_source_id,1,Physician Referral,Mapped,number_diagnoses,21749,21749,0,5.0,7.0,9.0,0,0.0,False
+admission_source_id,2,Clinic Referral,Mapped,time_in_hospital,908,908,0,2.0,4.0,6.0,0,0.0,False
+admission_source_id,2,Clinic Referral,Mapped,num_lab_procedures,908,908,0,30.0,42.0,55.0,0,0.0,False
+admission_source_id,2,Clinic Referral,Mapped,num_procedures,908,908,0,0.0,2.0,3.0,233,25.66079295154185,False
+admission_source_id,2,Clinic Referral,Mapped,num_medications,908,908,0,12.0,17.0,24.0,0,0.0,False
+admission_source_id,2,Clinic Referral,Mapped,number_outpatient,908,908,0,0.0,0.0,0.0,855,94.16299559471365,False
+admission_source_id,2,Clinic Referral,Mapped,number_emergency,908,908,0,0.0,0.0,0.0,876,96.47577092511013,False
+admission_source_id,2,Clinic Referral,Mapped,number_inpatient,908,908,0,0.0,0.0,0.0,744,81.93832599118943,False
+admission_source_id,2,Clinic Referral,Mapped,number_diagnoses,908,908,0,6.0,8.0,9.0,0,0.0,False
+admission_source_id,3,HMO Referral,Mapped,time_in_hospital,136,136,0,3.0,4.0,6.25,0,0.0,False
+admission_source_id,3,HMO Referral,Mapped,num_lab_procedures,136,136,0,27.75,41.0,49.0,0,0.0,False
+admission_source_id,3,HMO Referral,Mapped,num_procedures,136,136,0,1.0,1.0,3.0,28,20.58823529411765,False
+admission_source_id,3,HMO Referral,Mapped,num_medications,136,136,0,12.0,17.5,25.0,0,0.0,False
+admission_source_id,3,HMO Referral,Mapped,number_outpatient,136,136,0,0.0,0.0,0.0,133,97.79411764705883,False
+admission_source_id,3,HMO Referral,Mapped,number_emergency,136,136,0,0.0,0.0,0.0,132,97.05882352941177,False
+admission_source_id,3,HMO Referral,Mapped,number_inpatient,136,136,0,0.0,0.0,0.0,121,88.97058823529412,False
+admission_source_id,3,HMO Referral,Mapped,number_diagnoses,136,136,0,4.0,6.0,8.0,0,0.0,False
+admission_source_id,4,Transfer from a hospital,Mapped,time_in_hospital,2530,2530,0,3.0,5.0,8.0,0,0.0,False
+admission_source_id,4,Transfer from a hospital,Mapped,num_lab_procedures,2530,2530,0,26.0,40.0,53.0,0,0.0,False
+admission_source_id,4,Transfer from a hospital,Mapped,num_procedures,2530,2530,0,1.0,3.0,5.0,616,24.347826086956523,False
+admission_source_id,4,Transfer from a hospital,Mapped,num_medications,2530,2530,0,11.0,16.0,21.0,0,0.0,False
+admission_source_id,4,Transfer from a hospital,Mapped,number_outpatient,2530,2530,0,0.0,0.0,0.0,2424,95.81027667984189,False
+admission_source_id,4,Transfer from a hospital,Mapped,number_emergency,2530,2530,0,0.0,0.0,0.0,2484,98.18181818181819,False
+admission_source_id,4,Transfer from a hospital,Mapped,number_inpatient,2530,2530,0,0.0,0.0,0.0,2136,84.42687747035573,False
+admission_source_id,4,Transfer from a hospital,Mapped,number_diagnoses,2530,2530,0,6.0,8.0,9.0,0,0.0,False
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,time_in_hospital,512,512,0,3.0,5.0,8.0,0,0.0,False
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,num_lab_procedures,512,512,0,39.0,46.0,61.0,0,0.0,False
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,num_procedures,512,512,0,0.0,1.0,2.0,219,42.7734375,False
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,num_medications,512,512,0,12.0,16.0,21.0,0,0.0,False
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,number_outpatient,512,512,0,0.0,0.0,0.0,472,92.1875,False
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,number_emergency,512,512,0,0.0,0.0,0.0,458,89.453125,False
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,number_inpatient,512,512,0,0.0,0.0,0.0,389,75.9765625,False
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,number_diagnoses,512,512,0,8.0,9.0,9.0,0,0.0,False
+admission_source_id,6,Transfer from another health care facility,Mapped,time_in_hospital,1785,1785,0,2.0,4.0,6.0,0,0.0,False
+admission_source_id,6,Transfer from another health care facility,Mapped,num_lab_procedures,1785,1785,0,42.0,50.0,59.0,0,0.0,False
+admission_source_id,6,Transfer from another health care facility,Mapped,num_procedures,1785,1785,0,0.0,0.0,1.0,1087,60.896358543417364,False
+admission_source_id,6,Transfer from another health care facility,Mapped,num_medications,1785,1785,0,8.0,12.0,16.0,0,0.0,False
+admission_source_id,6,Transfer from another health care facility,Mapped,number_outpatient,1785,1785,0,0.0,0.0,0.0,1753,98.20728291316527,False
+admission_source_id,6,Transfer from another health care facility,Mapped,number_emergency,1785,1785,0,0.0,0.0,0.0,1755,98.31932773109244,False
+admission_source_id,6,Transfer from another health care facility,Mapped,number_inpatient,1785,1785,0,0.0,0.0,0.0,1660,92.99719887955182,False
+admission_source_id,6,Transfer from another health care facility,Mapped,number_diagnoses,1785,1785,0,5.0,5.0,5.0,0,0.0,False
+admission_source_id,7,Emergency Room,Mapped,time_in_hospital,37273,37273,0,2.0,4.0,6.0,0,0.0,False
+admission_source_id,7,Emergency Room,Mapped,num_lab_procedures,37273,37273,0,37.0,48.0,60.0,0,0.0,False
+admission_source_id,7,Emergency Room,Mapped,num_procedures,37273,37273,0,0.0,0.0,2.0,20570,55.18740106779706,False
+admission_source_id,7,Emergency Room,Mapped,num_medications,37273,37273,0,9.0,14.0,18.0,0,0.0,False
+admission_source_id,7,Emergency Room,Mapped,number_outpatient,37273,37273,0,0.0,0.0,0.0,32964,88.43935288278378,False
+admission_source_id,7,Emergency Room,Mapped,number_emergency,37273,37273,0,0.0,0.0,0.0,34060,91.37981917205484,False
+admission_source_id,7,Emergency Room,Mapped,number_inpatient,37273,37273,0,0.0,0.0,0.0,32778,87.94033214391114,False
+admission_source_id,7,Emergency Room,Mapped,number_diagnoses,37273,37273,0,6.0,8.0,9.0,0,0.0,False
+admission_source_id,8,Court/Law Enforcement,Mapped,time_in_hospital,11,11,0,1.0,2.0,8.5,0,0.0,True
+admission_source_id,8,Court/Law Enforcement,Mapped,num_lab_procedures,11,11,0,12.0,34.0,43.0,0,0.0,True
+admission_source_id,8,Court/Law Enforcement,Mapped,num_procedures,11,11,0,0.0,0.0,0.0,9,81.81818181818181,True
+admission_source_id,8,Court/Law Enforcement,Mapped,num_medications,11,11,0,10.0,13.0,15.5,0,0.0,True
+admission_source_id,8,Court/Law Enforcement,Mapped,number_outpatient,11,11,0,0.0,0.0,0.0,11,100.0,True
+admission_source_id,8,Court/Law Enforcement,Mapped,number_emergency,11,11,0,0.0,0.0,0.0,10,90.9090909090909,True
+admission_source_id,8,Court/Law Enforcement,Mapped,number_inpatient,11,11,0,0.0,0.0,0.0,11,100.0,True
+admission_source_id,8,Court/Law Enforcement,Mapped,number_diagnoses,11,11,0,4.0,6.0,7.0,0,0.0,True
+admission_source_id,9,Not Available,Unclear description,time_in_hospital,95,95,0,2.0,3.0,4.0,0,0.0,False
+admission_source_id,9,Not Available,Unclear description,num_lab_procedures,95,95,0,42.0,50.0,56.0,0,0.0,False
+admission_source_id,9,Not Available,Unclear description,num_procedures,95,95,0,0.0,0.0,0.0,72,75.78947368421052,False
+admission_source_id,9,Not Available,Unclear description,num_medications,95,95,0,7.0,11.0,13.0,0,0.0,False
+admission_source_id,9,Not Available,Unclear description,number_outpatient,95,95,0,0.0,0.0,0.0,95,100.0,False
+admission_source_id,9,Not Available,Unclear description,number_emergency,95,95,0,0.0,0.0,0.0,95,100.0,False
+admission_source_id,9,Not Available,Unclear description,number_inpatient,95,95,0,0.0,0.0,0.0,95,100.0,False
+admission_source_id,9,Not Available,Unclear description,number_diagnoses,95,95,0,4.0,5.0,5.0,0,0.0,False
+admission_source_id,10,Transfer from critial access hospital,Mapped,time_in_hospital,7,7,0,2.0,3.0,7.5,0,0.0,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,num_lab_procedures,7,7,0,34.0,47.0,55.0,0,0.0,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,num_procedures,7,7,0,0.0,2.0,6.0,3,42.857142857142854,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,num_medications,7,7,0,13.5,17.0,25.5,0,0.0,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,number_outpatient,7,7,0,0.0,0.0,0.0,7,100.0,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,number_emergency,7,7,0,0.0,0.0,0.0,7,100.0,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,number_inpatient,7,7,0,0.0,0.0,0.0,6,85.71428571428571,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,number_diagnoses,7,7,0,9.0,9.0,9.0,0,0.0,True
+admission_source_id,11,Normal Delivery,Mapped,time_in_hospital,1,1,0,3.0,3.0,3.0,0,0.0,True
+admission_source_id,11,Normal Delivery,Mapped,num_lab_procedures,1,1,0,1.0,1.0,1.0,0,0.0,True
+admission_source_id,11,Normal Delivery,Mapped,num_procedures,1,1,0,2.0,2.0,2.0,0,0.0,True
+admission_source_id,11,Normal Delivery,Mapped,num_medications,1,1,0,4.0,4.0,4.0,0,0.0,True
+admission_source_id,11,Normal Delivery,Mapped,number_outpatient,1,1,0,0.0,0.0,0.0,1,100.0,True
+admission_source_id,11,Normal Delivery,Mapped,number_emergency,1,1,0,0.0,0.0,0.0,1,100.0,True
+admission_source_id,11,Normal Delivery,Mapped,number_inpatient,1,1,0,0.0,0.0,0.0,1,100.0,True
+admission_source_id,11,Normal Delivery,Mapped,number_diagnoses,1,1,0,7.0,7.0,7.0,0,0.0,True
+admission_source_id,13,Sick Baby,Mapped,time_in_hospital,1,1,0,3.0,3.0,3.0,0,0.0,True
+admission_source_id,13,Sick Baby,Mapped,num_lab_procedures,1,1,0,1.0,1.0,1.0,0,0.0,True
+admission_source_id,13,Sick Baby,Mapped,num_procedures,1,1,0,3.0,3.0,3.0,0,0.0,True
+admission_source_id,13,Sick Baby,Mapped,num_medications,1,1,0,13.0,13.0,13.0,0,0.0,True
+admission_source_id,13,Sick Baby,Mapped,number_outpatient,1,1,0,0.0,0.0,0.0,1,100.0,True
+admission_source_id,13,Sick Baby,Mapped,number_emergency,1,1,0,0.0,0.0,0.0,1,100.0,True
+admission_source_id,13,Sick Baby,Mapped,number_inpatient,1,1,0,0.0,0.0,0.0,1,100.0,True
+admission_source_id,13,Sick Baby,Mapped,number_diagnoses,1,1,0,9.0,9.0,9.0,0,0.0,True
+admission_source_id,14,Extramural Birth,Mapped,time_in_hospital,2,2,0,3.0,3.0,3.0,0,0.0,True
+admission_source_id,14,Extramural Birth,Mapped,num_lab_procedures,2,2,0,66.0,66.0,66.0,0,0.0,True
+admission_source_id,14,Extramural Birth,Mapped,num_procedures,2,2,0,0.5,1.0,1.5,1,50.0,True
+admission_source_id,14,Extramural Birth,Mapped,num_medications,2,2,0,10.5,13.0,15.5,0,0.0,True
+admission_source_id,14,Extramural Birth,Mapped,number_outpatient,2,2,0,0.0,0.0,0.0,2,100.0,True
+admission_source_id,14,Extramural Birth,Mapped,number_emergency,2,2,0,0.0,0.0,0.0,2,100.0,True
+admission_source_id,14,Extramural Birth,Mapped,number_inpatient,2,2,0,0.0,0.0,0.0,2,100.0,True
+admission_source_id,14,Extramural Birth,Mapped,number_diagnoses,2,2,0,6.0,7.0,8.0,0,0.0,True
+admission_source_id,17,NULL,Unclear description,time_in_hospital,4821,4821,0,2.0,3.0,5.0,0,0.0,False
+admission_source_id,17,NULL,Unclear description,num_lab_procedures,4821,4821,0,18.0,25.0,55.0,0,0.0,False
+admission_source_id,17,NULL,Unclear description,num_procedures,4821,4821,0,0.0,1.0,2.0,2009,41.67185231279817,False
+admission_source_id,17,NULL,Unclear description,num_medications,4821,4821,0,11.0,15.0,21.0,0,0.0,False
+admission_source_id,17,NULL,Unclear description,number_outpatient,4821,4821,0,0.0,0.0,0.0,3640,75.50300767475628,False
+admission_source_id,17,NULL,Unclear description,number_emergency,4821,4821,0,0.0,0.0,0.0,4251,88.17672682016179,False
+admission_source_id,17,NULL,Unclear description,number_inpatient,4821,4821,0,0.0,0.0,0.0,4167,86.4343497199751,False
+admission_source_id,17,NULL,Unclear description,number_diagnoses,4821,4821,0,6.0,8.0,9.0,0,0.0,False
+admission_source_id,20,Not Mapped,Unclear description,time_in_hospital,153,153,0,2.0,4.0,6.0,0,0.0,False
+admission_source_id,20,Not Mapped,Unclear description,num_lab_procedures,153,153,0,35.0,46.0,56.0,0,0.0,False
+admission_source_id,20,Not Mapped,Unclear description,num_procedures,153,153,0,1.0,2.0,4.0,22,14.379084967320262,False
+admission_source_id,20,Not Mapped,Unclear description,num_medications,153,153,0,12.0,17.0,23.0,0,0.0,False
+admission_source_id,20,Not Mapped,Unclear description,number_outpatient,153,153,0,0.0,0.0,0.0,146,95.42483660130719,False
+admission_source_id,20,Not Mapped,Unclear description,number_emergency,153,153,0,0.0,0.0,0.0,143,93.4640522875817,False
+admission_source_id,20,Not Mapped,Unclear description,number_inpatient,153,153,0,0.0,0.0,1.0,110,71.89542483660131,False
+admission_source_id,20,Not Mapped,Unclear description,number_diagnoses,153,153,0,8.0,9.0,9.0,0,0.0,False
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,time_in_hospital,4,4,0,5.5,8.0,9.5,0,0.0,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,num_lab_procedures,4,4,0,4.75,22.5,39.25,0,0.0,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,num_procedures,4,4,0,0.75,1.5,3.0,1,25.0,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,num_medications,4,4,0,14.75,21.0,28.5,0,0.0,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,number_outpatient,4,4,0,0.0,0.0,0.0,4,100.0,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,number_emergency,4,4,0,0.0,0.0,0.0,4,100.0,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,number_inpatient,4,4,0,0.75,1.0,1.0,1,25.0,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,number_diagnoses,4,4,0,9.0,9.0,9.0,0,0.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,time_in_hospital,2,2,0,5.0,6.0,7.0,0,0.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,num_lab_procedures,2,2,0,52.25,54.5,56.75,0,0.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,num_procedures,2,2,0,3.5,4.0,4.5,0,0.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,num_medications,2,2,0,18.5,20.0,21.5,0,0.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,number_outpatient,2,2,0,0.0,0.0,0.0,2,100.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,number_emergency,2,2,0,0.0,0.0,0.0,2,100.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,number_inpatient,2,2,0,0.0,0.0,0.0,2,100.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,number_diagnoses,2,2,0,9.0,9.0,9.0,0,0.0,True

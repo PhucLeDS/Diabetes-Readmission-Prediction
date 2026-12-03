@@ -104,12 +104,12 @@ public final class AssociationRuleEvaluation {
         return List.copyOf(results);
     }
 
-    private static final class SplitIndex {
+    static final class SplitIndex {
         private final int rows;
         private final RuleFlags.Antecedents antecedents;
         private final Map<String, BitSet> targetRows = new HashMap<>();
 
-        private SplitIndex(Instances data) {
+        SplitIndex(Instances data) {
             rows = data.numInstances();
             antecedents = new RuleFlags.Antecedents(data);
             Attribute target = data.classAttribute();
@@ -119,11 +119,15 @@ public final class AssociationRuleEvaluation {
             }
         }
 
-        private Metrics measure(AssociationApriori.Rule rule) {
-            BitSet matched = antecedents.match(rule.antecedent()).rows();
-            BitSet target = targetRows.get(rule.consequent());
+        Metrics measure(AssociationApriori.Rule rule) {
+            return measure(rule.antecedent(), rule.consequent());
+        }
+
+        Metrics measure(List<AssociationApriori.Condition> conditions, String consequent) {
+            BitSet matched = antecedents.match(conditions).rows();
+            BitSet target = targetRows.get(consequent);
             if (target == null) {
-                throw new IllegalArgumentException("Unknown target label: " + rule.consequent());
+                throw new IllegalArgumentException("Unknown target label: " + consequent);
             }
             int antecedentCount = matched.cardinality();
             matched.and(target);
@@ -133,7 +137,7 @@ public final class AssociationRuleEvaluation {
 
     public static void main(String[] args) throws Exception {
         AssociationSettings settings = AssociationSettings.fromArgs(args);
-        AssociationDataset dataset = AssociationDataset.load(settings.inputDirectory());
+        AssociationDataset dataset = AssociationDataset.load(settings);
         List<AssociationApriori.Rule> candidates =
                 AssociationApriori.mine(dataset.train(), settings);
 

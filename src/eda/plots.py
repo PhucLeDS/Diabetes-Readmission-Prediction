@@ -331,13 +331,20 @@ def plot_relationships(profile: RelationshipProfile) -> dict[str, Figure]:
             ax.fill_between(days, q1, q3, color=BAR_COLOR, alpha=0.17, label="Q1 to Q3")
             ax.plot(days, median, marker="o", markersize=3, linewidth=1.5, color=BAR_COLOR, label="Median")
             title, unit = ENCOUNTER_MEASURES[measure]
-            ax.set(title=title, xlabel="Days in hospital", ylabel=unit)
+            counts = observed[["time_in_hospital", "patients"]]
+            endpoints = counts.iloc[[0, -1]].drop_duplicates() if not counts.empty else counts
+            sizes = " · ".join(f"{day:g} days: n = {n:,}" for day, n in endpoints.itertuples(index=False, name=None))
+            ax.set(title=title, xlabel=f"Days in hospital\n{sizes}" if sizes else "Days in hospital", ylabel=unit)
             ax.xaxis.set_major_locator(MaxNLocator(nbins=7, integer=True))
             ax.legend(loc="best", fontsize=8)
 
         visits, ax = plt.subplots(figsize=(10, 4.8), layout="constrained")
         visits.suptitle(f"Recorded Prior Visits by Age Band | {scope}")
-        age_labels = profile.age_prior_visits["age"].drop_duplicates().replace("", "(Empty field)")
+        age_groups = profile.age_prior_visits.drop_duplicates("age")
+        age_labels = [
+            f"{age or '(Empty field)'}\nn = {patients:,}"
+            for age, patients in age_groups[["age", "patients"]].itertuples(index=False, name=None)
+        ]
         positions = np.arange(len(age_labels))
         for service, color in zip(PRIOR_VISIT_COLUMNS, (BAR_COLOR, "#9a6336", "#35816f"), strict=True):
             rates = profile.age_prior_visits.loc[

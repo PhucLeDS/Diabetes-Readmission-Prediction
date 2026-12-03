@@ -1,0 +1,302 @@
+{
+  "manifest_version": 1,
+  "dataset": "readmission_final",
+  "stage": "development",
+  "task_definition": "any_readmission",
+  "positive_class": "readmitted",
+  "class_column": "class",
+  "cluster_seed_start": 42,
+  "rules": [
+    {
+      "id": "rule_01",
+      "consequent": "readmitted",
+      "antecedent": [
+        {
+          "attribute": "number_inpatient",
+          "bin_id": "bin_1"
+        }
+      ]
+    },
+    {
+      "id": "rule_02",
+      "consequent": "readmitted",
+      "antecedent": [
+        {
+          "attribute": "number_inpatient",
+          "bin_id": "bin_2"
+        }
+      ]
+    },
+    {
+      "id": "rule_03",
+      "consequent": "readmitted",
+      "antecedent": [
+        {
+          "attribute": "number_emergency",
+          "bin_id": "bin_1"
+        }
+      ]
+    },
+    {
+      "id": "rule_04",
+      "consequent": "readmitted",
+      "antecedent": [
+        {
+          "attribute": "time_in_hospital",
+          "bin_id": "bin_3"
+        }
+      ]
+    },
+    {
+      "id": "rule_05",
+      "consequent": "not_readmitted",
+      "antecedent": [
+        {
+          "attribute": "number_inpatient",
+          "bin_id": "bin_0"
+        },
+        {
+          "attribute": "time_in_hospital",
+          "bin_id": "bin_0"
+        }
+      ]
+    }
+  ],
+  "rule_selection_scope": [
+    "train",
+    "validation"
+  ],
+  "runtime": {
+    "java": "25.0.4.1",
+    "weka": "3.9.7"
+  },
+  "preparation_membership": "outputs/preparation/split_manifest.csv",
+  "train_validation_order": [
+    "train",
+    "validation"
+  ],
+  "input_sha256": {
+    "config/preparation.json": "934a90354d1a6b21971ec3bd85eacde0e661a7065bbeffea084b65aee9f2312d",
+    "config/selected_rules.json": "41d29179e448d88741c7afbbd5fb2bf1be68b367168c65c83637d5a85fd906f6",
+    "config/split.json": "0c32cec9aac1aea94d3208199bf6f5d023454456f72bd959e1c86b8d33bed6ad",
+    "config/target_mapping.json": "785071b4148e36c6b4ef3620a696da128fa1fc0e4dfa2eb62d79d2e5929b6a1e",
+    "data/processed/full_prepared.csv": "0207daf2cb4f83700cf71337d39519aef7c7683e910a7ba6511216e6601a787f",
+    "data/processed/train.csv": "39fecdf65837bdd9c08f9641b00c8aacd4eafd8b3ea598a6aaa02b75a4400e39",
+    "data/processed/validation.csv": "8a41ccf67450100fa2221ae786abb287940a952d023119648fc07ed143f16c5a",
+    "data/weka/train.arff": "d1d79d6121c34c037043c9b4052f91f6ed87c02df78cbd1d1f76d38a544de79f",
+    "data/weka/validation.arff": "193a762296d9b5aa58a9a064a37aff6079c5ddb8664b2b5f53756fddba610aa7",
+    "outputs/preparation/arff_export_audit.json": "0612a1c7f1285d394bd6caa20b8cd98d7b4a24fdf438bf28c19e44372cf613b7",
+    "outputs/preparation/preparation_manifest.json": "6ab08d31ec25a8ea81051f5dece2952238199806e21c1f7ae59bbe8063237f82",
+    "outputs/preparation/split_manifest.csv": "91622c346b1918a0751a6250862d07058c4576c696426309bf5d2ea07d238a90"
+  },
+  "schemas": {
+    "train": {
+      "path": "data/processed/readmission_final/train_schema.json",
+      "sha256": "47fa9ac7b3362acb0fccf669106786cb8563b2396d092155386e2c299e168ab7"
+    }
+  },
+  "fits": {
+    "train": {
+      "cut_points": {
+        "time_in_hospital": [
+          2.5,
+          5.5,
+          9.5
+        ],
+        "num_lab_procedures": [
+          27.0,
+          39.0,
+          48.0,
+          60.0
+        ],
+        "num_procedures": [
+          0.5,
+          1.5,
+          2.5
+        ],
+        "num_medications": [
+          9.0,
+          13.0,
+          16.0,
+          21.0
+        ],
+        "number_outpatient": [
+          0.5,
+          1.5,
+          2.5
+        ],
+        "number_emergency": [
+          0.5,
+          1.5,
+          2.5
+        ],
+        "number_inpatient": [
+          0.5,
+          1.5,
+          2.5
+        ],
+        "number_diagnoses": [
+          4.5,
+          5.5,
+          6.5,
+          7.5,
+          8.5
+        ]
+      },
+      "cluster_seed_selected": 51,
+      "clustering_runs": [
+        {
+          "seed": 42,
+          "clusters": 5,
+          "squaredError": 228627.76881666222
+        },
+        {
+          "seed": 43,
+          "clusters": 5,
+          "squaredError": 228918.14629231853
+        },
+        {
+          "seed": 44,
+          "clusters": 5,
+          "squaredError": 228916.86515982845
+        },
+        {
+          "seed": 45,
+          "clusters": 5,
+          "squaredError": 228917.100891649
+        },
+        {
+          "seed": 46,
+          "clusters": 5,
+          "squaredError": 228916.86515982845
+        },
+        {
+          "seed": 47,
+          "clusters": 5,
+          "squaredError": 228627.76981457626
+        },
+        {
+          "seed": 48,
+          "clusters": 5,
+          "squaredError": 228918.37333342468
+        },
+        {
+          "seed": 49,
+          "clusters": 5,
+          "squaredError": 228627.76881666222
+        },
+        {
+          "seed": 50,
+          "clusters": 5,
+          "squaredError": 228627.76881666222
+        },
+        {
+          "seed": 51,
+          "clusters": 5,
+          "squaredError": 223911.69237301763
+        }
+      ]
+    }
+  },
+  "splits": {
+    "train": {
+      "source_split": "train",
+      "fit_scope": "train",
+      "rows": 44794,
+      "membership_sha256": "2a5bba9ae1ffb0e55139aae85ca5012f7a6f954eb5d6ea709e35359c5c68bce5",
+      "csv": {
+        "path": "data/processed/readmission_final/train.csv",
+        "sha256": "7df9802d5a34b2f2a16e58e12c73ef01a2471509be30ccead41d37127f884882"
+      },
+      "arff": {
+        "path": "data/weka/readmission_final/train.arff",
+        "sha256": "d503024f3d243119fc2e3a7314e1b4db12d57d445e6eda006e559eb0a22aa9be"
+      },
+      "class_counts": {
+        "not_readmitted": 26547,
+        "readmitted": 18247
+      },
+      "source_missing_by_column": {
+        "race": 1207,
+        "gender": 2
+      },
+      "unseen_nominal_values_by_column": {},
+      "missing_by_column": {
+        "race": 1207,
+        "gender": 2
+      },
+      "flag_1_counts": {
+        "rule_01": 3705,
+        "rule_02": 995,
+        "rule_03": 2497,
+        "rule_04": 3223,
+        "rule_05": 13202
+      },
+      "missing_rule_conditions": {
+        "rule_01": 0,
+        "rule_02": 0,
+        "rule_03": 0,
+        "rule_04": 0,
+        "rule_05": 0
+      },
+      "cluster_counts": {
+        "c0": 18662,
+        "c1": 1370,
+        "c2": 1625,
+        "c3": 14058,
+        "c4": 9079
+      }
+    },
+    "validation": {
+      "source_split": "validation",
+      "fit_scope": "train",
+      "rows": 11198,
+      "membership_sha256": "d754485df4381589692ea8d692ff53b4293113a8391842d34cc5ef717c16903c",
+      "csv": {
+        "path": "data/processed/readmission_final/validation.csv",
+        "sha256": "eae8a3c542173cb9fe3dbe5b2f813ba8460e221d7c6737e9b479d3af08b3d1e3"
+      },
+      "arff": {
+        "path": "data/weka/readmission_final/validation.arff",
+        "sha256": "ecaf8f4604f057be3afd199143aae8e8bb2917c0a99b1356cb9d1f28cdddf73e"
+      },
+      "class_counts": {
+        "not_readmitted": 6636,
+        "readmitted": 4562
+      },
+      "source_missing_by_column": {
+        "race": 315
+      },
+      "unseen_nominal_values_by_column": {
+        "admission_source_id": {
+          "14": 2
+        }
+      },
+      "missing_by_column": {
+        "race": 315,
+        "admission_source_id": 2
+      },
+      "flag_1_counts": {
+        "rule_01": 935,
+        "rule_02": 210,
+        "rule_03": 605,
+        "rule_04": 859,
+        "rule_05": 3284
+      },
+      "missing_rule_conditions": {
+        "rule_01": 0,
+        "rule_02": 0,
+        "rule_03": 0,
+        "rule_04": 0,
+        "rule_05": 0
+      },
+      "cluster_counts": {
+        "c0": 4684,
+        "c1": 338,
+        "c2": 367,
+        "c3": 3549,
+        "c4": 2260
+      }
+    }
+  }
+}

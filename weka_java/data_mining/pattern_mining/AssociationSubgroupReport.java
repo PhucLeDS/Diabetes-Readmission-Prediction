@@ -1,9 +1,12 @@
 package pattern_mining;
 
+import data_mining.MiningEvidence;
+
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -21,11 +24,6 @@ public final class AssociationSubgroupReport {
     private static final String DEFAULT_OUTPUT =
             "outputs/data_mining/association_part3_subgroups.csv";
 
-    private static final List<String> METRIC_COLUMNS = List.of(
-            "rows", "antecedent_count", "joint_count", "target_count",
-            "coverage", "support", "confidence", "baseline",
-            "lift", "leverage", "risk_difference_pp"
-    );
 
     private AssociationSubgroupReport() {}
 
@@ -42,22 +40,21 @@ public final class AssociationSubgroupReport {
         Path groupOutput = comparisonOutput.resolveSibling(
                 filename.substring(0, filename.length() - 4) + "_groups.csv");
 
-        AssociationReportFiles.requireSeparateOutputs(options.settings(), comparisonOutput, groupOutput);
-
-        Result result = AssociationSubgroupEvaluation.run(options);
-        Map<Condition, String> labels = AssociationReportFiles.loadBinLabels(options.settings().binMappingCsv());
-
-        writeComparisons(comparisonOutput, result, options, labels);
-        writeGroups(groupOutput, result, options);
+        var source = AssociationReportFiles.load(options.settings());
+        Result result = AssociationSubgroupEvaluation.run(options, source.dataset());
+        var labels = source.binLabels();
+        var artifacts = new LinkedHashMap<Path, byte[]>();
+        artifacts.put(comparisonOutput, encodeComparisons(result, options, labels));
+        artifacts.put(groupOutput, encodeGroups(result, options));
+        AssociationReportFiles.publish(MiningEvidence.SUBGROUPS, options.settings(), source, artifacts);
         printSummary(result, options, labels);
 
         System.out.println("\n[CSV comparisons] " + comparisonOutput);
         System.out.println("[CSV groups]      " + groupOutput);
     }
 
-    private static void writeComparisons(
-            Path output, Result result, Options options, Map<Condition, String> labels
-    ) throws IOException {
+    private static byte[] encodeComparisons(Result result, Options options, Map<Condition, String> labels)
+            throws IOException {
         List<String> header = new ArrayList<>(List.of(
                 "reference_rank", "antecedent_size",
                 "condition_1_feature", "condition_1_value",
@@ -67,7 +64,7 @@ public final class AssociationSubgroupReport {
 
         for (String prefix : List.of(
                 "global_train", "global_validation", "group_train", "group_validation")) {
-            for (String metric : METRIC_COLUMNS) {
+            for (String metric : AssociationReportFiles.METRIC_COLUMNS) {
                 header.add(prefix + "_" + metric);
             }
         }
@@ -93,17 +90,16 @@ public final class AssociationSubgroupReport {
                     comparison.group().diagnosis(), comparison.status().name(),
                     options.settings().minimumValidationCount()));
 
-            appendMetrics(row, comparison.globalRule().train());
-            appendMetrics(row, comparison.globalRule().validation());
-            appendMetrics(row, comparison.train());
-            appendMetrics(row, comparison.validation());
+            AssociationReportFiles.appendMetrics(row, comparison.globalRule().train(), true);
+            AssociationReportFiles.appendMetrics(row, comparison.globalRule().validation(), true);
+            AssociationReportFiles.appendMetrics(row, comparison.train(), true);
+            AssociationReportFiles.appendMetrics(row, comparison.validation(), true);
             rows.add(row);
         }
-        AssociationReportFiles.writeCsv(output, header, rows);
+        return AssociationReportFiles.csvBytes(header, rows);
     }
 
-    private static void writeGroups(Path output, Result result, Options options)
-            throws IOException {
+    private static byte[] encodeGroups(Result result, Options options) throws IOException {
         List<String> header = List.of(
                 "diag_1_group", "group_status",
                 "train_rows", "train_readmitted", "train_not_readmitted",
@@ -120,14 +116,7 @@ public final class AssociationSubgroupReport {
                     group.validationRows() - group.validationReadmitted(),
                     options.minimumGroupTrainRows(), options.minimumGroupTrainEachClass()));
         }
-        AssociationReportFiles.writeCsv(output, header, rows);
-    }
-
-    private static void appendMetrics(List<Object> row, Metrics m) {
-        row.addAll(List.of(
-                m.rows(), m.antecedentCount(), m.jointCount(), m.targetCount(),
-                m.coverage(), m.support(), m.confidence(), m.baseline(),
-                m.lift(), m.leverage(), m.riskDifferencePp()));
+        return AssociationReportFiles.csvBytes(header, rows);
     }
 
     private static void printSummary(

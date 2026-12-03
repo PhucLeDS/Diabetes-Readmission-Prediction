@@ -1,0 +1,5 @@
+pattern,empty_fields_per_patient,patients,cohort_size,percent
+No empty fields,0,68070,69990,97.25675096442349
+gender,1,1,69990,0.001428775539362766
+race,1,1917,69990,2.7389627089584225
+race + gender,2,2,69990,0.002857551078725532

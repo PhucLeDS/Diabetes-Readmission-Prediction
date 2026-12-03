@@ -109,7 +109,10 @@ final class OutcomeTable {
     }
 
     static CsvTable csv(List<? extends Map<String, Object>> rows) {
-        var columns = rows.stream().flatMap(row -> row.keySet().stream()).distinct().toList();
+        return csv(rows, rows.stream().flatMap(row -> row.keySet().stream()).distinct().toList());
+    }
+
+    static CsvTable csv(List<? extends Map<String, Object>> rows, List<String> columns) {
         var table = new ProfileTable(columns.toArray(String[]::new));
         for (var row : rows) {
             table.add(columns.stream().map(row::get).toArray());

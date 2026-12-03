@@ -2,6 +2,7 @@
 
 import codecs
 import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -145,32 +146,109 @@ class FileTests(unittest.TestCase):
         self.assertEqual(existing.read_bytes(), b"new image")
         self.assertEqual(new.read_bytes(), b"value\n1\n")
 
-        with patch.object(io_utils, "write_bytes") as writer:
-            io_utils.write_artifacts(self.directory, artifacts)
-            io_utils.write_artifacts(self.directory, artifacts, overwrite=True)
-            writer.assert_not_called()
+        timestamps = {path: path.stat().st_mtime_ns for path in (existing, new)}
+        io_utils.write_artifacts(self.directory, artifacts)
+        io_utils.write_artifacts(self.directory, artifacts, overwrite=True)
+        self.assertEqual({path: path.stat().st_mtime_ns for path in timestamps}, timestamps)
 
     def test_artifact_retry_completes_partial_export(self):
         data = self.directory / "table.csv"
         manifest = self.directory / "manifest.json"
         artifacts = {Path("table.csv"): b"value\n1\n", Path("manifest.json"): b"{}\n"}
-        write_bytes = io_utils.write_bytes
+        publish = io_utils._publish_output
 
-        def fail_on_manifest(path, content, *, overwrite):
+        def fail_on_manifest(staged, path, *, overwrite):
             if path == manifest:
                 raise OSError("Simulated interruption")
-            return write_bytes(path, content, overwrite=overwrite)
+            return publish(staged, path, overwrite=overwrite)
 
-        with patch.object(io_utils, "write_bytes", side_effect=fail_on_manifest):
+        with patch.object(io_utils, "_publish_output", side_effect=fail_on_manifest):
             with self.assertRaisesRegex(OSError, "Simulated interruption"):
                 io_utils.write_artifacts(self.directory, artifacts)
         self.assertEqual(data.read_bytes(), b"value\n1\n")
         self.assertFalse(manifest.exists())
 
-        with patch.object(io_utils, "write_bytes", wraps=write_bytes) as writer:
-            io_utils.write_artifacts(self.directory, artifacts)
-            writer.assert_called_once_with(manifest, b"{}\n", overwrite=False)
+        modified = data.stat().st_mtime_ns
+        io_utils.write_artifacts(self.directory, artifacts)
+        self.assertEqual(data.stat().st_mtime_ns, modified)
         self.assertEqual(manifest.read_bytes(), b"{}\n")
+
+    def test_artifact_preflight_rejects_blocked_and_conflicting_parents(self):
+        existing = self.directory / "table.csv"
+        existing.write_bytes(b"old")
+        blocked = self.directory / "blocked"
+        blocked.write_bytes(b"file, not a directory")
+        for parent in ("blocked", "table.csv"):
+            artifacts = {
+                Path("table.csv"): b"new",
+                Path(parent) / "other.csv": b"values",
+            }
+            with self.subTest(parent=parent), self.assertRaises((NotADirectoryError, ValueError)):
+                io_utils.write_artifacts(self.directory, artifacts, overwrite=True)
+            self.assertEqual(existing.read_bytes(), b"old")
+
+    def test_artifact_staging_failure_keeps_all_published_files(self):
+        existing = self.directory / "table.csv"
+        existing.write_bytes(b"old")
+        artifacts = {Path("table.csv"): b"new", Path("other.csv"): b"second"}
+        write_bytes = Path.write_bytes
+
+        def fail_on_second(path, data):
+            if path.name.startswith(".other.csv."):
+                raise OSError("Simulated staging failure")
+            return write_bytes(path, data)
+
+        with patch.object(Path, "write_bytes", fail_on_second):
+            with self.assertRaisesRegex(OSError, "Simulated staging failure"):
+                io_utils.write_artifacts(self.directory, artifacts, overwrite=True)
+
+        self.assertEqual(existing.read_bytes(), b"old")
+        self.assertEqual(list(self.directory.iterdir()), [existing])
+
+    def test_interrupted_overwrite_leaves_detectable_manifest_mismatch(self):
+        table = self.directory / "table.csv"
+        manifest = self.directory / "manifest.json"
+        table.write_bytes(b"old")
+        io_utils.write_json(manifest, {"artifact_sha256": {"table.csv": io_utils.sha256_file(table)}})
+        new = b"new"
+        new_manifest = {"artifact_sha256": {"table.csv": hashlib.sha256(new).hexdigest()}}
+        artifacts = {Path("table.csv"): new, Path("manifest.json"): json.dumps(new_manifest).encode()}
+        publish = io_utils._publish_output
+
+        def fail_on_manifest(staged, path, *, overwrite):
+            if path == manifest:
+                raise PermissionError("Simulated publish failure")
+            publish(staged, path, overwrite=overwrite)
+
+        with patch.object(io_utils, "_publish_output", side_effect=fail_on_manifest):
+            with self.assertRaisesRegex(OSError, "Retry the export"):
+                io_utils.write_artifacts(self.directory, artifacts, overwrite=True)
+
+        self.assertEqual(table.read_bytes(), new)
+        old_manifest = io_utils.read_json(manifest)
+        self.assertNotEqual(old_manifest["artifact_sha256"]["table.csv"], io_utils.sha256_file(table))
+        self.assertFalse(list(self.directory.glob("*.tmp")))
+        io_utils.write_artifacts(self.directory, artifacts, overwrite=True)
+        self.assertEqual(io_utils.read_json(manifest), new_manifest)
+
+    def test_configuration_can_change_newlines_while_raw_hashes_are_exact(self):
+        config = self.directory / "preparation.json"
+        raw = self.directory / "raw.csv"
+        paths = {"config": config, "raw": raw}
+        config.write_bytes(b'{\n  "seed": 42\n}\n')
+        raw.write_bytes(b"id,value\n1,2\n")
+        before = io_utils.input_checksums(paths, root=self.directory, normalize_lf=("config",))
+        config.write_bytes(config.read_bytes().replace(b"\n", b"\r\n"))
+        raw.write_bytes(raw.read_bytes().replace(b"\n", b"\r\n"))
+        after = io_utils.input_checksums(paths, root=self.directory, normalize_lf=("config",))
+        self.assertEqual(before["config"], after["config"])
+        self.assertNotEqual(before["raw"], after["raw"])
+
+        canonical, compatible = io_utils.configuration_checksums(config.read_bytes())
+        self.assertEqual(canonical, before["config"]["sha256"])
+        self.assertIn(io_utils.sha256_file(config), compatible)
+        config.write_bytes(config.read_bytes().replace(b"42", b"43"))
+        self.assertNotIn(canonical, io_utils.configuration_checksums(config.read_bytes())[1])
 
 
 class ValidationTests(unittest.TestCase):

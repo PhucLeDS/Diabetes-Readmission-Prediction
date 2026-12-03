@@ -47,6 +47,8 @@ class AnalysisInputTests(TestCase):
         frame = pd.DataFrame(self.rows, columns=self.columns, dtype="string")
         csv_path = write_csv(self.root / data_key, frame, overwrite=overwrite)
         write_json(self.root / PREPARATION_MANIFEST_PATH.relative_to(PROJECT_ROOT), {
+            "manifest_version": 1,
+            "dataset": "full_prepared",
             "dataset_path": data_key,
             "configuration": {"path": config_key, "sha256": sha256_file(self.root / config_key)},
             "artifact_sha256": {data_key: sha256_file(csv_path)},
@@ -111,6 +113,18 @@ class AnalysisInputTests(TestCase):
             with self.subTest(case=name):
                 clinical["recording_groups"] = definitions
                 self.assert_invalid_analysis_config(config, "recording_groups.*exactly once")
+
+    def test_lab_recording_labels_and_reference_match_their_meaning(self):
+        config = read_json(ANALYSIS_CONFIG_PATH)
+        clinical = config["directions"]["clinical_documentation"]
+        for invalid in ("unknown", "a1c_only", "unexpected"):
+            with self.subTest(reference=invalid):
+                clinical["recording_reference_group"] = invalid
+                self.assert_invalid_analysis_config(config, "recording_reference_group must be neither")
+        clinical["recording_reference_group"] = "neither"
+        groups = clinical["recording_groups"]
+        groups[1]["label"], groups[3]["label"] = groups[3]["label"], groups[1]["label"]
+        self.assert_invalid_analysis_config(config, "recording_groups label")
 
     def test_duplicate_encounter_or_patient_is_rejected(self):
         for key in ID_COLUMNS:

@@ -1,0 +1,37 @@
+feature,strategy,requested_bins,actual_bins,cut_points,bin_id,interval,display_name,count_train,share_train_pct,count_validation,share_validation_pct
+time_in_hospital,domain_based,4,4,[2.5;5.5;9.5],bin_0,"[-inf, 2.5)",≤2 days,14598,32.589186,3616,32.291481
+time_in_hospital,domain_based,4,4,[2.5;5.5;9.5],bin_1,"[2.5, 5.5)",3–5 days,18087,40.378176,4654,41.560993
+time_in_hospital,domain_based,4,4,[2.5;5.5;9.5],bin_2,"[5.5, 9.5)",6–9 days,8886,19.837478,2069,18.476514
+time_in_hospital,domain_based,4,4,[2.5;5.5;9.5],bin_3,"[9.5, +inf)",≥10 days,3223,7.195160,859,7.671013
+num_lab_procedures,equal_frequency,5,5,[27.0;39.0;48.0;60.0],bin_0,"[-inf, 27.0)",≤26 lab procedures,8846,19.748181,2298,20.521522
+num_lab_procedures,equal_frequency,5,5,[27.0;39.0;48.0;60.0],bin_1,"[27.0, 39.0)",27–38 lab procedures,8230,18.372996,1947,17.387033
+num_lab_procedures,equal_frequency,5,5,[27.0;39.0;48.0;60.0],bin_2,"[39.0, 48.0)",39–47 lab procedures,8889,19.844176,2156,19.253438
+num_lab_procedures,equal_frequency,5,5,[27.0;39.0;48.0;60.0],bin_3,"[48.0, 60.0)",48–59 lab procedures,9601,21.433674,2396,21.396678
+num_lab_procedures,equal_frequency,5,5,[27.0;39.0;48.0;60.0],bin_4,"[60.0, +inf)",≥60 lab procedures,9228,20.600973,2401,21.441329
+num_procedures,domain_based,4,4,[0.5;1.5;2.5],bin_0,"[-inf, 0.5)",≤0 procedures,19613,43.784882,4933,44.052509
+num_procedures,domain_based,4,4,[0.5;1.5;2.5],bin_1,"[0.5, 1.5)",1 procedure,9009,20.112069,2248,20.075013
+num_procedures,domain_based,4,4,[0.5;1.5;2.5],bin_2,"[1.5, 2.5)",2 procedures,5798,12.943698,1388,12.395071
+num_procedures,domain_based,4,4,[0.5;1.5;2.5],bin_3,"[2.5, +inf)",≥3 procedures,10374,23.159352,2629,23.477407
+num_medications,equal_frequency,5,5,[9.0;13.0;16.0;21.0],bin_0,"[-inf, 9.0)",≤8 medications,7741,17.281332,1850,16.520807
+num_medications,equal_frequency,5,5,[9.0;13.0;16.0;21.0],bin_1,"[9.0, 13.0)",9–12 medications,10130,22.614636,2498,22.307555
+num_medications,equal_frequency,5,5,[9.0;13.0;16.0;21.0],bin_2,"[13.0, 16.0)",13–15 medications,7583,16.928607,2009,17.940704
+num_medications,equal_frequency,5,5,[9.0;13.0;16.0;21.0],bin_3,"[16.0, 21.0)",16–20 medications,9428,21.047462,2409,21.512770
+num_medications,equal_frequency,5,5,[9.0;13.0;16.0;21.0],bin_4,"[21.0, +inf)",≥21 medications,9912,22.127964,2432,21.718164
+number_outpatient,domain_based,4,4,[0.5;1.5;2.5],bin_0,"[-inf, 0.5)",≤0 outpatient visits,38948,86.949145,9718,86.783354
+number_outpatient,domain_based,4,4,[0.5;1.5;2.5],bin_1,"[0.5, 1.5)",1 outpatient visit,3074,6.862526,769,6.867298
+number_outpatient,domain_based,4,4,[0.5;1.5;2.5],bin_2,"[1.5, 2.5)",2 outpatient visits,1243,2.774925,338,3.018396
+number_outpatient,domain_based,4,4,[0.5;1.5;2.5],bin_3,"[2.5, +inf)",≥3 outpatient visits,1529,3.413404,373,3.330952
+number_emergency,domain_based,4,4,[0.5;1.5;2.5],bin_0,"[-inf, 0.5)",≤0 emergency visits,41526,92.704380,10402,92.891588
+number_emergency,domain_based,4,4,[0.5;1.5;2.5],bin_1,"[0.5, 1.5)",1 emergency visit,2497,5.574407,605,5.402750
+number_emergency,domain_based,4,4,[0.5;1.5;2.5],bin_2,"[1.5, 2.5)",2 emergency visits,497,1.109524,117,1.044829
+number_emergency,domain_based,4,4,[0.5;1.5;2.5],bin_3,"[2.5, +inf)",≥3 emergency visits,274,0.611689,74,0.660832
+number_inpatient,domain_based,4,4,[0.5;1.5;2.5],bin_0,"[-inf, 0.5)",≤0 inpatient visits,39530,88.248426,9906,88.462225
+number_inpatient,domain_based,4,4,[0.5;1.5;2.5],bin_1,"[0.5, 1.5)",1 inpatient visit,3705,8.271197,935,8.349705
+number_inpatient,domain_based,4,4,[0.5;1.5;2.5],bin_2,"[1.5, 2.5)",2 inpatient visits,995,2.221280,210,1.875335
+number_inpatient,domain_based,4,4,[0.5;1.5;2.5],bin_3,"[2.5, +inf)",≥3 inpatient visits,564,1.259097,147,1.312734
+number_diagnoses,optimized_bins,10,6,[4.5;5.5;6.5;7.5;8.5],bin_0,"[-inf, 4.5)",≤4 diagnoses,5048,11.269366,1262,11.269870
+number_diagnoses,optimized_bins,10,6,[4.5;5.5;6.5;7.5;8.5],bin_1,"[4.5, 5.5)",5 diagnoses,5678,12.675805,1430,12.770138
+number_diagnoses,optimized_bins,10,6,[4.5;5.5;6.5;7.5;8.5],bin_2,"[5.5, 6.5)",6 diagnoses,4907,10.954592,1202,10.734060
+number_diagnoses,optimized_bins,10,6,[4.5;5.5;6.5;7.5;8.5],bin_3,"[6.5, 7.5)",7 diagnoses,4724,10.546055,1220,10.894803
+number_diagnoses,optimized_bins,10,6,[4.5;5.5;6.5;7.5;8.5],bin_4,"[7.5, 8.5)",8 diagnoses,4704,10.501406,1203,10.742990
+number_diagnoses,optimized_bins,10,6,[4.5;5.5;6.5;7.5;8.5],bin_5,"[8.5, +inf)",≥9 diagnoses,19733,44.052775,4881,43.588141

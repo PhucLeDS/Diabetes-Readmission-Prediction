@@ -2,10 +2,8 @@ package shared;
 
 import com.google.gson.JsonObject;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -36,7 +34,7 @@ public final class CohortLoader {
             throw new IllegalArgumentException("Expected the full_prepared Preparation manifest (version 1).");
         }
         var artifacts = manifest.getAsJsonObject("artifact_sha256");
-        var preparation = readPreparationConfig(input, manifest.getAsJsonObject("configuration"));
+        var preparation = InputFiles.json(input.readPreparationConfig(manifest.getAsJsonObject("configuration")));
         var target = ReadmissionTarget.parse(input.read(ReadmissionTarget.CONFIG_PATH));
 
         var prepared = verifiedCsv(input, artifacts, "data/processed/full_prepared.csv");
@@ -52,9 +50,6 @@ public final class CohortLoader {
         }
         var lookup = lookupSections(verifiedCsv(input, manifest.getAsJsonObject("raw_sha256"),
                 "data/raw/IDS_mapping.csv"));
-        var analysis = InputFiles.json(input.read("config/analysis.json"));
-        AnalysisConfig.validate(analysis, prepared);
-
         var instances = WekaData.create(prepared, manifest.getAsJsonArray("schema"), preparation);
         verifyStatistics(prepared, manifest.getAsJsonObject("statistics"));
         Set<String> excluded = Set.copyOf(strings(preparation.getAsJsonObject("cohort")
@@ -68,7 +63,7 @@ public final class CohortLoader {
 
         input.verifyUnchanged();
         return new PreparedCohort(instances, prepared, cleaned, eligible, source, featureAudit, cohortAudit,
-                lookup, target.mapping(), preparation, analysis, manifest, input);
+                lookup, target.mapping(), preparation, manifest, input);
     }
 
     private static CsvTable verifiedCsv(InputFiles input, JsonObject hashes, String path) throws IOException {
@@ -77,19 +72,6 @@ public final class CohortLoader {
             throw new IOException(path + " differs from the Preparation manifest.");
         }
         return CsvTable.parse(InputFiles.text(content), path);
-    }
-
-    private static JsonObject readPreparationConfig(InputFiles input, JsonObject configEntry) throws IOException {
-        String path = "config/preparation.json";
-        byte[] raw = input.read(path);
-        var lf = new String(raw, StandardCharsets.UTF_8).replace("\r\n", "\n");
-        String expected = configEntry.get("sha256").getAsString();
-        if (!path.equals(configEntry.get("path").getAsString())
-                || !Arrays.asList(InputFiles.sha256(raw), InputFiles.sha256(lf.getBytes(StandardCharsets.UTF_8)),
-                InputFiles.sha256(lf.replace("\n", "\r\n").getBytes(StandardCharsets.UTF_8))).contains(expected)) {
-            throw new IOException("Preparation configuration differs from the manifest.");
-        }
-        return InputFiles.json(raw);
     }
 
     static Map<String, Map<String, String>> lookupSections(CsvTable table) {

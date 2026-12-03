@@ -1,0 +1,2 @@
+dataset,split,fit_scope,rows,positive_rows,positive_class,base_rate,model,parameters,threshold,pr_auc,roc_auc,precision,recall,f1,accuracy,brier
+readmission_final,test,train_validation,13998,5702,readmitted,0.40734390627232464,RandomForest,trees=200;minLeaf=100,0.395,0.5587553528321844,0.6504342188888367,0.4426438146954013,0.9149421255699755,0.5966376944190301,0.49607086726675237,0.23307232064335381

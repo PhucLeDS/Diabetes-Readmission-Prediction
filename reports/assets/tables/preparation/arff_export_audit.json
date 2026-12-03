@@ -1,0 +1,139 @@
+{
+  "datasets": {
+    "full_prepared": {
+      "arff_missing_by_column": {
+        "gender": 3,
+        "race": 1919
+      },
+      "attributes": 33,
+      "rows": 69990,
+      "schema_source": "full_prepared",
+      "sha256": "47838c52845503fed755b3d1e81e343c085fcbee6246c647bda70ee68fbd3465",
+      "source_missing_by_column": {
+        "gender": 3,
+        "race": 1919
+      },
+      "unseen_nominal_to_arff_missing": {},
+      "unseen_nominal_values_by_column": {}
+    },
+    "test": {
+      "arff_missing_by_column": {
+        "admission_source_id": 1,
+        "chlorpropamide": 1,
+        "gender": 1,
+        "race": 397
+      },
+      "attributes": 33,
+      "rows": 13998,
+      "schema_source": "train",
+      "sha256": "3db5ef98fafd9a8c9fcd7c1752528bbb1266f86665c54f2a5790744fa3009821",
+      "source_missing_by_column": {
+        "gender": 1,
+        "race": 397
+      },
+      "unseen_nominal_to_arff_missing": {
+        "admission_source_id": 1,
+        "chlorpropamide": 1
+      },
+      "unseen_nominal_values_by_column": {
+        "admission_source_id": {
+          "11": 1
+        },
+        "chlorpropamide": {
+          "Down": 1
+        }
+      }
+    },
+    "test_for_train_validation": {
+      "arff_missing_by_column": {
+        "admission_source_id": 1,
+        "chlorpropamide": 1,
+        "gender": 1,
+        "race": 397
+      },
+      "attributes": 33,
+      "rows": 13998,
+      "schema_source": "train_validation",
+      "sha256": "1f5b9da80e46dbbf2cd5c6dea5151b53f44d7e0ce03ec6d54d0a0da94cc723f0",
+      "source_missing_by_column": {
+        "gender": 1,
+        "race": 397
+      },
+      "unseen_nominal_to_arff_missing": {
+        "admission_source_id": 1,
+        "chlorpropamide": 1
+      },
+      "unseen_nominal_values_by_column": {
+        "admission_source_id": {
+          "11": 1
+        },
+        "chlorpropamide": {
+          "Down": 1
+        }
+      }
+    },
+    "train": {
+      "arff_missing_by_column": {
+        "gender": 2,
+        "race": 1207
+      },
+      "attributes": 33,
+      "rows": 44794,
+      "schema_source": "train",
+      "sha256": "d1d79d6121c34c037043c9b4052f91f6ed87c02df78cbd1d1f76d38a544de79f",
+      "source_missing_by_column": {
+        "gender": 2,
+        "race": 1207
+      },
+      "unseen_nominal_to_arff_missing": {},
+      "unseen_nominal_values_by_column": {}
+    },
+    "train_validation": {
+      "arff_missing_by_column": {
+        "gender": 2,
+        "race": 1522
+      },
+      "attributes": 33,
+      "rows": 55992,
+      "schema_source": "train_validation",
+      "sha256": "4cf75398108908a408ab84ebfd3aba8515c1f2cca6fca4ca591e137f4eea19cb",
+      "source_missing_by_column": {
+        "gender": 2,
+        "race": 1522
+      },
+      "unseen_nominal_to_arff_missing": {},
+      "unseen_nominal_values_by_column": {}
+    },
+    "validation": {
+      "arff_missing_by_column": {
+        "admission_source_id": 2,
+        "race": 315
+      },
+      "attributes": 33,
+      "rows": 11198,
+      "schema_source": "train",
+      "sha256": "193a762296d9b5aa58a9a064a37aff6079c5ddb8664b2b5f53756fddba610aa7",
+      "source_missing_by_column": {
+        "race": 315
+      },
+      "unseen_nominal_to_arff_missing": {
+        "admission_source_id": 2
+      },
+      "unseen_nominal_values_by_column": {
+        "admission_source_id": {
+          "14": 2
+        }
+      }
+    }
+  },
+  "domains_added_in_final_schema": {
+    "admission_source_id": [
+      "14"
+    ]
+  },
+  "split": {
+    "configuration_sha256": "0c32cec9aac1aea94d3208199bf6f5d023454456f72bd959e1c86b8d33bed6ad",
+    "membership_sha256": "91622c346b1918a0751a6250862d07058c4576c696426309bf5d2ea07d238a90",
+    "prepared_sha256": "0207daf2cb4f83700cf71337d39519aef7c7683e910a7ba6511216e6601a787f"
+  }
+}

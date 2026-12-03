@@ -1,0 +1,3 @@
+history_group,patients,readmissions,no_recorded_readmission,cohort_size,cohort_readmissions,coverage_percent,readmission_rate_percent,share_of_readmissions_percent,small_group
+no_recorded_prior_visits,51784,18662,33122,69990,28511,73.98771253036148,36.038158504557394,65.45543825190278,False
+any_recorded_prior_visit,18206,9849,8357,69990,28511,26.01228746963852,54.09755025815665,34.54456174809722,False

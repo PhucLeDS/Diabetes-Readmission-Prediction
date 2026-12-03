@@ -1,8 +1,13 @@
 package pattern_mining;
 
+import data_mining.MiningEvidence;
+
 import java.io.IOException;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -10,16 +15,12 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import pattern_mining.AssociationApriori.Condition;
 import pattern_mining.AssociationApriori.Rule;
+import shared.InputFiles;
 import shared.ProfileTable;
 import shared.ReadmissionTarget;
 import weka.core.Instances;
 
 public final class AssociationRuleReport {
-    private static final List<String> METRIC_COLUMNS = List.of(
-            "rows", "antecedent_count", "joint_count", "target_count",
-            "coverage", "support", "confidence", "baseline",
-            "lift", "leverage", "risk_difference_pp"
-    );
     private AssociationRuleReport() {}
 
     public static void main(String[] args) throws Exception {
@@ -27,18 +28,23 @@ public final class AssociationRuleReport {
         Path output = settings.outputCsv().toAbsolutePath().normalize();
         Path selectedOutput = output.resolveSibling("selected_rules.csv");
         Path flagsOutput = output.resolveSibling("rule_flag_counts.csv");
-        AssociationReportFiles.requireSeparateOutputs(settings, output, selectedOutput, flagsOutput);
+        if (List.of(selectedOutput, flagsOutput).contains(output)) {
+            throw new IllegalArgumentException("Use a different output file for the candidate rules: " + output);
+        }
 
-        AssociationDataset dataset = AssociationDataset.load(settings.inputDirectory());
+        var source = AssociationReportFiles.load(settings);
+        AssociationDataset dataset = source.dataset();
         List<AssociationApriori.Rule> candidates =
                 AssociationApriori.mine(dataset.train(), settings);
 
         List<AssociationRuleEvaluation.EvaluatedRule> results =
                 AssociationRuleEvaluation.evaluate(candidates, dataset, settings);
 
-        Map<AssociationApriori.Condition, String> binLabels =
-                AssociationReportFiles.loadBinLabels(settings.binMappingCsv());
-        var selected = SelectedRules.confirm(SelectedRules.load(SelectedRules.CONFIG_PATH), results);
+        var binLabels = source.binLabels();
+        String selectedPath = SelectedRules.CONFIG_PATH.toString();
+        var definitions = SelectedRules.load(
+                new StringReader(InputFiles.text(source.inputs().read(selectedPath))), selectedPath);
+        var selected = SelectedRules.confirm(definitions, results);
 
         long confirmed = results.stream()
                 .filter(r -> r.status() == AssociationRuleEvaluation.ValidationStatus.PASS)
@@ -50,11 +56,13 @@ public final class AssociationRuleReport {
 
         printTopRules(results, settings, binLabels);
         var flagAudit = flagAudit(dataset, selected);
-        writeRules(output, results, binLabels, "rank",
-                IntStream.rangeClosed(1, results.size()).boxed().toList());
-        writeRules(selectedOutput, selected.stream().map(SelectedRules.Confirmed::evaluation).toList(),
-                binLabels, "rule_id", selected.stream().map(entry -> entry.entry().id()).toList());
-        flagAudit.csv().write(flagsOutput);
+        var artifacts = new LinkedHashMap<Path, byte[]>();
+        artifacts.put(output, encodeRules(results, binLabels, "rank",
+                IntStream.rangeClosed(1, results.size()).boxed().toList()));
+        artifacts.put(selectedOutput, encodeRules(selected.stream().map(SelectedRules.Confirmed::evaluation).toList(),
+                binLabels, "rule_id", selected.stream().map(entry -> entry.entry().id()).toList()));
+        artifacts.put(flagsOutput, flagAudit.csv().toCsv().getBytes(StandardCharsets.UTF_8));
+        AssociationReportFiles.publish(MiningEvidence.RULES, settings, source, artifacts);
         System.out.println("\n[CSV] " + output);
     }
 
@@ -132,14 +140,14 @@ public final class AssociationRuleReport {
                 100 * m.baseline(), m.riskDifferencePp(), m.lift(), m.leverage());
     }
 
-    private static void writeRules(
-            Path output, List<AssociationRuleEvaluation.EvaluatedRule> results,
+    private static byte[] encodeRules(
+            List<AssociationRuleEvaluation.EvaluatedRule> results,
             Map<Condition, String> binLabels, String keyColumn, List<?> keys
     ) throws IOException {
         List<String> header = new ArrayList<>(List.of(keyColumn, "antecedent_size",
                 "antecedent", "antecedent_display", "consequent", "validation_status"));
         for (String split : List.of("train", "validation")) {
-            for (String metric : METRIC_COLUMNS) {
+            for (String metric : AssociationReportFiles.METRIC_COLUMNS) {
                 header.add(split + "_" + metric);
             }
         }
@@ -151,18 +159,11 @@ public final class AssociationRuleReport {
             List<Object> row = new ArrayList<>(List.of(keys.get(index), rule.antecedent().size(),
                     formatAntecedent(rule, Map.of()), formatAntecedent(rule, binLabels),
                     rule.consequent(), result.status().name()));
-            appendMetrics(row, result.train());
-            appendMetrics(row, result.validation());
+            AssociationReportFiles.appendMetrics(row, result.train(), true);
+            AssociationReportFiles.appendMetrics(row, result.validation(), true);
             rows.add(row);
         }
-        AssociationReportFiles.writeCsv(output, header, rows);
-    }
-
-    private static void appendMetrics(List<Object> row, AssociationRuleEvaluation.Metrics m) {
-        row.addAll(List.of(
-                m.rows(), m.antecedentCount(), m.jointCount(), m.targetCount(),
-                m.coverage(), m.support(), m.confidence(), m.baseline(),
-                m.lift(), m.leverage(), m.riskDifferencePp()));
+        return AssociationReportFiles.csvBytes(header, rows);
     }
 
     private static String formatAntecedent(

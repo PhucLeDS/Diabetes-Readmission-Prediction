@@ -28,6 +28,9 @@ MEDICATION_COLUMNS = (
     "glipizide", "glyburide", "pioglitazone", "rosiglitazone", "acarbose",
     "insulin", "glyburide-metformin",
 )
+ADJUSTED_STATUSES = ("Up", "Down")
+RECORDED_STATUSES = ("Steady", *ADJUSTED_STATUSES)
+MEDICATION_LEVELS = ("No", *RECORDED_STATUSES)
 ADMISSION = "At admission"
 CURRENT_ENCOUNTER = "During the representative encounter"
 PRIOR_YEAR = "Year before the representative encounter"
@@ -171,7 +174,7 @@ def load_eda_inputs(*, project_root: Path = PROJECT_ROOT) -> EdaInputs:
     config = read_json(project_root / PREPARATION_CONFIG_PATH.relative_to(PROJECT_ROOT))
     audit = read_preparation_artifact(FEATURE_AUDIT_PATH, project_root, manifest)
     decisions = audit.loc[
-        audit["action"].isin(["drop_source", "replaced_diagnosis", "not_created"]),
+        audit["action"].isin(["drop_source", "replaced_diagnosis"]),
         ["column", "action", "input_stage", "output_column", "reason"],
     ].reset_index(drop=True)
 

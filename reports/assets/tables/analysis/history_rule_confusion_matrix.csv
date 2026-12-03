@@ -1,0 +1,2 @@
+cohort_size,evaluated_patients,unknown_history_patients,unknown_history_readmissions,alerts,true_positives,false_positives,false_negatives,true_negatives,precision_percent,recall_percent
+69990,69990,0,0,18206,9849,8357,18662,33122,54.09755025815665,34.54456174809722

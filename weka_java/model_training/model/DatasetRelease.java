@@ -3,6 +3,7 @@ package model;
 import clustering.UtilizationKMeansClusterer;
 import com.google.gson.JsonObject;
 import data_mining.FinalDatasetExport;
+import data_mining.PreparationSplits;
 import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
@@ -10,22 +11,16 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import shared.ArffFiles;
-import shared.CsvTable;
 import shared.InputFiles;
 import shared.ReadmissionTarget;
 import weka.core.Instances;
 
 /** Verifies the fitting scope, data membership and schema before admitting model input. */
 final class DatasetRelease {
-    private static final String MEMBERSHIP = "outputs/preparation/split_manifest.csv";
-    private static final String PREPARATION = "config/preparation.json";
     private static final String SCHEMAS = "data/processed/readmission_final/";
     private static final String ARFFS = "data/weka/readmission_final/";
-    private static final List<String> PARTITIONS = List.of("train", "validation", "test");
     private static final List<String> FLAGS = List.of("rule_01", "rule_02", "rule_03", "rule_04", "rule_05");
     private static final List<String> CLUSTERS = List.of("c0", "c1", "c2", "c3", "c4");
 
@@ -34,7 +29,8 @@ final class DatasetRelease {
     private final String digest;
     private final String developmentDigest;
     private final List<String> expectedNames;
-    private final Map<String, List<List<String>>> members = new LinkedHashMap<>();
+    private final InputFiles preparationFiles;
+    private final PreparationSplits preparation;
     private final ReadmissionTarget target;
 
     DatasetRelease(Path root, String manifestPath, String stage) throws IOException {
@@ -53,15 +49,23 @@ final class DatasetRelease {
                 || !"any_readmission".equals(manifest.get("task_definition").getAsString())
                 || !ReadmissionTarget.POSITIVE.equals(manifest.get("positive_class").getAsString())
                 || !ReadmissionTarget.COLUMN.equals(manifest.get("class_column").getAsString())
-                || !MEMBERSHIP.equals(manifest.get("preparation_membership").getAsString())
+                || !PreparationSplits.MEMBERSHIP.equals(manifest.get("preparation_membership").getAsString())
                 || !strings(manifest, "train_validation_order").equals(List.of("train", "validation"))
                 || !expectedSplits.equals(manifest.getAsJsonObject("splits").keySet())) {
             throw new IOException("Unexpected readmission dataset manifest: " + manifestPath);
         }
         developmentDigest = finalStage ? checkModelSelection() : digest;
-        target = ReadmissionTarget.parse(readInput(ReadmissionTarget.CONFIG_PATH));
-        var configuration = InputFiles.json(readInput(PREPARATION));
-        var predictors = strings(configuration.getAsJsonObject("feature_selection"), "predictors");
+        preparationFiles = new InputFiles(root);
+        preparation = new PreparationSplits(preparationFiles);
+        var recordedInputs = manifest.getAsJsonObject("input_sha256");
+        for (var entry : preparationFiles.checksums().entrySet()) {
+            var expected = recordedInputs.get(entry.getKey());
+            if (expected == null || !entry.getValue().equals(expected.getAsString())) {
+                throw new IOException("Preparation input differs from the release manifest: " + entry.getKey());
+            }
+        }
+        target = preparation.target();
+        var predictors = preparation.predictors();
         var columns = new ArrayList<>(predictors);
         columns.addAll(FLAGS);
         columns.add("cluster_k5");
@@ -70,56 +74,27 @@ final class DatasetRelease {
             throw new IOException("Expected 32 original predictors and six added features.");
         }
         expectedNames = List.copyOf(columns);
-        loadMembership();
     }
 
     private String checkModelSelection() throws IOException {
-        byte[] development = files.read(FinalDatasetExport.DEVELOPMENT_MANIFEST);
-        var dev = InputFiles.json(development);
-        byte[] lock = checkedArtifact(manifest.getAsJsonObject("model_selection"), FinalDatasetExport.MODEL_SELECTION);
-        String sha = InputFiles.sha256(development);
-        if (!sha.equals(manifest.getAsJsonObject("model_selection").get("development_manifest_sha256").getAsString())
-                || !sha.equals(InputFiles.json(lock).get("development_manifest_sha256").getAsString())
+        var evidence = ValidationLock.verify(files);
+        var dev = evidence.development();
+        var lock = manifest.getAsJsonObject("model_selection");
+        if (!FinalDatasetExport.MODEL_SELECTION.equals(lock.get("path").getAsString())
+                || !evidence.sha256().equals(lock.get("sha256").getAsString())
+                || !evidence.developmentSha256().equals(lock.get("development_manifest_sha256").getAsString())
                 || !split("train").equals(dev.getAsJsonObject("splits").getAsJsonObject("train"))
                 || !split("validation").equals(dev.getAsJsonObject("splits").getAsJsonObject("validation"))
                 || !manifest.getAsJsonObject("schemas").getAsJsonObject("train")
                         .equals(dev.getAsJsonObject("schemas").getAsJsonObject("train"))) {
             throw new IOException("Final release does not match the locked Development release.");
         }
-        return sha;
-    }
-
-    private byte[] readInput(String path) throws IOException {
-        byte[] bytes = files.read(path);
-        if (!InputFiles.sha256(bytes).equals(manifest.getAsJsonObject("input_sha256").get(path).getAsString())) {
-            throw new IOException("Preparation input differs from the release manifest: " + path);
-        }
-        return bytes;
-    }
-
-    private void loadMembership() throws IOException {
-        CsvTable membership = CsvTable.parse(InputFiles.text(readInput(MEMBERSHIP)), MEMBERSHIP);
-        if (!membership.columns().equals(List.of("encounter_id", "patient_nbr", "split"))) {
-            throw new IOException("Unexpected Preparation membership columns.");
-        }
-        PARTITIONS.forEach(name -> members.put(name, new ArrayList<>()));
-        var encountered = new HashSet<String>();
-        var patients = new HashSet<String>();
-        for (var row : membership.rows()) {
-            var split = members.get(row.get(2));
-            if (split == null || !encountered.add(row.get(0)) || !patients.add(row.get(1))) {
-                throw new IOException("Invalid or duplicated Preparation membership: " + row.getFirst());
-            }
-            split.add(row);
-        }
-        var training = new ArrayList<>(members.get("train"));
-        training.addAll(members.get("validation"));
-        members.put("train_validation", training);
+        return evidence.developmentSha256();
     }
 
     Instances load(String name, String source, String fitScope) throws IOException {
         JsonObject entry = split(name);
-        var membership = new CsvTable(List.of("encounter_id", "patient_nbr", "split"), members.get(source));
+        var membership = preparation.membership(source);
         String digest = InputFiles.sha256(membership.toCsv().getBytes(StandardCharsets.UTF_8));
         int rows = membership.rows().size();
         if (rows == 0 || rows != entry.get("rows").getAsInt()
@@ -204,5 +179,8 @@ final class DatasetRelease {
 
     String manifestSha256() { return digest; }
     String developmentSha256() { return developmentDigest; }
-    void verifyUnchanged() throws IOException { files.verifyUnchanged(); }
+    void verifyUnchanged() throws IOException {
+        files.verifyUnchanged();
+        preparationFiles.verifyUnchanged();
+    }
 }

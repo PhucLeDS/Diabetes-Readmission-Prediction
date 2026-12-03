@@ -1,0 +1,105 @@
+stage,unit,attribute,level,description,count,stage_total,percent_of_stage
+cleaned,encounters,age,[0-10),,161,101766,0.15820608061631586
+cleaned,encounters,age,[10-20),,691,101766,0.6790087062476662
+cleaned,encounters,age,[20-30),,1657,101766,1.6282451899455614
+cleaned,encounters,age,[30-40),,3775,101766,3.7094903995440522
+cleaned,encounters,age,[40-50),,9685,101766,9.516930998565336
+cleaned,encounters,age,[50-60),,17256,101766,16.956547373386
+cleaned,encounters,age,[60-70),,22483,101766,22.092840437867263
+cleaned,encounters,age,[70-80),,26068,101766,25.615628009354793
+cleaned,encounters,age,[80-90),,17197,101766,16.898571232042137
+cleaned,encounters,age,[90-100),,2793,101766,2.744531572430871
+cleaned,encounters,discharge_disposition_id,1,Discharged to home,60234,101766,59.18872707977124
+cleaned,encounters,discharge_disposition_id,10,Neonate discharged to another hospital for neonatal aftercare,6,101766,0.005895878780732268
+cleaned,encounters,discharge_disposition_id,11,Expired,1642,101766,1.6135054929937307
+cleaned,encounters,discharge_disposition_id,12,Still patient or expected to return for outpatient services,3,101766,0.002947939390366134
+cleaned,encounters,discharge_disposition_id,13,Hospice / home,399,101766,0.39207593891869585
+cleaned,encounters,discharge_disposition_id,14,Hospice / medical facility,372,101766,0.3655444844054006
+cleaned,encounters,discharge_disposition_id,15,Discharged/transferred within this institution to Medicare approved swing bed,63,101766,0.06190672719768882
+cleaned,encounters,discharge_disposition_id,16,Discharged/transferred/referred another institution for outpatient services,11,101766,0.010809111098009158
+cleaned,encounters,discharge_disposition_id,17,Discharged/transferred/referred to this institution for outpatient services,14,101766,0.013757050488375293
+cleaned,encounters,discharge_disposition_id,18,NULL,3691,101766,3.6269480966138
+cleaned,encounters,discharge_disposition_id,19,"Expired at home. Medicaid only, hospice.",8,101766,0.007861171707643024
+cleaned,encounters,discharge_disposition_id,2,Discharged/transferred to another short term hospital,2128,101766,2.0910716742330444
+cleaned,encounters,discharge_disposition_id,20,"Expired in a medical facility. Medicaid only, hospice.",2,101766,0.001965292926910756
+cleaned,encounters,discharge_disposition_id,22,Discharged/transferred to another rehab fac including rehab units of a hospital .,1993,101766,1.9584144016665683
+cleaned,encounters,discharge_disposition_id,23,Discharged/transferred to a long term care hospital.,412,101766,0.40485034294361577
+cleaned,encounters,discharge_disposition_id,24,Discharged/transferred to a nursing facility certified under Medicaid but not certified under Medicare.,48,101766,0.047167030245858145
+cleaned,encounters,discharge_disposition_id,25,Not Mapped,989,101766,0.9718373523573689
+cleaned,encounters,discharge_disposition_id,27,Discharged/transferred to a federal health care facility.,5,101766,0.0049132323172768905
+cleaned,encounters,discharge_disposition_id,28,Discharged/transferred/referred to a psychiatric hospital of psychiatric distinct part unit of a hospital,139,101766,0.13658785842029755
+cleaned,encounters,discharge_disposition_id,3,Discharged/transferred to SNF,13954,101766,13.711848751056346
+cleaned,encounters,discharge_disposition_id,4,Discharged/transferred to ICF,815,101766,0.8008568677161331
+cleaned,encounters,discharge_disposition_id,5,Discharged/transferred to another type of inpatient care institution,1184,101766,1.1634534127311675
+cleaned,encounters,discharge_disposition_id,6,Discharged/transferred to home with home health service,12902,101766,12.678104671501288
+cleaned,encounters,discharge_disposition_id,7,Left AMA,623,101766,0.6121887467327005
+cleaned,encounters,discharge_disposition_id,8,Discharged/transferred to home under care of Home IV provider,108,101766,0.10612581805318083
+cleaned,encounters,discharge_disposition_id,9,Admitted as an inpatient to this hospital,21,101766,0.020635575732562937
+cleaned,encounters,discharge_status,clear_description,,97086,101766,95.40121455102883
+cleaned,encounters,discharge_status,unclear_description,,4680,101766,4.598785448971169
+eligible,encounters,age,[0-10),,160,99343,0.16105815205902782
+eligible,encounters,age,[10-20),,690,99343,0.6945632807545574
+eligible,encounters,age,[20-30),,1649,99343,1.6599055796583555
+eligible,encounters,age,[30-40),,3764,99343,3.7888930271886294
+eligible,encounters,age,[40-50),,9607,99343,9.670535417694252
+eligible,encounters,age,[50-60),,17060,99343,17.17282546329384
+eligible,encounters,age,[60-70),,22059,99343,22.20488610168809
+eligible,encounters,age,[70-80),,25331,99343,25.49852531129521
+eligible,encounters,age,[80-90),,16434,99343,16.542685443362895
+eligible,encounters,age,[90-100),,2589,99343,2.6061222230051437
+eligible,encounters,discharge_disposition_id,1,Discharged to home,60234,99343,60.63235456952176
+eligible,encounters,discharge_disposition_id,10,Neonate discharged to another hospital for neonatal aftercare,6,99343,0.006039680702213543
+eligible,encounters,discharge_disposition_id,12,Still patient or expected to return for outpatient services,3,99343,0.0030198403511067715
+eligible,encounters,discharge_disposition_id,15,Discharged/transferred within this institution to Medicare approved swing bed,63,99343,0.06341664737324221
+eligible,encounters,discharge_disposition_id,16,Discharged/transferred/referred another institution for outpatient services,11,99343,0.011072747954058161
+eligible,encounters,discharge_disposition_id,17,Discharged/transferred/referred to this institution for outpatient services,14,99343,0.014092588305164933
+eligible,encounters,discharge_disposition_id,18,NULL,3691,99343,3.715410245311698
+eligible,encounters,discharge_disposition_id,2,Discharged/transferred to another short term hospital,2128,99343,2.14207342238507
+eligible,encounters,discharge_disposition_id,22,Discharged/transferred to another rehab fac including rehab units of a hospital .,1993,99343,2.006180606585265
+eligible,encounters,discharge_disposition_id,23,Discharged/transferred to a long term care hospital.,412,99343,0.4147247415519966
+eligible,encounters,discharge_disposition_id,24,Discharged/transferred to a nursing facility certified under Medicaid but not certified under Medicare.,48,99343,0.04831744561770834
+eligible,encounters,discharge_disposition_id,25,Not Mapped,989,99343,0.9955407024148657
+eligible,encounters,discharge_disposition_id,27,Discharged/transferred to a federal health care facility.,5,99343,0.005033067251844619
+eligible,encounters,discharge_disposition_id,28,Discharged/transferred/referred to a psychiatric hospital of psychiatric distinct part unit of a hospital,139,99343,0.1399192696012804
+eligible,encounters,discharge_disposition_id,3,Discharged/transferred to SNF,13954,99343,14.046284086447963
+eligible,encounters,discharge_disposition_id,4,Discharged/transferred to ICF,815,99343,0.8203899620506729
+eligible,encounters,discharge_disposition_id,5,Discharged/transferred to another type of inpatient care institution,1184,99343,1.1918303252368059
+eligible,encounters,discharge_disposition_id,6,Discharged/transferred to home with home health service,12902,99343,12.987326736659854
+eligible,encounters,discharge_disposition_id,7,Left AMA,623,99343,0.6271201795798396
+eligible,encounters,discharge_disposition_id,8,Discharged/transferred to home under care of Home IV provider,108,99343,0.10871425263984377
+eligible,encounters,discharge_disposition_id,9,Admitted as an inpatient to this hospital,21,99343,0.0211388824577474
+eligible,encounters,discharge_status,clear_description,,94663,99343,95.28904905227344
+eligible,encounters,discharge_status,unclear_description,,4680,99343,4.710950947726563
+cohort,patients,age,[0-10),,153,69990,0.2186026575225032
+cohort,patients,age,[10-20),,534,69990,0.7629661380197171
+cohort,patients,age,[20-30),,1121,69990,1.6016573796256608
+cohort,patients,age,[30-40),,2692,69990,3.846263751964566
+cohort,patients,age,[40-50),,6828,69990,9.755679382768967
+cohort,patients,age,[50-60),,12351,69990,17.646806686669525
+cohort,patients,age,[60-70),,15689,69990,22.416059437062437
+cohort,patients,age,[70-80),,17751,69990,25.362194599228463
+cohort,patients,age,[80-90),,11110,69990,15.873696242320332
+cohort,patients,age,[90-100),,1761,69990,2.516073724817831
+cohort,patients,discharge_disposition_id,1,Discharged to home,44322,69990,63.326189455636516
+cohort,patients,discharge_disposition_id,10,Neonate discharged to another hospital for neonatal aftercare,6,69990,0.008572653236176597
+cohort,patients,discharge_disposition_id,12,Still patient or expected to return for outpatient services,2,69990,0.002857551078725532
+cohort,patients,discharge_disposition_id,15,Discharged/transferred within this institution to Medicare approved swing bed,40,69990,0.057151021574510644
+cohort,patients,discharge_disposition_id,16,Discharged/transferred/referred another institution for outpatient services,3,69990,0.0042863266180882984
+cohort,patients,discharge_disposition_id,17,Discharged/transferred/referred to this institution for outpatient services,8,69990,0.011430204314902128
+cohort,patients,discharge_disposition_id,18,NULL,2474,69990,3.5347906843834833
+cohort,patients,discharge_disposition_id,2,Discharged/transferred to another short term hospital,1541,69990,2.2017431061580224
+cohort,patients,discharge_disposition_id,22,Discharged/transferred to another rehab fac including rehab units of a hospital .,1411,69990,2.016002286040863
+cohort,patients,discharge_disposition_id,23,Discharged/transferred to a long term care hospital.,260,69990,0.3714816402343192
+cohort,patients,discharge_disposition_id,24,Discharged/transferred to a nursing facility certified under Medicaid but not certified under Medicare.,25,69990,0.03571938848406915
+cohort,patients,discharge_disposition_id,25,Not Mapped,778,69990,1.111587369624232
+cohort,patients,discharge_disposition_id,27,Discharged/transferred to a federal health care facility.,3,69990,0.0042863266180882984
+cohort,patients,discharge_disposition_id,28,Discharged/transferred/referred to a psychiatric hospital of psychiatric distinct part unit of a hospital,90,69990,0.12858979854264896
+cohort,patients,discharge_disposition_id,3,Discharged/transferred to SNF,8790,69990,12.558936990998713
+cohort,patients,discharge_disposition_id,4,Discharged/transferred to ICF,542,69990,0.7743963423346192
+cohort,patients,discharge_disposition_id,5,Discharged/transferred to another type of inpatient care institution,913,69990,1.3044720674382055
+cohort,patients,discharge_disposition_id,6,Discharged/transferred to home with home health service,8291,69990,11.845977996856695
+cohort,patients,discharge_disposition_id,7,Left AMA,409,69990,0.5843691955993714
+cohort,patients,discharge_disposition_id,8,Discharged/transferred to home under care of Home IV provider,73,69990,0.10430061437348193
+cohort,patients,discharge_disposition_id,9,Admitted as an inpatient to this hospital,9,69990,0.012858979854264894
+cohort,patients,discharge_status,clear_description,,66738,69990,95.35362194599229
+cohort,patients,discharge_status,unclear_description,,3252,69990,4.646378054007715

@@ -1,5 +1,7 @@
 package pattern_mining;
 
+import data_mining.MiningEvidence;
+
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -18,11 +20,8 @@ public final class AssociationExpansionReport {
     private static final String DEFAULT_OUTPUT =
             "outputs/data_mining/association_part2_comparisons.csv";
 
-    private static final List<String> METRIC_COLUMNS = List.of(
-            "rows", "antecedent_count", "joint_count", "coverage",
-            "support", "confidence", "baseline", "lift",
-            "leverage", "risk_difference_pp"
-    );
+    private static final List<String> METRIC_COLUMNS = AssociationReportFiles.METRIC_COLUMNS.stream()
+            .filter(column -> !column.equals("target_count")).toList();
 
     private AssociationExpansionReport() {}
 
@@ -35,14 +34,13 @@ public final class AssociationExpansionReport {
                 options.toArray(String[]::new));
 
         Path output = settings.outputCsv().toAbsolutePath().normalize();
-        AssociationReportFiles.requireSeparateOutputs(settings, output);
-
-        AssociationDataset dataset = AssociationDataset.load(settings.inputDirectory());
+        var source = AssociationReportFiles.load(settings);
+        AssociationDataset dataset = source.dataset();
         var candidates = AssociationRuleExpansion.generate(dataset, settings);
         List<Comparison> comparisons = AssociationExpansionEvaluation.evaluate(
                 candidates, dataset.validation(), settings);
 
-        Map<Condition, String> binLabels = AssociationReportFiles.loadBinLabels(settings.binMappingCsv());
+        var binLabels = source.binLabels();
 
         System.out.printf("%n[PART 2] Candidates=%d | Passed Train=%d%n",
                 candidates.size(), comparisons.size());
@@ -53,7 +51,7 @@ public final class AssociationExpansionReport {
         }
 
         printTopRules(comparisons, settings.topRulesPerGroup(), binLabels);
-        writeCsv(output, comparisons, binLabels);
+        AssociationReportFiles.publish(MiningEvidence.EXTENSIONS, settings, source, Map.of(output, encodeComparisons(comparisons, binLabels)));
 
         System.out.println("\n[CSV] " + output);
     }
@@ -106,11 +104,7 @@ public final class AssociationExpansionReport {
                 100 * metrics.confidence(), metrics.jointCount(), metrics.antecedentCount());
     }
 
-    private static void writeCsv(
-            Path output,
-            List<Comparison> comparisons,
-            Map<Condition, String> binLabels
-    ) throws IOException {
+    private static byte[] encodeComparisons(List<Comparison> comparisons, Map<Condition, String> binLabels) throws IOException {
         var header = new ArrayList<>(List.of(
                 "rank", "a_feature", "a_value", "a_display",
                 "b_feature", "b_value", "b_display", "consequent",
@@ -138,20 +132,13 @@ public final class AssociationExpansionReport {
                     bestParent(comparison), comparison.bestParentConfidence(),
                     comparison.gainPp(), comparison.status().name()));
 
-            appendMetrics(row, candidate.train());
-            appendMetrics(row, comparison.baseValidation());
-            appendMetrics(row, comparison.addedOnlyValidation());
-            appendMetrics(row, comparison.expandedValidation());
+            AssociationReportFiles.appendMetrics(row, candidate.train(), false);
+            AssociationReportFiles.appendMetrics(row, comparison.baseValidation(), false);
+            AssociationReportFiles.appendMetrics(row, comparison.addedOnlyValidation(), false);
+            AssociationReportFiles.appendMetrics(row, comparison.expandedValidation(), false);
             rows.add(row);
         }
-        AssociationReportFiles.writeCsv(output, header, rows);
-    }
-
-    private static void appendMetrics(List<Object> row, Metrics m) {
-        row.addAll(List.of(
-                m.rows(), m.antecedentCount(), m.jointCount(), m.coverage(),
-                m.support(), m.confidence(), m.baseline(), m.lift(),
-                m.leverage(), m.riskDifferencePp()));
+        return AssociationReportFiles.csvBytes(header, rows);
     }
 
     private static String bestParent(Comparison comparison) {

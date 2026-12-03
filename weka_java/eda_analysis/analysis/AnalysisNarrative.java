@@ -63,6 +63,16 @@ final class AnalysisNarrative {
                 .filter(row -> row.matches("history_group", data.anyVisit()) && row.matches("selected_for_detail", "True"))
                 .toList();
         var inpatient = rows(tables, "prior_inpatient_levels");
+        var admissionGaps = comparisons.stream()
+                .filter(row -> Double.isFinite(row.number("readmission_rate_difference_pp")))
+                .map(row -> row.text("description") + " " + signed(row.number("readmission_rate_difference_pp")) + " pp")
+                .toList();
+        double overallGap = any.number("readmission_rate_percent") - no.number("readmission_rate_percent");
+        String historyGaps = Double.isFinite(overallGap)
+                ? "The full-cohort history gap was %s percentage points. ".formatted(signed(overallGap))
+                : "The full-cohort history gap is unavailable because one comparison group has no patients. ";
+        String contextGaps = admissionGaps.isEmpty() ? "No selected admission type had both history groups. "
+                : "In the selected admission types, the available gaps were %s. ".formatted(String.join(", ", admissionGaps));
         return List.of(new Finding("A high rate can cover a minority of cases",
                 "The rate was %s for at least one prior visit and %s for zero recorded visits. The zero-visit group "
                         .formatted(rate(any), rate(no))
@@ -74,11 +84,7 @@ final class AnalysisNarrative {
                         inpatient.stream().map(row -> row.text("inpatient_level") + " visits " + rate(row)).toList()) + ".",
                 "prior_visit_summary", "history_rule_confusion_matrix", "prior_inpatient_levels"),
                 new Finding("Admission context and services during the encounter",
-                        "The full-cohort history gap was %s percentage points. In the selected admission types, the gaps were %s. "
-                                .formatted(signed(any.number("readmission_rate_percent") - no.number("readmission_rate_percent")),
-                                        String.join(", ", comparisons.stream().map(row -> row.text("description") + " "
-                                                + signed(row.number("readmission_rate_difference_pp")) + " pp").toList()))
-                                + emergencyStay()
+                        historyGaps + contextGaps + stayContrast() + emergencyStay()
                                 + " Both the stay and service counts describe the same encounter. These contrasts can reflect patient composition "
                                 + "and time available to record services.",
                         "prior_history_by_admission_type", "stay_by_history", "stay_by_admission_type_and_history",
@@ -92,6 +98,23 @@ final class AnalysisNarrative {
                                 .collect(java.util.stream.Collectors.joining(" "))
                                 + " Compare rule intersections with their component conditions on the same evaluation patients.",
                         "rule_comparisons"));
+    }
+
+    private String stayContrast() {
+        var stays = rows(tables, "stay_by_history");
+        var gaps = new java.util.ArrayList<String>();
+        for (var interval : data.stayGroups) {
+            var band = stays.stream().filter(row -> row.matches("stay_group", interval.label())).toList();
+            var no = find(band, "history_group", data.noVisits());
+            var any = find(band, "history_group", data.anyVisit());
+            double gap = any.number("readmission_rate_percent") - no.number("readmission_rate_percent");
+            if (Double.isFinite(gap)) {
+                gaps.add("%s pp for %s days".formatted(signed(gap), interval.label().replace("-", "–")));
+            }
+        }
+        return gaps.isEmpty() ? "No stay interval had both history groups. "
+                : "The within-stay readmission gap for any prior visit versus zero visits was %s. "
+                        .formatted(String.join(", ", gaps));
     }
 
     private String emergencyStay() {
@@ -129,19 +152,6 @@ final class AnalysisNarrative {
     }
 
     List<Finding> clinical() {
-        var overall = rows(tables, "lab_recording_by_outcome");
-        var both = find(overall, "recording_pattern", "both");
-        var neither = find(overall, "recording_pattern", "neither");
-        var context = rows(tables, "lab_recording_by_context").stream()
-                .filter(row -> row.matches("stratification", "admission_type_id")).toList();
-        var top = context.stream().filter(row -> row.matches("recording_pattern", "both"))
-                .max(java.util.Comparator.comparingInt(row -> row.count("patients"))).orElseThrow();
-        var within = context.stream().filter(row -> row.matches("stratum", top.text("stratum"))).toList();
-        var withinNeither = find(within, "recording_pattern", "neither");
-        var labHistory = rows(tables, "lab_recording_by_context").stream().filter(row ->
-                row.matches("stratification", "history_group") && row.matches("recording_pattern", "both")).toList();
-        var withHistory = find(labHistory, "stratum", data.anyVisit());
-        var withoutHistory = find(labHistory, "stratum", data.noVisits());
         var scope = rows(tables, "insulin_metformin_outcomes");
         var recorded = find(scope, "metformin_status", "recorded");
         var none = find(scope, "metformin_status", "no_recorded_status");
@@ -154,20 +164,7 @@ final class AnalysisNarrative {
         var prescribed = find(reconciliation, "source_flag", "diabetesMed");
         var changed = find(reconciliation, "source_flag", "change");
         return List.of(new Finding("Coverage and the contrast within admission type",
-                "Both results were recorded for %s of the cohort. Admission type %s (%s) accounts for %s of patients with both results, "
-                        .formatted(share(both.count("patients"), data.patients.size()), top.text("stratum"), top.text("description"),
-                                share(top.count("patients"), top.count("pattern_patients")))
-                        + "and %s of patients within that admission type had both results. ".formatted(
-                                share(top.count("patients"), top.count("stratum_patients")))
-                        + "Both results were also uncommon in the history groups, with %s for at least one prior visit and %s for zero recorded visits. "
-                        .formatted(share(withHistory.count("patients"), withHistory.count("stratum_patients")),
-                                share(withoutHistory.count("patients"), withoutHistory.count("stratum_patients")))
-                        + "The readmission rates were %s with both results and %s with neither across the cohort, a gap of %s points. "
-                        .formatted(rate(both), rate(neither), signed(both.number("readmission_rate_percent") - neither.number("readmission_rate_percent")))
-                        + "Within that admission type, the rates were %s and %s, a gap of %s points. "
-                        .formatted(rate(top), rate(withinNeither),
-                                signed(top.number("readmission_rate_percent") - withinNeither.number("readmission_rate_percent")))
-                        + "The lookup description and selective result recording limit interpretation.",
+                laboratoryContrast(),
                 "lab_recording_by_outcome", "lab_recording_by_context"),
                 new Finding("Denominators for recorded result levels",
                         "Result coverage uses the full cohort. Result-level distributions use %s recorded HbA1c results or %s recorded glucose results. "
@@ -190,6 +187,55 @@ final class AnalysisNarrative {
                         "treatment_by_outcome", "insulin_metformin_outcomes", "medication_flag_reconciliation", "medication_count_outcomes"));
     }
 
+    private String laboratoryContrast() {
+        var overall = rows(tables, "lab_recording_by_outcome");
+        var both = find(overall, "recording_pattern", "both");
+        var neither = find(overall, "recording_pattern", "neither");
+        String caseCoverage = "Of all recorded readmissions, %s had both results and %s had neither. "
+                .formatted(share(both.count("readmissions"), data.totalPositive),
+                        share(neither.count("readmissions"), data.totalPositive));
+        if (both.count("patients") == 0) {
+            return "No patient had both results recorded. "
+                    + "The readmission rate with neither result was %s. ".formatted(rate(neither)) + caseCoverage;
+        }
+
+        var context = rows(tables, "lab_recording_by_context");
+        var history = context.stream().filter(row -> row.matches("stratification", "history_group")
+                && row.matches("recording_pattern", "both")).map(row -> "%s for %s"
+                .formatted(share(row.count("patients"), row.count("stratum_patients")), historyLabel(row.text("stratum"))))
+                .toList();
+        String coverage = "Both results were recorded for %s of the cohort. "
+                .formatted(share(both.count("patients"), data.patients.size()));
+        String historyCoverage = history.isEmpty() ? ""
+                : "Coverage by observed history group was %s. ".formatted(String.join(", ", history));
+        return coverage + historyCoverage + labRates(both, neither, "Across the cohort") + caseCoverage
+                + leadingAdmissionWithBothResults(context).map(top -> {
+                    var within = context.stream().filter(row -> row.matches("stratification", "admission_type_id")
+                            && row.matches("stratum", top.text("stratum"))).toList();
+                    return "Admission type %s (%s) accounted for %s of patients with both results. "
+                            .formatted(top.text("stratum"), top.text("description"),
+                                    share(top.count("patients"), top.count("pattern_patients")))
+                            + "Within that admission type, %s had both results. "
+                            .formatted(share(top.count("patients"), top.count("stratum_patients")))
+                            + labRates(top, find(within, "recording_pattern", "neither"), "Within that admission type");
+                }).orElse("")
+                + "The lookup description and selective result recording limit interpretation.";
+    }
+
+    private static String labRates(Row both, Row neither, String scope) {
+        double gap = both.number("readmission_rate_percent") - neither.number("readmission_rate_percent");
+        return "%s, the readmission rates were %s with both results and %s with neither"
+                .formatted(scope, rate(both), rate(neither))
+                + (Double.isFinite(gap) ? ", a gap of %s points. ".formatted(signed(gap)) : ". ");
+    }
+
+    private String historyLabel(String history) {
+        if (history.equals(data.anyVisit())) {
+            return "at least one prior visit";
+        }
+        return history.equals(data.noVisits()) ? "zero recorded prior visits" : "unknown history";
+    }
+
     List<Finding> diagnoses() {
         var counts = rows(tables, "diagnosis_count_outcomes");
         var nine = find(counts, data.diagnosisCount, "9");
@@ -198,7 +244,9 @@ final class AnalysisNarrative {
         var nineByHistory = rows(tables, "diagnoses_count_by_history").stream()
                 .filter(row -> row.matches(data.diagnosisCount, "9")).toList();
         String historyContrast = "";
-        if (has(nineByHistory, "history_group", data.noVisits(), data.anyVisit())) {
+        long observedAtNine = nineByHistory.stream().filter(row -> row.count("patients") > 0
+                && (row.matches("history_group", data.noVisits()) || row.matches("history_group", data.anyVisit()))).count();
+        if (observedAtNine == 2) {
             historyContrast = "At nine diagnoses, the rates were %s with zero recorded prior visits and %s with at least one. "
                     .formatted(rate(find(nineByHistory, "history_group", data.noVisits())),
                             rate(find(nineByHistory, "history_group", data.anyVisit())));
@@ -207,7 +255,15 @@ final class AnalysisNarrative {
         var coverage = rows(tables, "diagnosis_position_coverage");
         int complete = coverage.stream().filter(row -> row.count("mapped_positions") == 3).mapToInt(row -> row.count("patients")).sum();
         int completePositive = coverage.stream().filter(row -> row.count("mapped_positions") == 3).mapToInt(row -> row.count("readmissions")).sum();
-        var pairs = rows(tables, "diagnosis_pair_outcomes").stream().filter(row -> row.matches("diagnosis_pair", "diabetes_only")).toList();
+        var pairs = rows(tables, "diagnosis_pair_outcomes").stream()
+                .filter(row -> row.matches("diagnosis_pair", "diabetes_only")
+                        && Double.isFinite(row.number("readmission_rate_difference_pp"))).toList();
+        var pairGaps = pairs.stream().map(row -> "%s points %s".formatted(
+                signed(row.number("readmission_rate_difference_pp")), row.matches("history_group", "all_patients")
+                        ? "overall" : "for " + historyLabel(row.text("history_group")))).toList();
+        String pairContrast = pairGaps.isEmpty() ? "No scope had enough observed groups to calculate the rate difference."
+                : "Compared with neither code group observed, the Diabetes-only rate differed by "
+                        + String.join(", ", pairGaps) + ".";
         return List.of(new Finding("Total diagnosis count and supplied positions",
                 "Exactly nine diagnoses accounted for %s patients with a readmission rate of %s. "
                         .formatted(integer(nine.count("patients")), rate(nine))
@@ -225,11 +281,7 @@ final class AnalysisNarrative {
                         "diabetes_diagnosis_position_outcomes", "diagnosis_position_coverage"),
                 new Finding("Co-occurrence and prior service history",
                         "Each patient belongs to one Circulatory–Diabetes co-occurrence group within each scope. "
-                                + "Compared with neither code group observed, the Diabetes-only rate differed by %s points overall, "
-                                .formatted(signed(find(pairs, "history_group", "all_patients").number("readmission_rate_difference_pp")))
-                                + "%s points with a recorded prior visit and %s points with zero recorded visits."
-                                .formatted(signed(find(pairs, "history_group", data.anyVisit()).number("readmission_rate_difference_pp")),
-                                        signed(find(pairs, "history_group", data.noVisits()).number("readmission_rate_difference_pp"))),
+                                + pairContrast,
                         "diagnosis_pair_outcomes"));
     }
 
@@ -249,7 +301,8 @@ final class AnalysisNarrative {
     private static String stageShare(Row row) { return share(row.count("count"), row.count("stage_total")); }
 
     private static String share(int numerator, int denominator) {
-        return pct(OutcomeTable.percent(numerator, denominator)) + " (" + integer(numerator) + "/" + integer(denominator) + ")";
+        return denominator == 0 ? "undefined"
+                : pct(OutcomeTable.percent(numerator, denominator)) + " (" + integer(numerator) + "/" + integer(denominator) + ")";
     }
 
     private static String pct(double value) {

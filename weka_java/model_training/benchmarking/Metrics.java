@@ -20,9 +20,21 @@ public final class Metrics {
 
     /** Run the model over a split once; Weka keeps every prediction for the metrics below. */
     public static Evaluation predict(Classifier model, Instances data) throws Exception {
+        requireKnownClasses(data);
         Evaluation ev = new Evaluation(data);
         ev.evaluateModel(model, data);
         return ev;
+    }
+
+    /** Reuse the recorded distributions with the training priors used by Explorer. */
+    static Evaluation forExplorer(Instances train, Instances test, Evaluation predictions) throws Exception {
+        Evaluation evaluation = new Evaluation(train);
+        var recorded = predictions.predictions();
+        for (int i = 0; i < test.numInstances(); i++) {
+            NominalPrediction prediction = (NominalPrediction) recorded.get(i);
+            evaluation.evaluateModelOnceAndRecordPrediction(prediction.distribution(), test.instance(i));
+        }
+        return evaluation;
     }
 
     /**
@@ -43,7 +55,7 @@ public final class Metrics {
         int tp = 0, fp = 0, fn = 0, tn = 0;
         for (Prediction p : ev.predictions()) {
             boolean predicted = ((NominalPrediction) p).distribution()[pos] >= threshold;
-            boolean actual = (int) p.actual() == pos;
+            boolean actual = actualClass(p) == pos;
             if (predicted && actual) tp++;
             else if (predicted) fp++;
             else if (actual) fn++;
@@ -62,7 +74,7 @@ public final class Metrics {
     public static double brier(Evaluation ev, int pos) {
         double sum = 0;
         for (Prediction p : ev.predictions()) {
-            double y = (int) p.actual() == pos ? 1 : 0;
+            double y = actualClass(p) == pos ? 1 : 0;
             double d = ((NominalPrediction) p).distribution()[pos] - y;
             sum += d * d;
         }
@@ -82,8 +94,29 @@ public final class Metrics {
 
     /** Share of positive rows in a split. */
     public static double baseRate(Instances data, int pos) {
+        requireKnownClasses(data);
         int n = 0;
-        for (int i = 0; i < data.numInstances(); i++) if ((int) data.instance(i).classValue() == pos) n++;
+        for (var row : data) {
+            if (row.classValue() == pos) {
+                n++;
+            }
+        }
         return (double) n / data.numInstances();
+    }
+
+    private static void requireKnownClasses(Instances data) {
+        for (int i = 0; i < data.numInstances(); i++) {
+            if (data.instance(i).classIsMissing()) {
+                throw new IllegalArgumentException("Missing actual class at row " + (i + 1) + ".");
+            }
+        }
+    }
+
+    private static double actualClass(Prediction prediction) {
+        double actual = prediction.actual();
+        if (Double.isNaN(actual)) {
+            throw new IllegalArgumentException("Missing actual class in evaluation predictions.");
+        }
+        return actual;
     }
 }

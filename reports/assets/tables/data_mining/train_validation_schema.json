@@ -1,0 +1,359 @@
+{
+  "schema_version": 1,
+  "fit_scope": "train_validation",
+  "class_column": "class",
+  "csv_missing": "",
+  "arff_missing": "?",
+  "columns": [
+    {
+      "name": "race",
+      "type": "nominal",
+      "values": [
+        "AfricanAmerican",
+        "Asian",
+        "Caucasian",
+        "Hispanic",
+        "Other"
+      ]
+    },
+    {
+      "name": "gender",
+      "type": "nominal",
+      "values": [
+        "Female",
+        "Male"
+      ]
+    },
+    {
+      "name": "age",
+      "type": "nominal",
+      "values": [
+        "[0-10)",
+        "[10-20)",
+        "[20-30)",
+        "[30-40)",
+        "[40-50)",
+        "[50-60)",
+        "[60-70)",
+        "[70-80)",
+        "[80-90)",
+        "[90-100)"
+      ]
+    },
+    {
+      "name": "admission_type_id",
+      "type": "nominal",
+      "values": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ]
+    },
+    {
+      "name": "admission_source_id",
+      "type": "nominal",
+      "values": [
+        "1",
+        "10",
+        "13",
+        "14",
+        "17",
+        "2",
+        "20",
+        "22",
+        "25",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ]
+    },
+    {
+      "name": "time_in_hospital",
+      "type": "numeric"
+    },
+    {
+      "name": "num_lab_procedures",
+      "type": "numeric"
+    },
+    {
+      "name": "num_procedures",
+      "type": "numeric"
+    },
+    {
+      "name": "num_medications",
+      "type": "numeric"
+    },
+    {
+      "name": "number_outpatient",
+      "type": "numeric"
+    },
+    {
+      "name": "number_emergency",
+      "type": "numeric"
+    },
+    {
+      "name": "number_inpatient",
+      "type": "numeric"
+    },
+    {
+      "name": "number_diagnoses",
+      "type": "numeric"
+    },
+    {
+      "name": "max_glu_serum",
+      "type": "nominal",
+      "values": [
+        ">200",
+        ">300",
+        "None",
+        "Norm"
+      ]
+    },
+    {
+      "name": "A1Cresult",
+      "type": "nominal",
+      "values": [
+        ">7",
+        ">8",
+        "None",
+        "Norm"
+      ]
+    },
+    {
+      "name": "metformin",
+      "type": "nominal",
+      "values": [
+        "Down",
+        "No",
+        "Steady",
+        "Up"
+      ]
+    },
+    {
+      "name": "repaglinide",
+      "type": "nominal",
+      "values": [
+        "Down",
+        "No",
+        "Steady",
+        "Up"
+      ]
+    },
+    {
+      "name": "nateglinide",
+      "type": "nominal",
+      "values": [
+        "Down",
+        "No",
+        "Steady",
+        "Up"
+      ]
+    },
+    {
+      "name": "chlorpropamide",
+      "type": "nominal",
+      "values": [
+        "No",
+        "Steady",
+        "Up"
+      ]
+    },
+    {
+      "name": "glimepiride",
+      "type": "nominal",
+      "values": [
+        "Down",
+        "No",
+        "Steady",
+        "Up"
+      ]
+    },
+    {
+      "name": "glipizide",
+      "type": "nominal",
+      "values": [
+        "Down",
+        "No",
+        "Steady",
+        "Up"
+      ]
+    },
+    {
+      "name": "glyburide",
+      "type": "nominal",
+      "values": [
+        "Down",
+        "No",
+        "Steady",
+        "Up"
+      ]
+    },
+    {
+      "name": "pioglitazone",
+      "type": "nominal",
+      "values": [
+        "Down",
+        "No",
+        "Steady",
+        "Up"
+      ]
+    },
+    {
+      "name": "rosiglitazone",
+      "type": "nominal",
+      "values": [
+        "Down",
+        "No",
+        "Steady",
+        "Up"
+      ]
+    },
+    {
+      "name": "acarbose",
+      "type": "nominal",
+      "values": [
+        "No",
+        "Steady",
+        "Up"
+      ]
+    },
+    {
+      "name": "insulin",
+      "type": "nominal",
+      "values": [
+        "Down",
+        "No",
+        "Steady",
+        "Up"
+      ]
+    },
+    {
+      "name": "glyburide-metformin",
+      "type": "nominal",
+      "values": [
+        "Down",
+        "No",
+        "Steady",
+        "Up"
+      ]
+    },
+    {
+      "name": "change",
+      "type": "nominal",
+      "values": [
+        "Ch",
+        "No"
+      ]
+    },
+    {
+      "name": "diabetesMed",
+      "type": "nominal",
+      "values": [
+        "No",
+        "Yes"
+      ]
+    },
+    {
+      "name": "diag_1_group",
+      "type": "nominal",
+      "values": [
+        "Circulatory",
+        "Diabetes",
+        "Digestive",
+        "Genitourinary",
+        "Injury",
+        "Missing",
+        "Musculoskeletal",
+        "Neoplasms",
+        "Other_E",
+        "Other_V",
+        "Other_numeric",
+        "Respiratory"
+      ]
+    },
+    {
+      "name": "diag_2_group",
+      "type": "nominal",
+      "values": [
+        "Circulatory",
+        "Diabetes",
+        "Digestive",
+        "Genitourinary",
+        "Injury",
+        "Missing",
+        "Musculoskeletal",
+        "Neoplasms",
+        "Other_E",
+        "Other_V",
+        "Other_numeric",
+        "Respiratory"
+      ]
+    },
+    {
+      "name": "diag_3_group",
+      "type": "nominal",
+      "values": [
+        "Circulatory",
+        "Diabetes",
+        "Digestive",
+        "Genitourinary",
+        "Injury",
+        "Missing",
+        "Musculoskeletal",
+        "Neoplasms",
+        "Other_E",
+        "Other_V",
+        "Other_numeric",
+        "Respiratory"
+      ]
+    },
+    {
+      "name": "rule_01",
+      "type": "numeric"
+    },
+    {
+      "name": "rule_02",
+      "type": "numeric"
+    },
+    {
+      "name": "rule_03",
+      "type": "numeric"
+    },
+    {
+      "name": "rule_04",
+      "type": "numeric"
+    },
+    {
+      "name": "rule_05",
+      "type": "numeric"
+    },
+    {
+      "name": "cluster_k5",
+      "type": "nominal",
+      "values": [
+        "c0",
+        "c1",
+        "c2",
+        "c3",
+        "c4"
+      ]
+    },
+    {
+      "name": "class",
+      "type": "nominal",
+      "values": [
+        "not_readmitted",
+        "readmitted"
+      ]
+    }
+  ]
+}

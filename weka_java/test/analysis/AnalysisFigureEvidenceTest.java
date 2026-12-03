@@ -4,6 +4,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.io.TempDir;
 import java.util.List;
 import java.util.Map;
 import org.jfree.chart.JFreeChart;
@@ -11,15 +15,14 @@ import org.jfree.chart.plot.ValueMarker;
 import org.jfree.data.category.CategoryDataset;
 import org.jfree.chart.ui.Layer;
 import shared.CohortLoader;
+import shared.CsvTable;
 import shared.TableRows.Row;
 
 class AnalysisFigureEvidenceTest {
     @Test
     void matchesPreparedCohortEvidence() throws Exception {
-        Path root = Path.of(System.getProperty("basedir", ".")).toAbsolutePath().resolve("..").normalize();
-        assumeTrue(Files.isRegularFile(root.resolve("data/processed/full_prepared.csv")),
-                "Run Preparation to enable the full-cohort figure check.");
-        var data = new AnalysisData(CohortLoader.load(root));
+        Path root = preparedRoot();
+        var data = new AnalysisData(root, CohortLoader.load(root));
         var tables = AnalysisExport.buildTables(data);
         var figures = AnalysisFigures.build(tables, data);
         var prior = EvaluationMap.rows(tables, "prior_visit_summary");
@@ -70,6 +73,44 @@ class AnalysisFigureEvidenceTest {
                 || !admission.getTitle().getText().contains("62,070 of 69,990")) {
             throw new AssertionError(markers);
         }
+    }
+
+    @Test
+    void publishesWithAbsentHistoryLabAndAdmissionGroups(@TempDir Path output) throws Exception {
+        Path root = preparedRoot();
+        var cohort = CohortLoader.load(root);
+        var before = AnalysisExport.buildTables(new AnalysisData(root, cohort));
+        var instances = cohort.instances();
+        var visits = List.of("number_outpatient", "number_emergency", "number_inpatient").stream()
+                .map(instances::attribute).toList();
+        var glucose = instances.attribute("max_glu_serum");
+        var admission = instances.attribute("admission_type_id");
+        for (var patient : instances) {
+            visits.forEach(attribute -> patient.setValue(attribute, 0));
+            patient.setValue(glucose, "None");
+            patient.setMissing(admission);
+        }
+
+        String section = AnalysisExport.exportSection(root, cohort, output, false);
+        assertTrue(section.contains("No patient had both results recorded."));
+        assertTrue(section.contains("No stay interval had both history groups."));
+        assertFalse(section.contains("(0/0)"));
+        Path artifacts = output.resolve("analysis/java");
+        for (String name : List.of("stay_by_admission_type_and_history", "current_services_by_admission_type_and_history")) {
+            var table = CsvTable.read(artifacts.resolve(name + ".csv"));
+            assertEquals(before.get(name).columns(), table.columns());
+            assertTrue(table.rows().isEmpty());
+        }
+        try (var files = Files.list(artifacts)) {
+            assertEquals(35, files.count());
+        }
+    }
+
+    private static Path preparedRoot() {
+        Path root = Path.of(System.getProperty("basedir", ".")).toAbsolutePath().resolve("..").normalize();
+        assumeTrue(Files.isRegularFile(root.resolve("data/processed/full_prepared.csv")),
+                "Run Preparation to enable the full-cohort Analysis checks.");
+        return root;
     }
 
     private static void comparePanels(List<JFreeChart> charts, List<Row> expected, String... measures) {

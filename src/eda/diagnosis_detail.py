@@ -26,6 +26,16 @@ class DiagnosisDetail:
     diagnosis_source_code_detail: pd.DataFrame
 
 
+def verified_diagnosis_groups(cohort: pd.DataFrame) -> pd.DataFrame:
+    """Read the three diagnosis columns and reject values outside the prepared domain."""
+    groups = cohort.loc[:, list(DIAGNOSIS_GROUP_COLUMNS)]
+    for column, values in groups.items():
+        unexpected = values.loc[~values.isin(DIAGNOSIS_GROUPS)]
+        if not unexpected.empty:
+            raise ValueError(f"Unexpected diagnosis group in {column}: {unexpected.iloc[0]!r}.")
+    return groups
+
+
 def _diagnosis_positions(aligned: pd.DataFrame) -> pd.DataFrame:
     positions = pd.concat([
         aligned[["patient_nbr", source, group]].rename(columns={source: "source_code", group: "group"})
@@ -108,12 +118,13 @@ def profile_diagnosis_detail(
     cohort: pd.DataFrame, source_cohort: pd.DataFrame, diagnosis_summary: pd.DataFrame,
 ) -> DiagnosisDetail:
     """Compare aligned diagnoses and reconcile the prepared grouping with its source codes."""
+    groups = verified_diagnosis_groups(cohort)
     source = align_source_cohort(cohort, source_cohort.loc[:, [*ID_COLUMNS, *DIAGNOSIS_COLUMNS]])
     aligned = pd.concat([cohort.loc[:, [*ID_COLUMNS, *DIAGNOSIS_GROUP_COLUMNS]], source[list(DIAGNOSIS_COLUMNS)]], axis=1)
     positions = _diagnosis_positions(aligned)
     summary, detail = _source_code_counts(positions)
     return DiagnosisDetail(
-        diagnosis_position_depth=_position_depth(aligned.loc[:, list(DIAGNOSIS_GROUP_COLUMNS)]),
+        diagnosis_position_depth=_position_depth(groups),
         diagnosis_group_gain=_group_gain(diagnosis_summary),
         diagnosis_group_pairs=_group_pairs(positions, len(aligned)),
         diagnosis_source_code_summary=summary,

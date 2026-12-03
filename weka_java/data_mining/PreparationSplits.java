@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.io.StringReader;
 import java.math.BigInteger;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -17,37 +18,39 @@ import shared.ReadmissionTarget;
 import weka.core.Instances;
 
 /** Resolves each original model row to its verified Preparation encounter. */
-final class PreparationSplits {
+public final class PreparationSplits {
+    public static final String ARFF_AUDIT_PATH = "outputs/preparation/arff_export_audit.json";
     private static final String PREPARED = "data/processed/full_prepared.csv";
+    private static final String SPLIT_CONFIG = "config/split.json";
+    public static final String MEMBERSHIP = "outputs/preparation/split_manifest.csv";
     private static final List<String> KEY_COLUMNS = List.of("encounter_id", "patient_nbr");
+    private static final List<String> MEMBERSHIP_COLUMNS = List.of("encounter_id", "patient_nbr", "split");
     private static final List<String> PARTITIONS = List.of("train", "validation", "test");
     private final InputFiles files;
     private final List<String> columns;
     private final List<String> types;
     private final Map<String, List<Member>> members = new LinkedHashMap<>();
     private final JsonObject arffAudit;
+    private final String arffAuditChecksum;
     private final ReadmissionTarget target;
 
     private record Member(List<String> source, List<String> key) {}
     record Split(Instances data, CsvTable membership, Map<String, Integer> sourceMissing,
             Map<String, Map<String, Integer>> unseenNominal) {}
 
-    PreparationSplits(InputFiles files) throws IOException {
+    public record Development(Instances train, Instances validation, ReadmissionTarget target,
+                              String preparationAuditSha256) {}
+
+    public PreparationSplits(InputFiles files) throws IOException {
         this.files = files;
         var manifest = json("outputs/preparation/preparation_manifest.json");
-        var configuration = manifest.getAsJsonObject("configuration");
-        String configPath = "config/preparation.json";
-        byte[] configBytes = files.read(configPath);
-        if (!configPath.equals(configuration.get("path").getAsString())
-                || !configuration.get("sha256").getAsString().equals(InputFiles.sha256(configBytes))) {
-            throw new IOException("Preparation configuration differs from its manifest.");
-        }
         if (manifest.get("manifest_version").getAsInt() != 1
                 || !"full_prepared".equals(manifest.get("dataset").getAsString())
                 || !PREPARED.equals(manifest.get("dataset_path").getAsString())) {
             throw new IOException("Invalid Preparation manifest.");
         }
 
+        byte[] configBytes = files.readPreparationConfig(manifest.getAsJsonObject("configuration"));
         var schema = manifest.getAsJsonArray("schema");
         var nameList = new ArrayList<String>();
         var typeList = new ArrayList<String>();
@@ -68,11 +71,9 @@ final class PreparationSplits {
         columns = List.copyOf(modelColumns);
         types = List.copyOf(typeList.subList(2, typeList.size() - 1));
         target = ReadmissionTarget.parse(files.read(ReadmissionTarget.CONFIG_PATH));
-        files.read("config/split.json");
-
         byte[] cohortBytes = files.read(PREPARED);
-        if (!manifest.getAsJsonObject("artifact_sha256").get(PREPARED).getAsString()
-                .equals(InputFiles.sha256(cohortBytes))) {
+        String preparedChecksum = InputFiles.sha256(cohortBytes);
+        if (!matchesChecksum(manifest.getAsJsonObject("artifact_sha256"), PREPARED, preparedChecksum)) {
             throw new IOException("Prepared cohort differs from its manifest.");
         }
         CsvTable cohort = CsvTable.parse(InputFiles.text(cohortBytes), PREPARED);
@@ -80,11 +81,37 @@ final class PreparationSplits {
                 || cohort.rows().size() != manifest.getAsJsonObject("statistics").get("rows").getAsInt()) {
             throw new IOException("Prepared cohort dimensions differ from its manifest.");
         }
-        assignMembership(cohort);
-        arffAudit = json("outputs/preparation/arff_export_audit.json").getAsJsonObject("datasets");
+        byte[] auditBytes = files.read(ARFF_AUDIT_PATH);
+        arffAuditChecksum = InputFiles.sha256(auditBytes);
+        var audit = InputFiles.json(auditBytes);
+        byte[] membership = readVerifiedMembership(audit, preparedChecksum);
+        assignMembership(cohort, CsvTable.parse(InputFiles.text(membership), MEMBERSHIP));
+        arffAudit = audit.getAsJsonObject("datasets");
     }
 
-    private void assignMembership(CsvTable cohort) throws IOException {
+    private byte[] readVerifiedMembership(JsonObject audit, String preparedChecksum) throws IOException {
+        var entry = audit.get("split");
+        if (entry == null || !entry.isJsonObject()) {
+            throw new IOException("Preparation split evidence is missing. Rerun Preparation in a clean output directory.");
+        }
+        var split = entry.getAsJsonObject();
+        byte[] configuration = files.read(SPLIT_CONFIG);
+        byte[] membership = files.read(MEMBERSHIP);
+        if (!split.has("configuration_sha256")
+                || !InputFiles.matchesInputChecksum(SPLIT_CONFIG, configuration,
+                        split.get("configuration_sha256").getAsString())
+                || !matchesChecksum(split, "membership_sha256", InputFiles.sha256(membership))
+                || !matchesChecksum(split, "prepared_sha256", preparedChecksum)) {
+            throw new IOException("Preparation split configuration, membership or cohort differs from the ARFF audit.");
+        }
+        return membership;
+    }
+
+    private static boolean matchesChecksum(JsonObject entry, String key, String actual) {
+        return entry.has(key) && entry.get(key).isJsonPrimitive() && actual.equals(entry.get(key).getAsString());
+    }
+
+    private void assignMembership(CsvTable cohort, CsvTable splitManifest) throws IOException {
         var encounters = new HashMap<String, List<String>>();
         var patients = new HashSet<String>();
         for (var row : cohort.rows()) {
@@ -95,8 +122,7 @@ final class PreparationSplits {
                 throw new IOException("Invalid or duplicate encounter/patient in the prepared cohort.");
             }
         }
-        CsvTable splitManifest = csv("outputs/preparation/split_manifest.csv");
-        if (!splitManifest.columns().equals(List.of("encounter_id", "patient_nbr", "split"))) {
+        if (!splitManifest.columns().equals(MEMBERSHIP_COLUMNS)) {
             throw new IOException("Invalid split manifest columns.");
         }
         PARTITIONS.forEach(split -> members.put(split, new ArrayList<>()));
@@ -126,9 +152,40 @@ final class PreparationSplits {
         members.put("train_validation", combined);
     }
 
+    public CsvTable membership(String source) {
+        return new CsvTable(MEMBERSHIP_COLUMNS, members.get(source).stream().map(Member::key).toList());
+    }
+
+    public List<String> predictors() {
+        return columns.subList(0, columns.size() - 1);
+    }
+
+    public ReadmissionTarget target() {
+        return target;
+    }
+
+    public Instances loadTraining(Path arffDirectory) throws IOException {
+        return load("train", "train", "train", arffDirectory.resolve("train.arff").toString()).data();
+    }
+
+    public Instances loadTrainValidation(Path arffDirectory) throws IOException {
+        return load("train_validation", "train_validation", "train_validation",
+                arffDirectory.resolve("train_validation.arff").toString()).data();
+    }
+
+    public Development loadDevelopment(Path arffDirectory) throws IOException {
+        var train = loadTraining(arffDirectory);
+        var validation = load("validation", "validation", "train", arffDirectory.resolve("validation.arff").toString());
+        ArffFiles.requireSameHeader(train, validation.data(), "Preparation Validation");
+        return new Development(train, validation.data(), target, arffAuditChecksum);
+    }
+
     Split load(String arffName, String sourceSplit, String fitScope) throws IOException {
+        return load(arffName, sourceSplit, fitScope, "data/weka/" + arffName + ".arff");
+    }
+
+    private Split load(String arffName, String sourceSplit, String fitScope, String arffPath) throws IOException {
         String csvPath = "data/processed/" + sourceSplit + ".csv";
-        String arffPath = "data/weka/" + arffName + ".arff";
         CsvTable csv = csv(csvPath);
         byte[] arffBytes = files.read(arffPath);
         var audit = arffAudit.getAsJsonObject(arffName);
@@ -173,9 +230,7 @@ final class PreparationSplits {
                 }
             }
         }
-        var keys = new CsvTable(List.of("encounter_id", "patient_nbr", "split"),
-                membership.stream().map(Member::key).toList());
-        return new Split(data, keys, missing, unseen);
+        return new Split(data, membership(sourceSplit), missing, unseen);
     }
 
     private void validateAttributes(Instances data) throws IOException {

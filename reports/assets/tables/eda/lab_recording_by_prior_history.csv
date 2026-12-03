@@ -1,0 +1,16 @@
+prior_history,lab_recording_pattern,patients,group_patients,percent_of_group,small_cell
+no_recorded_prior_visits,neither,39726,51784,76.71481538699211,False
+no_recorded_prior_visits,a1c_only,10073,51784,19.45195427158968,False
+no_recorded_prior_visits,glucose_only,1802,51784,3.4798393326123898,False
+no_recorded_prior_visits,both,183,51784,0.35339100880580876,False
+no_recorded_prior_visits,unknown,0,51784,0.0,True
+any_recorded_prior_visit,neither,14315,18206,78.62792485993629,False
+any_recorded_prior_visit,a1c_only,2527,18206,13.880039547401955,False
+any_recorded_prior_visit,glucose_only,1301,18206,7.145995825552016,False
+any_recorded_prior_visit,both,63,18206,0.34603976710974405,False
+any_recorded_prior_visit,unknown,0,18206,0.0,True
+unknown,neither,0,0,,True
+unknown,a1c_only,0,0,,True
+unknown,glucose_only,0,0,,True
+unknown,both,0,0,,True
+unknown,unknown,0,0,,True

@@ -1,5 +1,6 @@
 package benchmarking;
 
+import java.time.Duration;
 import java.util.List;
 
 import benchmarking.Metrics.Scores;
@@ -24,13 +25,17 @@ public final class Tuner {
     public static Tuned tune(Development d, List<Candidate> grid) throws Exception {
         Tuned best = null;
         for (Candidate c : grid) {
-            long start = System.currentTimeMillis();
-            var model = Trainer.train(c, d.train());
-            Evaluation ev = Metrics.predict(model, d.val());
+            System.err.printf("[Validation] %s %s%n", c.model(), c.params());
+            long start = System.nanoTime();
+            var fitted = Trainer.trainWithData(c, d.train());
+            long built = System.nanoTime();
+            Evaluation ev = Metrics.predict(fitted.classifier(), d.val());
+            long tested = System.nanoTime();
+            ExplorerConsole.printEvaluation(System.out, fitted.classifier(),
+                    Metrics.forExplorer(fitted.trainingData(), d.val(), ev),
+                    Duration.ofNanos(built - start), Duration.ofNanos(tested - built));
             double threshold = Metrics.bestF1Threshold(ev, d.pos());
             Scores s = Metrics.score(ev, d.pos(), threshold);
-            System.out.printf("  val  %-12s %-24s thr=%.3f roc=%.4f pr=%.4f f1=%.4f (%ds)%n", c.model(), c.params(),
-                    threshold, s.roc(), s.pr(), s.f1(), (System.currentTimeMillis() - start) / 1000);
             if (Double.isFinite(s.pr()) && (best == null || s.pr() > best.val().pr())) {
                 best = new Tuned(c, threshold, s);
             }

@@ -60,15 +60,11 @@ public final class MedicationDetail {
             }
             int recorded = 0;
             int adjusted = 0;
-            int nonNo = 0;
             boolean anyUnknown = false;
             for (int field = 0; field < columns; field++) {
                 String value = row.get(retained[field]);
                 boolean unknown = !MEDICATION_LEVELS.contains(value);
                 anyUnknown |= unknown;
-                if (!value.isEmpty() && !value.equals("No")) {
-                    nonNo++;
-                }
                 if (RECORDED.contains(value)) {
                     recorded++;
                     drugCounts[field]++;
@@ -89,7 +85,7 @@ public final class MedicationDetail {
                 uncertain[0][recorded]++;
                 uncertain[1][adjusted]++;
             }
-            prescribed.add(row, original, excluded, nonNo, recorded > 0, anyUnknown);
+            prescribed.add(row, original, excluded, recorded, recorded > 0, anyUnknown);
             changed.add(row, original, excluded, adjusted > 0 ? 1 : 0, adjusted > 0, anyUnknown);
         }
 

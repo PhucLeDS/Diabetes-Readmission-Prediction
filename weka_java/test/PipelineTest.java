@@ -40,7 +40,7 @@ import weka.core.Utils;
  * Unit tests for the whole pipeline: load, encode, train, tune, evaluate, metrics, and one full run.
  * Plain Java, no test library: prints PASS/FAIL per test and exits with code 1 on any failure.
  * Uses small synthetic data in a temp folder, so it never reads or writes project data.
- * RealDataTest checks the real data/weka files. See weka_java/model_training/README.md.
+ * RealDataTest checks the real data/weka files. See docs/java/model_training.md.
  */
 public class PipelineTest {
 

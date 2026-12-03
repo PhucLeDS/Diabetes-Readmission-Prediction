@@ -1,0 +1,137 @@
+admission_type_code,admission_type_description,admission_type_lookup_status,admission_source_code,admission_source_description,admission_source_lookup_status,patients,type_patients,percent_of_admission_type,small_cell
+1,Emergency,Mapped,1,Physician Referral,Mapped,1206,35480,3.399098083427283,False
+1,Emergency,Mapped,2,Clinic Referral,Mapped,195,35480,0.5496054114994363,False
+1,Emergency,Mapped,3,HMO Referral,Mapped,43,35480,0.12119503945885006,False
+1,Emergency,Mapped,4,Transfer from a hospital,Mapped,199,35480,0.560879368658399,False
+1,Emergency,Mapped,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,358,35480,1.0090191657271703,False
+1,Emergency,Mapped,6,Transfer from another health care facility,Mapped,1593,35480,4.489853438556933,False
+1,Emergency,Mapped,7,Emergency Room,Mapped,31456,35480,88.65839909808342,False
+1,Emergency,Mapped,8,Court/Law Enforcement,Mapped,4,35480,0.011273957158962795,True
+1,Emergency,Mapped,9,Not Available,Unclear description,0,35480,0.0,True
+1,Emergency,Mapped,10,Transfer from critial access hospital,Mapped,3,35480,0.008455467869222097,True
+1,Emergency,Mapped,11,Normal Delivery,Mapped,1,35480,0.002818489289740699,True
+1,Emergency,Mapped,13,Sick Baby,Mapped,0,35480,0.0,True
+1,Emergency,Mapped,14,Extramural Birth,Mapped,1,35480,0.002818489289740699,True
+1,Emergency,Mapped,17,NULL,Unclear description,407,35480,1.1471251409244645,False
+1,Emergency,Mapped,20,Not Mapped,Unclear description,12,35480,0.033821871476888386,True
+1,Emergency,Mapped,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,0,35480,0.0,True
+1,Emergency,Mapped,25,Transfer from Ambulatory Surgery Center,Mapped,2,35480,0.005636978579481398,True
+2,Urgent,Mapped,1,Physician Referral,Mapped,6668,12803,52.08154338826837,False
+2,Urgent,Mapped,2,Clinic Referral,Mapped,392,12803,3.0617823947512304,False
+2,Urgent,Mapped,3,HMO Referral,Mapped,16,12803,0.12497070998984613,True
+2,Urgent,Mapped,4,Transfer from a hospital,Mapped,1521,12803,11.880028118409747,False
+2,Urgent,Mapped,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,71,12803,0.5545575255799422,False
+2,Urgent,Mapped,6,Transfer from another health care facility,Mapped,129,12803,1.0075763492931344,False
+2,Urgent,Mapped,7,Emergency Room,Mapped,3671,12803,28.67296727329532,False
+2,Urgent,Mapped,8,Court/Law Enforcement,Mapped,6,12803,0.0468640162461923,True
+2,Urgent,Mapped,9,Not Available,Unclear description,93,12803,0.7263922518159807,False
+2,Urgent,Mapped,10,Transfer from critial access hospital,Mapped,4,12803,0.031242677497461534,True
+2,Urgent,Mapped,11,Normal Delivery,Mapped,0,12803,0.0,True
+2,Urgent,Mapped,13,Sick Baby,Mapped,1,12803,0.007810669374365383,True
+2,Urgent,Mapped,14,Extramural Birth,Mapped,0,12803,0.0,True
+2,Urgent,Mapped,17,NULL,Unclear description,120,12803,0.9372803249238459,False
+2,Urgent,Mapped,20,Not Mapped,Unclear description,111,12803,0.8669843005545576,False
+2,Urgent,Mapped,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,0,12803,0.0,True
+2,Urgent,Mapped,25,Transfer from Ambulatory Surgery Center,Mapped,0,12803,0.0,True
+3,Elective,Mapped,1,Physician Referral,Mapped,11934,13787,86.55980271270037,False
+3,Elective,Mapped,2,Clinic Referral,Mapped,285,13787,2.067164720388772,False
+3,Elective,Mapped,3,HMO Referral,Mapped,74,13787,0.5367375063465584,False
+3,Elective,Mapped,4,Transfer from a hospital,Mapped,761,13787,5.519692463915282,False
+3,Elective,Mapped,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,68,13787,0.4932182490752158,False
+3,Elective,Mapped,6,Transfer from another health care facility,Mapped,58,13787,0.4206861536229782,False
+3,Elective,Mapped,7,Emergency Room,Mapped,557,13787,4.0400377166896355,False
+3,Elective,Mapped,8,Court/Law Enforcement,Mapped,0,13787,0.0,True
+3,Elective,Mapped,9,Not Available,Unclear description,2,13787,0.014506419090447522,True
+3,Elective,Mapped,10,Transfer from critial access hospital,Mapped,0,13787,0.0,True
+3,Elective,Mapped,11,Normal Delivery,Mapped,0,13787,0.0,True
+3,Elective,Mapped,13,Sick Baby,Mapped,0,13787,0.0,True
+3,Elective,Mapped,14,Extramural Birth,Mapped,0,13787,0.0,True
+3,Elective,Mapped,17,NULL,Unclear description,14,13787,0.10154493363313266,True
+3,Elective,Mapped,20,Not Mapped,Unclear description,30,13787,0.21759628635671285,False
+3,Elective,Mapped,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,4,13787,0.029012838180895045,True
+3,Elective,Mapped,25,Transfer from Ambulatory Surgery Center,Mapped,0,13787,0.0,True
+4,Newborn,Mapped,1,Physician Referral,Mapped,2,9,22.22222222222222,True
+4,Newborn,Mapped,2,Clinic Referral,Mapped,0,9,0.0,True
+4,Newborn,Mapped,3,HMO Referral,Mapped,0,9,0.0,True
+4,Newborn,Mapped,4,Transfer from a hospital,Mapped,4,9,44.44444444444444,True
+4,Newborn,Mapped,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,0,9,0.0,True
+4,Newborn,Mapped,6,Transfer from another health care facility,Mapped,0,9,0.0,True
+4,Newborn,Mapped,7,Emergency Room,Mapped,2,9,22.22222222222222,True
+4,Newborn,Mapped,8,Court/Law Enforcement,Mapped,0,9,0.0,True
+4,Newborn,Mapped,9,Not Available,Unclear description,0,9,0.0,True
+4,Newborn,Mapped,10,Transfer from critial access hospital,Mapped,0,9,0.0,True
+4,Newborn,Mapped,11,Normal Delivery,Mapped,0,9,0.0,True
+4,Newborn,Mapped,13,Sick Baby,Mapped,0,9,0.0,True
+4,Newborn,Mapped,14,Extramural Birth,Mapped,1,9,11.11111111111111,True
+4,Newborn,Mapped,17,NULL,Unclear description,0,9,0.0,True
+4,Newborn,Mapped,20,Not Mapped,Unclear description,0,9,0.0,True
+4,Newborn,Mapped,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,0,9,0.0,True
+4,Newborn,Mapped,25,Transfer from Ambulatory Surgery Center,Mapped,0,9,0.0,True
+5,Not Available,Unclear description,1,Physician Referral,Mapped,1225,3086,39.695398574206095,False
+5,Not Available,Unclear description,2,Clinic Referral,Mapped,0,3086,0.0,True
+5,Not Available,Unclear description,3,HMO Referral,Mapped,0,3086,0.0,True
+5,Not Available,Unclear description,4,Transfer from a hospital,Mapped,3,3086,0.09721322099805574,True
+5,Not Available,Unclear description,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,0,3086,0.0,True
+5,Not Available,Unclear description,6,Transfer from another health care facility,Mapped,1,3086,0.03240440699935191,True
+5,Not Available,Unclear description,7,Emergency Room,Mapped,78,3086,2.527543745949449,False
+5,Not Available,Unclear description,8,Court/Law Enforcement,Mapped,0,3086,0.0,True
+5,Not Available,Unclear description,9,Not Available,Unclear description,0,3086,0.0,True
+5,Not Available,Unclear description,10,Transfer from critial access hospital,Mapped,0,3086,0.0,True
+5,Not Available,Unclear description,11,Normal Delivery,Mapped,0,3086,0.0,True
+5,Not Available,Unclear description,13,Sick Baby,Mapped,0,3086,0.0,True
+5,Not Available,Unclear description,14,Extramural Birth,Mapped,0,3086,0.0,True
+5,Not Available,Unclear description,17,NULL,Unclear description,1779,3086,57.64744005184705,False
+5,Not Available,Unclear description,20,Not Mapped,Unclear description,0,3086,0.0,True
+5,Not Available,Unclear description,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,0,3086,0.0,True
+5,Not Available,Unclear description,25,Transfer from Ambulatory Surgery Center,Mapped,0,3086,0.0,True
+6,NULL,Unclear description,1,Physician Referral,Mapped,548,4516,12.134632418069089,False
+6,NULL,Unclear description,2,Clinic Referral,Mapped,22,4516,0.4871567759078831,True
+6,NULL,Unclear description,3,HMO Referral,Mapped,3,4516,0.06643046944198405,True
+6,NULL,Unclear description,4,Transfer from a hospital,Mapped,38,4516,0.8414526129317981,False
+6,NULL,Unclear description,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,15,4516,0.33215234720992026,True
+6,NULL,Unclear description,6,Transfer from another health care facility,Mapped,4,4516,0.08857395925597875,True
+6,NULL,Unclear description,7,Emergency Room,Mapped,1384,4516,30.646589902568646,False
+6,NULL,Unclear description,8,Court/Law Enforcement,Mapped,1,4516,0.022143489813994686,True
+6,NULL,Unclear description,9,Not Available,Unclear description,0,4516,0.0,True
+6,NULL,Unclear description,10,Transfer from critial access hospital,Mapped,0,4516,0.0,True
+6,NULL,Unclear description,11,Normal Delivery,Mapped,0,4516,0.0,True
+6,NULL,Unclear description,13,Sick Baby,Mapped,0,4516,0.0,True
+6,NULL,Unclear description,14,Extramural Birth,Mapped,0,4516,0.0,True
+6,NULL,Unclear description,17,NULL,Unclear description,2501,4516,55.38086802480071,False
+6,NULL,Unclear description,20,Not Mapped,Unclear description,0,4516,0.0,True
+6,NULL,Unclear description,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,0,4516,0.0,True
+6,NULL,Unclear description,25,Transfer from Ambulatory Surgery Center,Mapped,0,4516,0.0,True
+7,Trauma Center,Mapped,1,Physician Referral,Mapped,0,18,0.0,True
+7,Trauma Center,Mapped,2,Clinic Referral,Mapped,0,18,0.0,True
+7,Trauma Center,Mapped,3,HMO Referral,Mapped,0,18,0.0,True
+7,Trauma Center,Mapped,4,Transfer from a hospital,Mapped,0,18,0.0,True
+7,Trauma Center,Mapped,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,0,18,0.0,True
+7,Trauma Center,Mapped,6,Transfer from another health care facility,Mapped,0,18,0.0,True
+7,Trauma Center,Mapped,7,Emergency Room,Mapped,18,18,100.0,True
+7,Trauma Center,Mapped,8,Court/Law Enforcement,Mapped,0,18,0.0,True
+7,Trauma Center,Mapped,9,Not Available,Unclear description,0,18,0.0,True
+7,Trauma Center,Mapped,10,Transfer from critial access hospital,Mapped,0,18,0.0,True
+7,Trauma Center,Mapped,11,Normal Delivery,Mapped,0,18,0.0,True
+7,Trauma Center,Mapped,13,Sick Baby,Mapped,0,18,0.0,True
+7,Trauma Center,Mapped,14,Extramural Birth,Mapped,0,18,0.0,True
+7,Trauma Center,Mapped,17,NULL,Unclear description,0,18,0.0,True
+7,Trauma Center,Mapped,20,Not Mapped,Unclear description,0,18,0.0,True
+7,Trauma Center,Mapped,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,0,18,0.0,True
+7,Trauma Center,Mapped,25,Transfer from Ambulatory Surgery Center,Mapped,0,18,0.0,True
+8,Not Mapped,Unclear description,1,Physician Referral,Mapped,166,291,57.044673539518904,False
+8,Not Mapped,Unclear description,2,Clinic Referral,Mapped,14,291,4.810996563573883,True
+8,Not Mapped,Unclear description,3,HMO Referral,Mapped,0,291,0.0,True
+8,Not Mapped,Unclear description,4,Transfer from a hospital,Mapped,4,291,1.3745704467353952,True
+8,Not Mapped,Unclear description,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,0,291,0.0,True
+8,Not Mapped,Unclear description,6,Transfer from another health care facility,Mapped,0,291,0.0,True
+8,Not Mapped,Unclear description,7,Emergency Room,Mapped,107,291,36.76975945017182,False
+8,Not Mapped,Unclear description,8,Court/Law Enforcement,Mapped,0,291,0.0,True
+8,Not Mapped,Unclear description,9,Not Available,Unclear description,0,291,0.0,True
+8,Not Mapped,Unclear description,10,Transfer from critial access hospital,Mapped,0,291,0.0,True
+8,Not Mapped,Unclear description,11,Normal Delivery,Mapped,0,291,0.0,True
+8,Not Mapped,Unclear description,13,Sick Baby,Mapped,0,291,0.0,True
+8,Not Mapped,Unclear description,14,Extramural Birth,Mapped,0,291,0.0,True
+8,Not Mapped,Unclear description,17,NULL,Unclear description,0,291,0.0,True
+8,Not Mapped,Unclear description,20,Not Mapped,Unclear description,0,291,0.0,True
+8,Not Mapped,Unclear description,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,0,291,0.0,True
+8,Not Mapped,Unclear description,25,Transfer from Ambulatory Surgery Center,Mapped,0,291,0.0,True

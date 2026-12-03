@@ -15,9 +15,11 @@ from src.eda.data import MEDICATION_COLUMNS, _admission_descriptions, _load_sour
 from src.eda.descriptive import profile_completeness
 from src.eda.diagnosis_detail import profile_diagnosis_detail
 from src.eda.export import INPUT_PATHS, MANIFEST_PATH, ARTIFACT_DIR, export_eda
+from src.eda.findings import _age_band_share
 from src.eda.information_coverage import profile_information_coverage
 from src.eda.medication_detail import EXCLUDED_MEDICATION_COLUMNS, profile_medication_detail
-from src.eda.nominal import _diagnosis_summaries, _laboratory_summary
+from src.eda.nominal import _diagnosis_summaries, _laboratory_summary, _medication_summary
+from src.eda.relationships import _medication_flags
 from src.io_utils import read_csv, read_json, sha256_file, write_csv
 from src.paths import PROJECT_ROOT
 from src.preparation.data_loading import COUNT_COLUMNS, ENCOUNTER_COLUMNS, MAPPING_COLUMNS, RawTable
@@ -166,6 +168,14 @@ class AdmissionContextTests(TestCase):
         self.assertTrue(pd.isna(no_valid["median"]))
 
 
+class FindingEvidenceTests(TestCase):
+    def test_distinguishes_absent_age_band_from_an_empty_eligibility_group(self):
+        profile = pd.DataFrame([("excluded", "age", "[70-80)", 4, 4)],
+                               columns=["group", "attribute", "value", "encounters", "group_encounters"])
+        self.assertEqual(_age_band_share(profile, "excluded", "[80-90)"), "0/4 (0.00%)")
+        self.assertEqual(_age_band_share(profile, "eligible", "[80-90)"), "0/0 (percentage unavailable)")
+
+
 class DiagnosisDetailTests(TestCase):
     def setUp(self) -> None:
         self.cohort = pd.DataFrame({
@@ -201,6 +211,13 @@ class DiagnosisDetailTests(TestCase):
         self.assertEqual(counts.at[("Unmapped", "bad"), "patients"], 1)
         self.assertNotIn("", counts.index.get_level_values("source_code"))
 
+    def test_summary_and_detail_reject_an_unknown_diagnosis_group(self):
+        invalid = self.cohort.assign(diag_1_group="Unexpected")
+        with self.assertRaisesRegex(ValueError, "Unexpected diagnosis group in diag_1_group"):
+            _diagnosis_summaries(invalid)
+        with self.assertRaisesRegex(ValueError, "Unexpected diagnosis group in diag_1_group"):
+            profile_diagnosis_detail(invalid, self.source, self.summary)
+
     def test_rejects_mismatched_keys_or_group_assignments(self) -> None:
         wrong_patient = self.source.copy()
         wrong_patient.loc[0, "patient_nbr"] = "999"
@@ -215,6 +232,24 @@ class DiagnosisDetailTests(TestCase):
 
 
 class MedicationDetailTests(TestCase):
+    def test_unknown_insulin_is_excluded_from_recorded_status_counts(self):
+        identifiers = {"encounter_id": ["001"], "patient_nbr": ["101"]}
+        cohort = pd.DataFrame({**identifiers, **dict.fromkeys(MEDICATION_COLUMNS, "No"),
+                               "insulin": "Unexpected", "diabetesMed": "Yes", "change": "No"})
+        source = pd.DataFrame({**identifiers, **dict.fromkeys(EXCLUDED_MEDICATION_COLUMNS, "No")})
+        frequency = cohort[list(MEDICATION_COLUMNS)].melt(var_name="column", value_name="value").assign(patients=1)
+        nominal = _medication_summary(frequency, 1).set_index("column")
+        self.assertEqual(nominal.at["insulin", "any_non_no_patients"], 0)
+        self.assertEqual(nominal.at["insulin", "other_status_patients"], 1)
+        flags = _medication_flags(cohort).set_index("source_flag")
+        self.assertEqual(flags.at["diabetesMed", "retained_status"], 0)
+        detail = profile_medication_detail(cohort, source)
+        self.assertTrue(detail.insulin_medication_pairs["insulin_patients"].eq(0).all())
+        row = detail.medication_flag_reconciliation.set_index(["source_flag", "excluded_status"]).loc[
+            ("diabetesMed", "no_matching_status_recorded")
+        ]
+        self.assertEqual(row["patients_with_unknown_retained_status"], 1)
+
     def test_counts_pairs_and_unknown_statuses(self) -> None:
         identifiers = {
             "encounter_id": ["001", "002", "003", "004", "005"],
@@ -268,6 +303,7 @@ class EdaExportTests(TestCase):
     def test_manifest_matches_all_sources_and_outputs(self) -> None:
         manifest = read_json(self.output_dir / MANIFEST_PATH)
         self.assertEqual(manifest["scope"]["patients"], 69_990)
+        self.assertIs(manifest["scope"]["includes_test_patients"], True)
         self.assertEqual(manifest["runtime"]["matplotlib"], version("matplotlib"))
         self.assertEqual(manifest["inputs"].keys(), INPUT_PATHS.keys())
         for name, record in manifest["inputs"].items():

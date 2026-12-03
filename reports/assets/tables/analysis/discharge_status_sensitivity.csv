@@ -1,0 +1,4 @@
+discharge_status,patients,readmissions,no_recorded_readmission,cohort_size,cohort_readmissions,coverage_percent,readmission_rate_percent,share_of_readmissions_percent,small_group,reference_rate_percent,reference_small_group,reference_group,readmission_rate_difference_pp
+all_patients,69990,28511,41479,69990,28511,100.0,40.735819402771824,100.0,False,41.01861008720669,False,clear_description,-0.28279068443486466
+clear_description,66738,27375,39363,69990,28511,95.35362194599229,41.01861008720669,96.01557293676125,False,41.01861008720669,False,clear_description,0.0
+unclear_description,3252,1136,2116,69990,28511,4.646378054007715,34.932349323493234,3.98442706323875,False,41.01861008720669,False,clear_description,-6.0862607637134545

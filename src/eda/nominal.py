@@ -4,15 +4,15 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from src.eda.data import ADMISSION_COLUMNS, MEDICATION_COLUMNS, EdaInputs
+from src.eda.data import ADMISSION_COLUMNS, MEDICATION_COLUMNS, MEDICATION_LEVELS, RECORDED_STATUSES, EdaInputs
 from src.eda.descriptive import _with_percent
+from src.eda.diagnosis_detail import MAPPED_GROUPS, verified_diagnosis_groups
 from src.eda.laboratory import LAB_COLUMNS, LAB_LEVELS, laboratory_result_recorded
 from src.preparation.dataset_preparation import DIAGNOSIS_GROUP_COLUMNS, DIAGNOSIS_GROUPS
 
 
 DEMOGRAPHIC_COLUMNS = ("age", "race", "gender")
 MEDICATION_FLAG_COLUMNS = ("change", "diabetesMed")
-MEDICATION_LEVELS = ("No", "Steady", "Up", "Down")
 AGE_BANDS = tuple(f"[{age}-{age + 10})" for age in range(0, 100, 10))
 RARE_LEVEL_PERCENT = 1.0
 
@@ -109,8 +109,7 @@ def _medication_summary(frequency: pd.DataFrame, cohort_size: int) -> pd.DataFra
     other_columns = [level for level in columns if level not in (*MEDICATION_LEVELS, "")]
     patients = counts[list(MEDICATION_LEVELS)].rename(columns=lambda level: f"{level.lower()}_patients")
     patients = patients.assign(
-        any_non_no_patients=measures.loc[~measures["is_empty_field"] & measures["value"].ne("No")]
-        .groupby("column")["patients"].sum().reindex(MEDICATION_COLUMNS, fill_value=0),
+        any_non_no_patients=counts[list(RECORDED_STATUSES)].sum(axis=1),
         empty_patients=counts[""] if "" in counts else 0,
         other_status_patients=counts[other_columns].sum(axis=1) if other_columns else 0,
     )
@@ -119,11 +118,9 @@ def _medication_summary(frequency: pd.DataFrame, cohort_size: int) -> pd.DataFra
 
 
 def _diagnosis_summaries(cohort: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    diagnoses = cohort.loc[:, list(DIAGNOSIS_GROUP_COLUMNS)].fillna("")
-    observed = set(diagnoses.to_numpy().ravel())
-    groups = [*DIAGNOSIS_GROUPS, *sorted(observed.difference(DIAGNOSIS_GROUPS))]
+    diagnoses = verified_diagnosis_groups(cohort)
     rows = []
-    for group in groups:
+    for group in DIAGNOSIS_GROUPS:
         matches = diagnoses.eq(group)
         rows.append({
             "group": group,
@@ -133,7 +130,7 @@ def _diagnosis_summaries(cohort: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFra
     summary = pd.DataFrame(rows).assign(cohort_size=len(cohort))
     summary["percent_at_any_position"] = 100 * summary["patients_at_any_position"] / len(cohort)
 
-    mapped = ~diagnoses.isin(["", "Missing", "Unmapped"])
+    mapped = diagnoses.isin(MAPPED_GROUPS)
     coverage = (
         mapped.sum(axis=1).value_counts().reindex(range(4), fill_value=0)
         .rename_axis("positions_with_mapped_codes").reset_index(name="patients")

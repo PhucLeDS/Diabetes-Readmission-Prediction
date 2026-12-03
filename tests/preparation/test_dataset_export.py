@@ -96,6 +96,8 @@ class BinaryTargetTests(TestCase):
         copyfile(PREPARATION_CONFIG_PATH, root / config_key)
         csv_path = write_csv(root / data_key, self.frame)
         manifest_path = write_json(root / manifest_key, {
+            "manifest_version": 1,
+            "dataset": "full_prepared",
             "dataset_path": data_key.as_posix(),
             "configuration": {"path": config_key.as_posix(), "sha256": sha256_file(root / config_key)},
             "artifact_sha256": {data_key.as_posix(): sha256_file(csv_path)},
@@ -113,6 +115,17 @@ class BinaryTargetTests(TestCase):
                 stream.write("\n")
             with self.assertRaisesRegex(ValueError, "CSV differs from the preparation manifest"):
                 load_full_prepared(project_root=root)
+
+    def test_loader_requires_the_supported_manifest_identity(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            _, manifest_path = self.save_fixture(root)
+            valid = read_json(manifest_path)
+            for field, invalid in (("manifest_version", 999), ("dataset", "other"), ("dataset_path", "other.csv")):
+                with self.subTest(field=field):
+                    write_json(manifest_path, valid | {field: invalid}, overwrite=True)
+                    with self.assertRaisesRegex(ValueError, "full_prepared Preparation manifest"):
+                        load_full_prepared(project_root=root)
 
     def test_loader_rejects_manifest_schema_mismatch(self):
         with TemporaryDirectory() as directory:

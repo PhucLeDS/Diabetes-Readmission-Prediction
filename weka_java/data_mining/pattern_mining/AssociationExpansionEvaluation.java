@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
-import weka.core.Attribute;
 import weka.core.Instances;
 import shared.ReadmissionTarget;
 
@@ -48,6 +47,7 @@ public final class AssociationExpansionEvaluation {
             AssociationSettings settings
     ) {
         List<Comparison> comparisons = new ArrayList<>();
+        var validationIndex = new AssociationRuleEvaluation.SplitIndex(validation);
 
         for (var candidate : candidates) {
             var train = candidate.train();
@@ -58,7 +58,7 @@ public final class AssociationExpansionEvaluation {
                 continue;
             }
 
-            ValidationCounts counts = countValidation(candidate, validation);
+            ValidationCounts counts = countValidation(candidate, validationIndex);
             double bestParent = Math.max(
                     counts.base().confidence(), counts.addedOnly().confidence());
             double gainPp = 100.0 * (counts.expanded().confidence() - bestParent);
@@ -88,71 +88,17 @@ public final class AssociationExpansionEvaluation {
 
     private static ValidationCounts countValidation(
             AssociationRuleExpansion.Candidate candidate,
-            Instances validation
+            AssociationRuleEvaluation.SplitIndex validation
     ) {
-        var baseCondition = candidate.baseRule().antecedent().get(0);
-        var addedCondition = candidate.addedCondition();
-
-        Attribute baseAttribute = validation.attribute(baseCondition.attribute());
-        Attribute addedAttribute = validation.attribute(addedCondition.attribute());
-        if (baseAttribute == null || addedAttribute == null) {
-            throw new IllegalArgumentException("Rule feature missing from Validation.");
-        }
-
-        int baseValue = baseAttribute.indexOfValue(baseCondition.value());
-        int addedValue = addedAttribute.indexOfValue(addedCondition.value());
-        int targetValue = validation.classAttribute()
-                .indexOfValue(candidate.expandedRule().consequent());
-        if (baseValue < 0 || addedValue < 0 || targetValue < 0) {
-            throw new IllegalArgumentException("Rule value missing from Validation schema.");
-        }
-
-        int baseColumn = baseAttribute.index();
-        int addedColumn = addedAttribute.index();
-        int classColumn = validation.classIndex();
-        int rows = validation.numInstances();
-
-        int targetCount = 0;
-        int baseCount = 0;
-        int addedCount = 0;
-        int expandedCount = 0;
-        int baseJoint = 0;
-        int addedJoint = 0;
-        int expandedJoint = 0;
-
-        for (int row = 0; row < rows; row++) {
-            var instance = validation.instance(row);
-            boolean matchesTarget = instance.value(classColumn) == targetValue;
-            boolean matchesBase = !instance.isMissing(baseColumn)
-                    && instance.value(baseColumn) == baseValue;
-            boolean matchesAdded = !instance.isMissing(addedColumn)
-                    && instance.value(addedColumn) == addedValue;
-
-            if (matchesTarget) targetCount++;
-            if (matchesBase) {
-                baseCount++;
-                if (matchesTarget) baseJoint++;
-            }
-            if (matchesAdded) {
-                addedCount++;
-                if (matchesTarget) addedJoint++;
-            }
-            if (matchesBase && matchesAdded) {
-                expandedCount++;
-                if (matchesTarget) expandedJoint++;
-            }
-        }
-
-        return new ValidationCounts(
-                new AssociationRuleEvaluation.Metrics(rows, baseCount, baseJoint, targetCount),
-                new AssociationRuleEvaluation.Metrics(rows, addedCount, addedJoint, targetCount),
-                new AssociationRuleEvaluation.Metrics(
-                        rows, expandedCount, expandedJoint, targetCount));
+        String consequent = candidate.expandedRule().consequent();
+        return new ValidationCounts(validation.measure(candidate.baseRule().antecedent(), consequent),
+                validation.measure(List.of(candidate.addedCondition()), consequent),
+                validation.measure(candidate.expandedRule()));
     }
 
     public static void main(String[] args) throws Exception {
         AssociationSettings settings = AssociationSettings.fromArgs(args);
-        AssociationDataset dataset = AssociationDataset.load(settings.inputDirectory());
+        AssociationDataset dataset = AssociationDataset.load(settings);
         var candidates = AssociationRuleExpansion.generate(dataset, settings);
         var results = evaluate(candidates, dataset.validation(), settings);
 

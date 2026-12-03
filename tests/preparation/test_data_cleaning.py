@@ -78,3 +78,13 @@ class CleaningTests(TestCase):
         audit = read_csv(audit_path, expected_columns=AUDIT_COLUMNS)
         self.assertEqual(len(audit), 50)
         self.assertEqual(audit["changed_cells"].astype(int).sum(), 8)
+
+    def test_conflicting_audit_blocks_dataset_publication(self):
+        result = clean_encounters(self.table)
+        data_path = self.directory / "cleaned.csv"
+        audit_path = self.directory / "cleaning_audit.csv"
+        audit_path.write_bytes(b"stale\n")
+        with self.assertRaisesRegex(FileExistsError, "cleaning_audit.csv"):
+            save_cleaning_result(result, cleaned_path=data_path, audit_path=audit_path)
+        self.assertFalse(data_path.exists())
+        self.assertEqual(audit_path.read_bytes(), b"stale\n")

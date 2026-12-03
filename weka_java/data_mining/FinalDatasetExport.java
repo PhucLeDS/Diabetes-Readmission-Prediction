@@ -2,7 +2,6 @@ package data_mining;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
@@ -14,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import model.ValidationLock;
 import pattern_mining.AssociationApriori;
 import pattern_mining.AssociationDataset;
 import pattern_mining.AssociationRuleEvaluation;
@@ -57,7 +57,7 @@ public final class FinalDatasetExport {
 
     static Path export(Path root, boolean finalStage) throws Exception {
         var control = new InputFiles(root);
-        JsonObject lock = finalStage ? verifySelection(control) : null;
+        var selection = finalStage ? ValidationLock.verify(control) : null;
 
         var inputs = new InputFiles(root);
         var preparation = new PreparationSplits(inputs);
@@ -93,14 +93,16 @@ public final class FinalDatasetExport {
                 "input_sha256", new TreeMap<>(inputs.checksums()),
                 "schemas", output.schemas, "fits", output.fits, "splits", output.splits);
 
-        if (finalStage) {
+        if (selection != null) {
             // Reproduce the exact Development manifest before opening either Test representation.
-            var saved = InputFiles.json(control.read(DEVELOPMENT_MANIFEST));
+            var saved = selection.development();
             var reproduced = JSON.toJsonTree(metadata).getAsJsonObject();
             if (!saved.equals(reproduced)) {
                 throw new IOException("Development data or fitted features differ from the locked manifest.");
             }
             output.verifyPublished(root);
+            inputs.verifyUnchanged();
+            control.verifyUnchanged();
 
             var test = preparation.load("test", "test", "train");
             var trainValidation = preparation.load("train_validation", "train_validation", "train_validation");
@@ -118,8 +120,8 @@ public final class FinalDatasetExport {
             metadata.put("stage", "final");
             metadata.put("input_sha256", new TreeMap<>(inputs.checksums()));
             metadata.put("model_selection", object("path", MODEL_SELECTION,
-                    "sha256", control.checksums().get(MODEL_SELECTION),
-                    "development_manifest_sha256", lock.get("development_manifest_sha256").getAsString()));
+                    "sha256", selection.sha256(),
+                    "development_manifest_sha256", selection.developmentSha256()));
             manifest = FINAL_MANIFEST;
         }
 
@@ -129,20 +131,6 @@ public final class FinalDatasetExport {
         ArtifactBundle.write(root, output.artifacts, false);
         output.verifyPublished(root);
         return root.resolve(manifest);
-    }
-
-    private static JsonObject verifySelection(InputFiles files) throws IOException {
-        JsonObject lock = InputFiles.json(files.read(MODEL_SELECTION));
-        byte[] development = files.read(DEVELOPMENT_MANIFEST);
-        if (!InputFiles.sha256(development).equals(lock.get("development_manifest_sha256").getAsString())) {
-            throw new IOException("Model selection does not match the current Development manifest.");
-        }
-        double threshold = lock.get("threshold").getAsDouble();
-        if (lock.get("model").getAsString().isBlank() || lock.get("parameters").getAsString().isBlank()
-                || !Double.isFinite(threshold) || threshold < 0 || threshold > 1) {
-            throw new IOException("Invalid locked model selection.");
-        }
-        return lock;
     }
 
     private static final class Release {

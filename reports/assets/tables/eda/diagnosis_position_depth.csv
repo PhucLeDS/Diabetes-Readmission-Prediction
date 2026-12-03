@@ -1,0 +1,7 @@
+mapped_positions,distinct_mapped_groups,missing_positions,unmapped_positions,patients,cohort_size,percent_of_cohort,small_cell
+1,1,2,0,243,69990,0.34719245606515214,False
+2,1,1,0,34,69990,0.048578368338334045,False
+2,2,1,0,1007,69990,1.4387769681383056,False
+3,1,0,0,7360,69990,10.515787969709958,False
+3,2,0,0,31070,69990,44.39205600800114,False
+3,3,0,0,30276,69990,43.257608229747106,False

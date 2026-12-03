@@ -1,5 +1,6 @@
 """Construct the binary modeling view and export reproducible cohort partitions."""
 
+import json
 import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -12,7 +13,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.io_utils import read_csv, read_json, sha256_file, write_csv, write_json, write_text
+from src.io_utils import (
+    configuration_checksums, encode_json, read_csv, read_json, sha256_file, write_artifacts, write_csv_artifacts,
+)
 from src.paths import PREPARATION_OUTPUT_DIR, PROCESSED_DIR, PROJECT_ROOT, WEKA_DIR
 from src.preparation.data_loading import COUNT_COLUMNS, ID_COLUMNS, TARGET_COLUMN, TARGET_LABELS
 from src.preparation.dataset_preparation import (
@@ -40,6 +43,10 @@ def load_full_prepared(*, project_root: Path = PROJECT_ROOT) -> pd.DataFrame:
     data_path = FULL_PREPARED_PATH.relative_to(PROJECT_ROOT)
     config_path = PREPARATION_CONFIG_PATH.relative_to(PROJECT_ROOT)
     manifest = read_json(project_root / PREPARATION_MANIFEST_PATH.relative_to(PROJECT_ROOT))
+    if (not isinstance(manifest, dict) or type(manifest.get("manifest_version")) is not int
+            or manifest["manifest_version"] != 1 or manifest.get("dataset") != "full_prepared"
+            or manifest.get("dataset_path") != data_path.as_posix()):
+        raise ValueError("Expected the full_prepared Preparation manifest (version 1).")
     csv_path = project_root / data_path
     configuration = manifest["configuration"]
     _, config_checksums = preparation_config_checksums(project_root / config_path)
@@ -48,10 +55,7 @@ def load_full_prepared(*, project_root: Path = PROJECT_ROOT) -> pd.DataFrame:
         or configuration["sha256"] not in config_checksums
     ):
         raise ValueError("Preparation configuration differs from the manifest.")
-    if (
-        manifest["dataset_path"] != data_path.as_posix()
-        or manifest["artifact_sha256"][data_path.as_posix()] != sha256_file(csv_path)
-    ):
+    if manifest["artifact_sha256"].get(data_path.as_posix()) != sha256_file(csv_path):
         raise ValueError("Full prepared CSV differs from the preparation manifest.")
 
     predictors = read_json(project_root / config_path)["feature_selection"]["predictors"]
@@ -178,7 +182,10 @@ def make_split_assignments(
     frame: pd.DataFrame, *, config_path: Path = SPLIT_CONFIG_PATH,
 ) -> dict[str, str]:
     """Allocate test first, then validation from development, by the original labels."""
-    config = read_json(config_path)
+    return _split_assignments(frame, read_json(config_path))
+
+
+def _split_assignments(frame: pd.DataFrame, config: dict) -> dict[str, str]:
     seed = config["seed"]
     if config["algorithm"] != SPLIT_ALGORITHM or config["stratify_by"] != TARGET_COLUMN:
         raise ValueError("Split configuration must use the two-stage rank and the original target.")
@@ -224,10 +231,8 @@ def make_split_assignments(
     return assignments
 
 
-def _assigned_cohort(frame: pd.DataFrame, project_root: Path) -> pd.DataFrame:
-    assignments = make_split_assignments(
-        frame, config_path=project_root / SPLIT_CONFIG_PATH.relative_to(PROJECT_ROOT),
-    )
+def _assigned_cohort(frame: pd.DataFrame, config: dict) -> pd.DataFrame:
+    assignments = _split_assignments(frame, config)
     encounter = frame["encounter_id"]
     return (
         frame.assign(encounter_number=encounter.map(int), split=encounter.map(assignments).astype("string"))
@@ -258,7 +263,8 @@ def save_model_partitions(
     project_root: Path = PROJECT_ROOT,
 ) -> dict[str, dict]:
     """Save and read back four model CSVs and the encounter-level split manifest."""
-    ordered = _assigned_cohort(mapped, project_root)
+    config = read_json(project_root / SPLIT_CONFIG_PATH.relative_to(PROJECT_ROOT))
+    ordered = _assigned_cohort(mapped, config)
     mapping = load_target_mapping(project_root / TARGET_MAPPING_CONFIG_PATH.relative_to(PROJECT_ROOT))
     validate_required_columns(mapped.columns, (CLASS_COLUMN,))
     expected_labels = map_readmission_labels(mapped[TARGET_COLUMN], mapping)
@@ -290,10 +296,8 @@ def save_model_partitions(
 
     manifest_path = project_root / SPLIT_MANIFEST_PATH.relative_to(PROJECT_ROOT)
     files[manifest_path] = membership
-    # Check existing outputs first, then write new files with the membership manifest last.
-    for path in sorted(files, key=lambda path: not path.exists()):
-        frame = files[path]
-        write_csv(path, frame)
+    write_csv_artifacts(files.items())
+    for path, frame in files.items():
         reloaded = read_csv(path, expected_columns=list(frame.columns))
         if not reloaded.equals(frame.reset_index(drop=True)):
             raise ValueError(f"CSV round trip changed partition data: {path}")
@@ -483,14 +487,11 @@ def validate_arff(
 
 
 def _verified_arff_source_splits(
-    project_root: Path, prepared: pd.DataFrame,
+    membership_path: Path, prepared: pd.DataFrame, split_config: dict,
 ) -> dict[str, pd.DataFrame]:
     """Reconcile the saved membership manifest with the deterministic cohort split."""
-    ordered = _assigned_cohort(prepared, project_root)
-    manifest = read_csv(
-        project_root / SPLIT_MANIFEST_PATH.relative_to(PROJECT_ROOT),
-        expected_columns=SPLIT_MANIFEST_COLUMNS,
-    )
+    ordered = _assigned_cohort(prepared, split_config)
+    manifest = read_csv(membership_path, expected_columns=SPLIT_MANIFEST_COLUMNS)
     if not manifest.equals(ordered.loc[:, list(SPLIT_MANIFEST_COLUMNS)]):
         raise ValueError("Split manifest differs from the saved cohort or deterministic assignments.")
     records = ordered.drop(columns="split")
@@ -499,11 +500,18 @@ def _verified_arff_source_splits(
 
 def save_weka_datasets(*, project_root: Path = PROJECT_ROOT) -> dict:
     """Write six validated ARFF datasets and their per-file conversion audit."""
+    prepared_path = project_root / FULL_PREPARED_PATH.relative_to(PROJECT_ROOT)
+    split_config_path = project_root / SPLIT_CONFIG_PATH.relative_to(PROJECT_ROOT)
+    membership_path = project_root / SPLIT_MANIFEST_PATH.relative_to(PROJECT_ROOT)
+    config_bytes = split_config_path.read_bytes()
+    config_checksum, _ = configuration_checksums(config_bytes)
+    membership_checksum = sha256_file(membership_path)
+    prepared_checksum = sha256_file(prepared_path)
     prepared = load_full_prepared(project_root=project_root)
     predictors = list(prepared.columns[2:-1])
     if not set(COUNT_COLUMNS).issubset(predictors):
         raise ValueError("The prepared data must include all configured numeric predictors.")
-    partitions = _verified_arff_source_splits(project_root, prepared)
+    partitions = _verified_arff_source_splits(membership_path, prepared, json.loads(config_bytes))
     partitions["train_validation"] = pd.concat([partitions["train"], partitions["validation"]], ignore_index=True)
     model_columns = [*predictors, CLASS_COLUMN]
     mapping = load_target_mapping(project_root / TARGET_MAPPING_CONFIG_PATH.relative_to(PROJECT_ROOT))
@@ -511,7 +519,14 @@ def save_weka_datasets(*, project_root: Path = PROJECT_ROOT) -> dict:
     weka_dir = project_root / WEKA_DIR.relative_to(PROJECT_ROOT)
     audit_path = project_root / ARFF_AUDIT_PATH.relative_to(PROJECT_ROOT)
     artifacts = {}
-    audit = {"datasets": {}}
+    audit = {
+        "datasets": {},
+        "split": {
+            "configuration_sha256": config_checksum,
+            "membership_sha256": membership_checksum,
+            "prepared_sha256": prepared_checksum,
+        },
+    }
 
     full_schema = create_arff_schema(predictors, prepared, target=TARGET_COLUMN, target_values=TARGET_LABELS)
     content, summary = make_arff(FULL_ARFF_RELATION, full_schema, prepared)
@@ -552,19 +567,22 @@ def save_weka_datasets(*, project_root: Path = PROJECT_ROOT) -> dict:
         for development, final in zip(fitted_schemas["train"], fitted_schemas["train_validation"], strict=True)
         if final.domain != development.domain
     }
-    for path, content in artifacts.items():
-        encoded = content.encode("utf-8")
-        if path.exists() and path.read_bytes() != encoded:
-            raise FileExistsError(f"Existing output differs: {path}")
-        audit["datasets"][path.stem]["sha256"] = sha256(encoded).hexdigest()
-    if audit_path.exists():
-        write_json(audit_path, audit)
+    payloads = {path.relative_to(project_root): content.encode("utf-8") for path, content in artifacts.items()}
+    for path, content in payloads.items():
+        audit["datasets"][path.stem]["sha256"] = sha256(content).hexdigest()
 
-    for path, content in artifacts.items():
-        write_text(path, content)
+    if (
+        configuration_checksums(split_config_path.read_bytes())[0] != config_checksum
+        or sha256_file(membership_path) != membership_checksum
+        or sha256_file(prepared_path) != prepared_checksum
+    ):
+        raise RuntimeError("A split input changed during Preparation ARFF export.")
+
+    payloads[audit_path.relative_to(project_root)] = encode_json(audit)
+    write_artifacts(project_root, payloads)
+    for path in artifacts:
         if sha256_file(path) != audit["datasets"][path.stem]["sha256"]:
             raise ValueError(f"ARFF round trip changed file bytes: {path}")
-    write_json(audit_path, audit)
     if read_json(audit_path) != audit:
         raise ValueError(f"ARFF audit did not survive the storage round trip: {audit_path}")
     return audit

@@ -27,8 +27,8 @@ class ClinicalRecordProfile:
 
 def laboratory_patterns(analysis: AnalysisInputs, clinical: dict) -> tuple[pd.Series, list[str]]:
     """Classify which of the two results are recorded for each patient."""
+    validate_recording_groups(clinical)
     groups = clinical["recording_groups"]
-    validate_recording_groups(groups)
     a1c = analysis.predictors["A1Cresult"]
     glucose = analysis.predictors["max_glu_serum"]
     no_result = clinical["no_recorded_result"]

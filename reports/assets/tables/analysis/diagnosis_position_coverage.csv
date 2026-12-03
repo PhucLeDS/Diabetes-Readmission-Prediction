@@ -1,0 +1,4 @@
+mapped_positions,missing_positions,unmapped_positions,patients,readmissions,no_recorded_readmission,cohort_size,cohort_readmissions,coverage_percent,readmission_rate_percent,share_of_readmissions_percent,small_group
+1,2,0,243,42,201,69990,28511,0.34719245606515214,17.28395061728395,0.14731156395777067,False
+2,1,0,1041,302,739,69990,28511,1.4873553364766394,29.010566762728146,1.0592402932201606,False
+3,0,0,68706,28167,40539,69990,28511,98.1654522074582,40.99641952667889,98.79344814282207,False

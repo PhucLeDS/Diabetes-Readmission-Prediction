@@ -1,0 +1,26 @@
+column,code,description,lookup_status,patients,cohort_size,percent,is_rare_level
+admission_type_id,1,Emergency,Mapped,35480,69990,50.692956136590944,False
+admission_type_id,2,Urgent,Mapped,12803,69990,18.292613230461495,False
+admission_type_id,3,Elective,Mapped,13787,69990,19.698528361194455,False
+admission_type_id,4,Newborn,Mapped,9,69990,0.012858979854264894,True
+admission_type_id,5,Not Available,Unclear description,3086,69990,4.4092013144734965,False
+admission_type_id,6,NULL,Unclear description,4516,69990,6.452350335762252,False
+admission_type_id,7,Trauma Center,Mapped,18,69990,0.02571795970852979,True
+admission_type_id,8,Not Mapped,Unclear description,291,69990,0.41577368195456493,True
+admission_source_id,1,Physician Referral,Mapped,21749,69990,31.0744392056008,False
+admission_source_id,2,Clinic Referral,Mapped,908,69990,1.2973281897413915,False
+admission_source_id,3,HMO Referral,Mapped,136,69990,0.19431347335333618,True
+admission_source_id,4,Transfer from a hospital,Mapped,2530,69990,3.6148021145877984,False
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,512,69990,0.7315330761537362,True
+admission_source_id,6,Transfer from another health care facility,Mapped,1785,69990,2.5503643377625376,False
+admission_source_id,7,Emergency Room,Mapped,37273,69990,53.25475067866838,False
+admission_source_id,8,Court/Law Enforcement,Mapped,11,69990,0.015716530932990427,True
+admission_source_id,9,Not Available,Unclear description,95,69990,0.13573367623946278,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,7,69990,0.010001428775539363,True
+admission_source_id,11,Normal Delivery,Mapped,1,69990,0.001428775539362766,True
+admission_source_id,13,Sick Baby,Mapped,1,69990,0.001428775539362766,True
+admission_source_id,14,Extramural Birth,Mapped,2,69990,0.002857551078725532,True
+admission_source_id,17,NULL,Unclear description,4821,69990,6.888126875267895,False
+admission_source_id,20,Not Mapped,Unclear description,153,69990,0.2186026575225032,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,4,69990,0.005715102157451064,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,2,69990,0.002857551078725532,True

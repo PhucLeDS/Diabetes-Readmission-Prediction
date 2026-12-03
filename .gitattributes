@@ -1,2 +1,6 @@
 /config/*.json text eol=lf
 /weka_java/shared/report.css text eol=lf
+
+# Report evidence is compared to the exact bytes of the exported files.
+/reports/assets/tables/**/*.csv -text
+/reports/assets/tables/**/*.json -text

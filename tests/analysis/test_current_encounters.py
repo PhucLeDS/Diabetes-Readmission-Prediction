@@ -21,6 +21,15 @@ class CurrentEncounterTests(TestCase):
         with self.assertRaisesRegex(ValueError, "must not overlap"):
             stay_groups(days, intervals)
 
+    def test_stay_groups_reject_duplicate_reserved_and_misleading_labels(self):
+        intervals = read_json(ANALYSIS_CONFIG_PATH)["directions"]["prior_service_use"]["stay_groups"]
+        days = pd.Series([1, 8], dtype="Int64")
+        for invalid in ("8-14", "missing", "outside_configured_range", "2-3"):
+            with self.subTest(label=invalid):
+                changed = [{**intervals[0], "label": invalid}, *intervals[1:]]
+                with self.assertRaisesRegex(ValueError, "stay_groups"):
+                    stay_groups(days, changed)
+
     def test_tables_keep_optional_values_in_their_original_history_group(self):
         config = read_json(ANALYSIS_CONFIG_PATH)
         predictors = pd.DataFrame({

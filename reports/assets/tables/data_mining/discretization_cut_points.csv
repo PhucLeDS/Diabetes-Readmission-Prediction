@@ -1,0 +1,9 @@
+feature,strategy,requested_bins,actual_bins,cut_points
+time_in_hospital,domain_based,4,4,[2.5;5.5;9.5]
+num_lab_procedures,equal_frequency,5,5,[27.0;39.0;48.0;60.0]
+num_procedures,domain_based,4,4,[0.5;1.5;2.5]
+num_medications,equal_frequency,5,5,[9.0;13.0;16.0;21.0]
+number_outpatient,domain_based,4,4,[0.5;1.5;2.5]
+number_emergency,domain_based,4,4,[0.5;1.5;2.5]
+number_inpatient,domain_based,4,4,[0.5;1.5;2.5]
+number_diagnoses,optimized_bins,10,6,[4.5;5.5;6.5;7.5;8.5]

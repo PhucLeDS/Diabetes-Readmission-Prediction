@@ -1,0 +1,12 @@
+diag_1_group,group_status,train_rows,train_readmitted,train_not_readmitted,validation_rows,validation_readmitted,validation_not_readmitted,minimum_group_train_rows,minimum_group_train_each_class
+Circulatory,ELIGIBLE,13584,5785,7799,3486,1500,1986,1000,100
+Diabetes,ELIGIBLE,3714,1575,2139,896,388,508,1000,100
+Digestive,ELIGIBLE,4170,1648,2522,1034,403,631,1000,100
+Genitourinary,ELIGIBLE,2201,844,1357,548,224,324,1000,100
+Injury,ELIGIBLE,3020,1180,1840,729,284,445,1000,100
+Musculoskeletal,ELIGIBLE,2603,919,1684,644,221,423,1000,100
+Neoplasms,ELIGIBLE,1683,556,1127,385,130,255,1000,100
+Other_E,LOW_TRAIN_ROWS,1,0,1,0,0,0,1000,100
+Other_V,LOW_TRAIN_ROWS,597,290,307,159,66,93,1000,100
+Other_numeric,ELIGIBLE,7208,2855,4353,1766,703,1063,1000,100
+Respiratory,ELIGIBLE,6007,2592,3415,1550,642,908,1000,100

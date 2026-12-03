@@ -1,14 +1,19 @@
 package eda;
 
+import java.util.List;
 import java.util.stream.DoubleStream;
 import org.jfree.chart.renderer.xy.XYBarRenderer;
 import org.jfree.data.xy.XYSeries;
 import org.junit.jupiter.api.Test;
 import shared.ChartPanels;
+import shared.CsvTable;
+import shared.TableRows;
 import shared.NumericSummary;
 import shared.ProfileTable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProfileTest {
@@ -38,6 +43,36 @@ class ProfileTest {
         assertEquals("Diabetes", DiagnosisDetail.group("250.01"));
         assertEquals("Circulatory", DiagnosisDetail.group("785"));
         assertEquals("Respiratory", DiagnosisDetail.group("460"));
+    }
+
+    @Test
+    void rejectsUnknownDiagnosisGroupsAndKeepsSpecialLevelsUnmapped() {
+        assertTrue(EdaValues.mappedDiagnosisGroup("Diabetes", "diag_1_group"));
+        assertFalse(EdaValues.mappedDiagnosisGroup("Missing", "diag_1_group"));
+        assertFalse(EdaValues.mappedDiagnosisGroup("Unmapped", "diag_1_group"));
+        var error = assertThrows(IllegalArgumentException.class,
+                () -> EdaValues.mappedDiagnosisGroup("Unexpected", "diag_1_group"));
+        assertTrue(error.getMessage().contains("diag_1_group"));
+    }
+
+    @Test
+    void distinguishesAbsentAgeBandFromAnEmptyEligibilityGroup() {
+        var profile = new CsvTable(List.of("group", "attribute", "value", "encounters", "group_encounters"),
+                List.of(List.of("excluded", "age", "[70-80)", "4", "4")));
+        assertEquals("0/4 (0.00%)", EdaFindings.ageBandShare(TableRows.of(profile), "excluded", "[80-90)"));
+        assertEquals("0/0 (percentage unavailable)", EdaFindings.ageBandShare(TableRows.of(profile), "eligible", "[80-90)"));
+    }
+
+    @Test
+    void bindsDirectionLeadsByNameAndRequiresSupportingEvidence() {
+        var directions = new CsvTable(List.of("direction", "supporting_findings"), List.of(
+                List.of("Diagnosis burden and coding coverage", "Diagnosis groups, Diabetes diagnosis group coverage"),
+                List.of("Cohort composition and outcome coverage", "Cohort selection, Empty fields"),
+                List.of("Prior service use and admission context", "Admission type and source")));
+        var rows = TableRows.of(directions);
+        assertEquals("Diabetes diagnosis group coverage", EdaReport.directionLead(rows.get(0)));
+        assertEquals("Cohort selection", EdaReport.directionLead(rows.get(1)));
+        assertThrows(IllegalStateException.class, () -> EdaReport.directionLead(rows.get(2)));
     }
 
     @Test

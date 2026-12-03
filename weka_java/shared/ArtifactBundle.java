@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.NotDirectoryException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
@@ -72,7 +73,7 @@ public final class ArtifactBundle {
     }
 
     public Path publish(Path outputRoot, String manifestName, PreparedCohort cohort, Scope scope,
-                        boolean overwrite) throws IOException {
+                        boolean overwrite, InputFiles... additionalInputs) throws IOException {
         if (artifacts.isEmpty()) {
             throw new IllegalStateException("No artifacts to publish.");
         }
@@ -93,7 +94,11 @@ public final class ArtifactBundle {
         runtime.put("weka", WekaRuntime.VERSION);
         runtime.put("weka_jar_sha256", WekaRuntime.SHA256);
         manifest.put("runtime", runtime);
-        manifest.put("input_sha256", cohort.inputChecksums());
+        var inputs = new LinkedHashMap<>(cohort.inputChecksums());
+        for (InputFiles additional : additionalInputs) {
+            inputs.putAll(additional.checksums());
+        }
+        manifest.put("input_sha256", inputs);
         manifest.put("artifact_sha256", hashes);
 
         Path manifestPath = directory.resolve(fileName(manifestName, ".json"));
@@ -101,6 +106,9 @@ public final class ArtifactBundle {
         var gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
         bundle.put(manifestPath, (gson.toJson(manifest) + "\n").getBytes(StandardCharsets.UTF_8));
         cohort.verifyInputsUnchanged();
+        for (InputFiles additional : additionalInputs) {
+            additional.verifyUnchanged();
+        }
         write(outputRoot, bundle, overwrite);
         return outputRoot.resolve(manifestPath);
     }
@@ -120,33 +128,131 @@ public final class ArtifactBundle {
 
     private record PendingWrite(Path destination, byte[] content, boolean replace) {}
 
+    /**
+     * Stages the whole bundle before publishing in iteration order. Pass the manifest last.
+     * If publication is interrupted, readers can detect mixed versions by checking the manifest.
+     */
     public static void write(Path outputRoot, Map<Path, byte[]> artifacts, boolean overwrite) throws IOException {
-        var pending = new ArrayList<PendingWrite>();
-        for (var entry : artifacts.entrySet()) {
-            Path path = outputRoot.resolve(entry.getKey());
-            if (!Files.exists(path)) {
-                pending.add(new PendingWrite(path, entry.getValue(), false));
-            } else if (!Arrays.equals(Files.readAllBytes(path), entry.getValue())) {
-                if (!overwrite) {
-                    throw new FileAlreadyExistsException("Existing output differs: " + path);
+        write(outputRoot, artifacts, overwrite, ArtifactBundle::publishFile);
+    }
+
+    @FunctionalInterface
+    interface FilePublisher {
+        void publish(Path staged, Path destination, boolean replace) throws IOException;
+    }
+
+    static void write(Path outputRoot, Map<Path, byte[]> artifacts, boolean overwrite,
+                      FilePublisher publisher) throws IOException {
+        writeFiles(resolveDestinations(outputRoot, artifacts), overwrite, publisher);
+    }
+
+    /** Publishes a single bundle with explicit destinations, even across output directories. */
+    public static void writeFiles(Map<Path, byte[]> artifacts, boolean overwrite) throws IOException {
+        writeFiles(artifacts, overwrite, ArtifactBundle::publishFile);
+    }
+
+    private static void writeFiles(Map<Path, byte[]> artifacts, boolean overwrite, FilePublisher publisher)
+            throws IOException {
+        var pending = preflight(artifacts, overwrite);
+        var staged = new LinkedHashMap<PendingWrite, Path>();
+        IOException failure = null;
+        try {
+            for (var item : pending) {
+                Path parent = item.destination().getParent();
+                Files.createDirectories(parent);
+                Path temp = Files.createTempFile(parent, ".artifact-", ".tmp");
+                staged.put(item, temp);
+                Files.write(temp, item.content());
+            }
+            for (var entry : staged.entrySet()) {
+                var item = entry.getKey();
+                try {
+                    publisher.publish(entry.getValue(), item.destination(), item.replace());
+                } catch (IOException error) {
+                    throw new IOException("Could not publish " + item.destination() + ". Retry the export.", error);
                 }
-                pending.add(new PendingWrite(path, entry.getValue(), true));
+            }
+        } catch (IOException error) {
+            failure = error;
+            throw error;
+        } finally {
+            IOException cleanupFailure = failure;
+            for (Path temp : staged.values()) {
+                try {
+                    Files.deleteIfExists(temp);
+                } catch (IOException error) {
+                    if (cleanupFailure == null) {
+                        cleanupFailure = error;
+                    } else {
+                        cleanupFailure.addSuppressed(error);
+                    }
+                }
+            }
+            if (failure == null && cleanupFailure != null) {
+                throw cleanupFailure;
+            }
+        }
+    }
+
+    private static Map<Path, byte[]> resolveDestinations(Path outputRoot, Map<Path, byte[]> artifacts) {
+        Path root = outputRoot.toAbsolutePath().normalize();
+        var destinations = new LinkedHashMap<Path, byte[]>();
+        for (var entry : artifacts.entrySet()) {
+            Path relative = entry.getKey();
+            Path destination = root.resolve(relative).normalize();
+            if (relative.getRoot() != null || destination.equals(root) || !destination.startsWith(root)) {
+                throw new IllegalArgumentException("Artifact must be inside the output directory: " + relative);
+            }
+            if (destinations.putIfAbsent(destination, entry.getValue()) != null) {
+                throw new IllegalArgumentException("Duplicate artifact destination: " + destination);
             }
         }
 
-        for (var item : pending) {
-            Path destination = item.destination();
-            Files.createDirectories(destination.getParent());
-            Path temp = Files.createTempFile(destination.getParent(), ".artifact-", ".tmp");
-            try {
-                Files.write(temp, item.content());
-                if (item.replace()) {
-                    Files.move(temp, destination, StandardCopyOption.REPLACE_EXISTING);
-                } else {
-                    Files.move(temp, destination);
+        return destinations;
+    }
+
+    private static ArrayList<PendingWrite> preflight(Map<Path, byte[]> artifacts, boolean overwrite) throws IOException {
+        var destinations = new LinkedHashMap<Path, byte[]>();
+        for (var entry : artifacts.entrySet()) {
+            Path destination = entry.getKey().toAbsolutePath().normalize();
+            if (destinations.putIfAbsent(destination, entry.getValue()) != null) {
+                throw new IllegalArgumentException("Duplicate artifact destination: " + destination);
+            }
+        }
+
+        var pending = new ArrayList<PendingWrite>();
+        for (var entry : destinations.entrySet()) {
+            Path destination = entry.getKey();
+            for (Path parent = destination.getParent(); parent != null; parent = parent.getParent()) {
+                if (destinations.containsKey(parent) || (Files.exists(parent) && !Files.isDirectory(parent))) {
+                    throw new NotDirectoryException(parent.toString());
                 }
-            } finally {
-                Files.deleteIfExists(temp);
+            }
+            boolean exists = Files.exists(destination);
+            if (exists && !Files.isRegularFile(destination)) {
+                throw new FileAlreadyExistsException("Artifact destination is not a regular file: " + destination);
+            }
+            if (exists && Arrays.equals(Files.readAllBytes(destination), entry.getValue())) {
+                continue;
+            }
+            if (exists && !overwrite) {
+                throw new FileAlreadyExistsException("Existing output differs: " + destination);
+            }
+            pending.add(new PendingWrite(destination, entry.getValue(), exists));
+        }
+        return pending;
+    }
+
+    private static void publishFile(Path staged, Path destination, boolean replace) throws IOException {
+        if (replace) {
+            Files.move(staged, destination, StandardCopyOption.REPLACE_EXISTING);
+            return;
+        }
+        try {
+            Files.move(staged, destination);
+        } catch (FileAlreadyExistsException error) {
+            if (!Files.isRegularFile(destination) || Files.mismatch(staged, destination) != -1) {
+                throw error;
             }
         }
     }

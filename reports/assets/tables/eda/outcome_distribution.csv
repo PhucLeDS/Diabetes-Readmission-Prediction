@@ -1,0 +1,6 @@
+representation,label,any_readmission_class,patients,cohort_size,percent
+Original,NO,not_readmitted,41479,69990,59.264180597228176
+Original,<30,readmitted,6285,69990,8.979854264894986
+Original,>30,readmitted,22226,69990,31.75596513787684
+Any Readmission,not_readmitted,not_readmitted,41479,69990,59.264180597228176
+Any Readmission,readmitted,readmitted,28511,69990,40.735819402771824

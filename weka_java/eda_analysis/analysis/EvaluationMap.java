@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import shared.CsvTable;
 import shared.ProfileTable;
 import shared.TableRows;
@@ -36,14 +37,12 @@ final class EvaluationMap {
                 "prior_visit_summary.csv, history_rule_confusion_matrix.csv, prior_history_by_admission_type.csv, "
                         + "stay_by_admission_type_and_history.csv, rule_comparisons.csv");
 
-        var top = rows(tables, "lab_recording_by_context").stream()
-                .filter(row -> row.matches("stratification", "admission_type_id") && row.matches("recording_pattern", "both"))
-                .sorted(Comparator.comparingInt((TableRows.Row row) -> row.count("patients")).reversed()
-                        .thenComparing(row -> row.text("stratum"))).findFirst().orElseThrow();
-        String both = top.count("pattern_patients") == 0 ? "No patient had both results recorded."
-                : "Admission code %s accounted for %s/%s patients with both results. Within that code, the coverage was %s/%s."
-                .formatted(top.text("stratum"), integer(top.count("patients")), integer(top.count("pattern_patients")),
-                        integer(top.count("patients")), integer(top.count("stratum_patients")));
+        String both = leadingAdmissionWithBothResults(rows(tables, "lab_recording_by_context"))
+                .map(top -> ("Admission code %s accounted for %s/%s patients with both results. "
+                        + "Within that code, the coverage was %s/%s.")
+                        .formatted(top.text("stratum"), integer(top.count("patients")), integer(top.count("pattern_patients")),
+                                integer(top.count("patients")), integer(top.count("stratum_patients"))))
+                .orElse("No patient had both results recorded.");
         add(table, data, "clinical_documentation", both,
                 "Some admission codes have unclear descriptions. Recording patterns and medication flags describe documentation.",
                 "Patients and positives per group, precision and recall by recording pattern, and rule coverage.",
@@ -67,6 +66,14 @@ final class EvaluationMap {
         var config = data.direction(id);
         table.add(id, config.get("title").getAsString(), finding, limitation, config.get("evaluation").getAsString(),
                 metrics, "Validation, following development on Train", sources);
+    }
+
+    static Optional<TableRows.Row> leadingAdmissionWithBothResults(List<TableRows.Row> context) {
+        return context.stream()
+                .filter(row -> row.matches("stratification", "admission_type_id")
+                        && row.matches("recording_pattern", "both") && row.count("patients") > 0)
+                .min(Comparator.comparingInt((TableRows.Row row) -> row.count("patients")).reversed()
+                        .thenComparing(row -> row.text("stratum")));
     }
 
     static List<TableRows.Row> rows(Map<String, CsvTable> tables, String table) {

@@ -1,0 +1,579 @@
+{
+  "manifest_version": 1,
+  "dataset": "readmission_final",
+  "stage": "final",
+  "task_definition": "any_readmission",
+  "positive_class": "readmitted",
+  "class_column": "class",
+  "cluster_seed_start": 42,
+  "rules": [
+    {
+      "id": "rule_01",
+      "consequent": "readmitted",
+      "antecedent": [
+        {
+          "attribute": "number_inpatient",
+          "bin_id": "bin_1"
+        }
+      ]
+    },
+    {
+      "id": "rule_02",
+      "consequent": "readmitted",
+      "antecedent": [
+        {
+          "attribute": "number_inpatient",
+          "bin_id": "bin_2"
+        }
+      ]
+    },
+    {
+      "id": "rule_03",
+      "consequent": "readmitted",
+      "antecedent": [
+        {
+          "attribute": "number_emergency",
+          "bin_id": "bin_1"
+        }
+      ]
+    },
+    {
+      "id": "rule_04",
+      "consequent": "readmitted",
+      "antecedent": [
+        {
+          "attribute": "time_in_hospital",
+          "bin_id": "bin_3"
+        }
+      ]
+    },
+    {
+      "id": "rule_05",
+      "consequent": "not_readmitted",
+      "antecedent": [
+        {
+          "attribute": "number_inpatient",
+          "bin_id": "bin_0"
+        },
+        {
+          "attribute": "time_in_hospital",
+          "bin_id": "bin_0"
+        }
+      ]
+    }
+  ],
+  "rule_selection_scope": [
+    "train",
+    "validation"
+  ],
+  "runtime": {
+    "java": "25.0.4.1",
+    "weka": "3.9.7"
+  },
+  "preparation_membership": "outputs/preparation/split_manifest.csv",
+  "train_validation_order": [
+    "train",
+    "validation"
+  ],
+  "input_sha256": {
+    "config/preparation.json": "934a90354d1a6b21971ec3bd85eacde0e661a7065bbeffea084b65aee9f2312d",
+    "config/selected_rules.json": "41d29179e448d88741c7afbbd5fb2bf1be68b367168c65c83637d5a85fd906f6",
+    "config/split.json": "0c32cec9aac1aea94d3208199bf6f5d023454456f72bd959e1c86b8d33bed6ad",
+    "config/target_mapping.json": "785071b4148e36c6b4ef3620a696da128fa1fc0e4dfa2eb62d79d2e5929b6a1e",
+    "data/processed/full_prepared.csv": "0207daf2cb4f83700cf71337d39519aef7c7683e910a7ba6511216e6601a787f",
+    "data/processed/test.csv": "a01610fb342a4b22f10f61fe9585df9eff4e355402110bc7f9b1931d98307dc1",
+    "data/processed/train.csv": "39fecdf65837bdd9c08f9641b00c8aacd4eafd8b3ea598a6aaa02b75a4400e39",
+    "data/processed/train_validation.csv": "d424f0389ed89ebb1ccce0e27373a7e046457ddf93ed0b5c216ce41e137b7c66",
+    "data/processed/validation.csv": "8a41ccf67450100fa2221ae786abb287940a952d023119648fc07ed143f16c5a",
+    "data/weka/test.arff": "3db5ef98fafd9a8c9fcd7c1752528bbb1266f86665c54f2a5790744fa3009821",
+    "data/weka/test_for_train_validation.arff": "1f5b9da80e46dbbf2cd5c6dea5151b53f44d7e0ce03ec6d54d0a0da94cc723f0",
+    "data/weka/train.arff": "d1d79d6121c34c037043c9b4052f91f6ed87c02df78cbd1d1f76d38a544de79f",
+    "data/weka/train_validation.arff": "4cf75398108908a408ab84ebfd3aba8515c1f2cca6fca4ca591e137f4eea19cb",
+    "data/weka/validation.arff": "193a762296d9b5aa58a9a064a37aff6079c5ddb8664b2b5f53756fddba610aa7",
+    "outputs/preparation/arff_export_audit.json": "0612a1c7f1285d394bd6caa20b8cd98d7b4a24fdf438bf28c19e44372cf613b7",
+    "outputs/preparation/preparation_manifest.json": "6ab08d31ec25a8ea81051f5dece2952238199806e21c1f7ae59bbe8063237f82",
+    "outputs/preparation/split_manifest.csv": "91622c346b1918a0751a6250862d07058c4576c696426309bf5d2ea07d238a90"
+  },
+  "schemas": {
+    "train": {
+      "path": "data/processed/readmission_final/train_schema.json",
+      "sha256": "47fa9ac7b3362acb0fccf669106786cb8563b2396d092155386e2c299e168ab7"
+    },
+    "train_validation": {
+      "path": "data/processed/readmission_final/train_validation_schema.json",
+      "sha256": "ffa150bca15ecd18014ac9f91e7276fedfb6256a300e627419456ac7b2bc144d"
+    }
+  },
+  "fits": {
+    "train": {
+      "cut_points": {
+        "time_in_hospital": [
+          2.5,
+          5.5,
+          9.5
+        ],
+        "num_lab_procedures": [
+          27.0,
+          39.0,
+          48.0,
+          60.0
+        ],
+        "num_procedures": [
+          0.5,
+          1.5,
+          2.5
+        ],
+        "num_medications": [
+          9.0,
+          13.0,
+          16.0,
+          21.0
+        ],
+        "number_outpatient": [
+          0.5,
+          1.5,
+          2.5
+        ],
+        "number_emergency": [
+          0.5,
+          1.5,
+          2.5
+        ],
+        "number_inpatient": [
+          0.5,
+          1.5,
+          2.5
+        ],
+        "number_diagnoses": [
+          4.5,
+          5.5,
+          6.5,
+          7.5,
+          8.5
+        ]
+      },
+      "cluster_seed_selected": 51,
+      "clustering_runs": [
+        {
+          "seed": 42,
+          "clusters": 5,
+          "squaredError": 228627.76881666222
+        },
+        {
+          "seed": 43,
+          "clusters": 5,
+          "squaredError": 228918.14629231853
+        },
+        {
+          "seed": 44,
+          "clusters": 5,
+          "squaredError": 228916.86515982845
+        },
+        {
+          "seed": 45,
+          "clusters": 5,
+          "squaredError": 228917.100891649
+        },
+        {
+          "seed": 46,
+          "clusters": 5,
+          "squaredError": 228916.86515982845
+        },
+        {
+          "seed": 47,
+          "clusters": 5,
+          "squaredError": 228627.76981457626
+        },
+        {
+          "seed": 48,
+          "clusters": 5,
+          "squaredError": 228918.37333342468
+        },
+        {
+          "seed": 49,
+          "clusters": 5,
+          "squaredError": 228627.76881666222
+        },
+        {
+          "seed": 50,
+          "clusters": 5,
+          "squaredError": 228627.76881666222
+        },
+        {
+          "seed": 51,
+          "clusters": 5,
+          "squaredError": 223911.69237301763
+        }
+      ]
+    },
+    "train_validation": {
+      "cut_points": {
+        "time_in_hospital": [
+          2.5,
+          5.5,
+          9.5
+        ],
+        "num_lab_procedures": [
+          27.0,
+          39.0,
+          49.0,
+          60.0
+        ],
+        "num_procedures": [
+          0.5,
+          1.5,
+          2.5
+        ],
+        "num_medications": [
+          9.0,
+          13.0,
+          16.0,
+          21.0
+        ],
+        "number_outpatient": [
+          0.5,
+          1.5,
+          2.5
+        ],
+        "number_emergency": [
+          0.5,
+          1.5,
+          2.5
+        ],
+        "number_inpatient": [
+          0.5,
+          1.5,
+          2.5
+        ],
+        "number_diagnoses": [
+          4.5,
+          5.5,
+          6.5,
+          7.5,
+          8.5
+        ]
+      },
+      "cluster_seed_selected": 51,
+      "clustering_runs": [
+        {
+          "seed": 42,
+          "clusters": 5,
+          "squaredError": 285686.65404538193
+        },
+        {
+          "seed": 43,
+          "clusters": 5,
+          "squaredError": 285318.4255948778
+        },
+        {
+          "seed": 44,
+          "clusters": 5,
+          "squaredError": 285780.7586729714
+        },
+        {
+          "seed": 45,
+          "clusters": 5,
+          "squaredError": 287882.9118720733
+        },
+        {
+          "seed": 46,
+          "clusters": 5,
+          "squaredError": 285780.7586729714
+        },
+        {
+          "seed": 47,
+          "clusters": 5,
+          "squaredError": 285319.6224257305
+        },
+        {
+          "seed": 48,
+          "clusters": 5,
+          "squaredError": 285319.6266959994
+        },
+        {
+          "seed": 49,
+          "clusters": 5,
+          "squaredError": 285646.4235764225
+        },
+        {
+          "seed": 50,
+          "clusters": 5,
+          "squaredError": 285686.65404538193
+        },
+        {
+          "seed": 51,
+          "clusters": 5,
+          "squaredError": 279023.7353386101
+        }
+      ]
+    }
+  },
+  "splits": {
+    "train": {
+      "source_split": "train",
+      "fit_scope": "train",
+      "rows": 44794,
+      "membership_sha256": "2a5bba9ae1ffb0e55139aae85ca5012f7a6f954eb5d6ea709e35359c5c68bce5",
+      "csv": {
+        "path": "data/processed/readmission_final/train.csv",
+        "sha256": "7df9802d5a34b2f2a16e58e12c73ef01a2471509be30ccead41d37127f884882"
+      },
+      "arff": {
+        "path": "data/weka/readmission_final/train.arff",
+        "sha256": "d503024f3d243119fc2e3a7314e1b4db12d57d445e6eda006e559eb0a22aa9be"
+      },
+      "class_counts": {
+        "not_readmitted": 26547,
+        "readmitted": 18247
+      },
+      "source_missing_by_column": {
+        "race": 1207,
+        "gender": 2
+      },
+      "unseen_nominal_values_by_column": {},
+      "missing_by_column": {
+        "race": 1207,
+        "gender": 2
+      },
+      "flag_1_counts": {
+        "rule_01": 3705,
+        "rule_02": 995,
+        "rule_03": 2497,
+        "rule_04": 3223,
+        "rule_05": 13202
+      },
+      "missing_rule_conditions": {
+        "rule_01": 0,
+        "rule_02": 0,
+        "rule_03": 0,
+        "rule_04": 0,
+        "rule_05": 0
+      },
+      "cluster_counts": {
+        "c0": 18662,
+        "c1": 1370,
+        "c2": 1625,
+        "c3": 14058,
+        "c4": 9079
+      }
+    },
+    "validation": {
+      "source_split": "validation",
+      "fit_scope": "train",
+      "rows": 11198,
+      "membership_sha256": "d754485df4381589692ea8d692ff53b4293113a8391842d34cc5ef717c16903c",
+      "csv": {
+        "path": "data/processed/readmission_final/validation.csv",
+        "sha256": "eae8a3c542173cb9fe3dbe5b2f813ba8460e221d7c6737e9b479d3af08b3d1e3"
+      },
+      "arff": {
+        "path": "data/weka/readmission_final/validation.arff",
+        "sha256": "ecaf8f4604f057be3afd199143aae8e8bb2917c0a99b1356cb9d1f28cdddf73e"
+      },
+      "class_counts": {
+        "not_readmitted": 6636,
+        "readmitted": 4562
+      },
+      "source_missing_by_column": {
+        "race": 315
+      },
+      "unseen_nominal_values_by_column": {
+        "admission_source_id": {
+          "14": 2
+        }
+      },
+      "missing_by_column": {
+        "race": 315,
+        "admission_source_id": 2
+      },
+      "flag_1_counts": {
+        "rule_01": 935,
+        "rule_02": 210,
+        "rule_03": 605,
+        "rule_04": 859,
+        "rule_05": 3284
+      },
+      "missing_rule_conditions": {
+        "rule_01": 0,
+        "rule_02": 0,
+        "rule_03": 0,
+        "rule_04": 0,
+        "rule_05": 0
+      },
+      "cluster_counts": {
+        "c0": 4684,
+        "c1": 338,
+        "c2": 367,
+        "c3": 3549,
+        "c4": 2260
+      }
+    },
+    "test": {
+      "source_split": "test",
+      "fit_scope": "train",
+      "rows": 13998,
+      "membership_sha256": "91a796682748ea903c04a41fc078be12c2d5ff42d4775f06f6acd03e0fca32a8",
+      "csv": {
+        "path": "data/processed/readmission_final/test.csv",
+        "sha256": "159848228e58c3f3b260810d827f7ea3c666c73f440939d2460048ad24903b5b"
+      },
+      "arff": {
+        "path": "data/weka/readmission_final/test.arff",
+        "sha256": "ef502d52dfddfdd23321c96814209c1d1cfa8edffd41e80c9734d4609f4a5590"
+      },
+      "class_counts": {
+        "not_readmitted": 8296,
+        "readmitted": 5702
+      },
+      "source_missing_by_column": {
+        "race": 397,
+        "gender": 1
+      },
+      "unseen_nominal_values_by_column": {
+        "chlorpropamide": {
+          "Down": 1
+        },
+        "admission_source_id": {
+          "11": 1
+        }
+      },
+      "missing_by_column": {
+        "race": 397,
+        "gender": 1,
+        "admission_source_id": 1,
+        "chlorpropamide": 1
+      },
+      "flag_1_counts": {
+        "rule_01": 1158,
+        "rule_02": 296,
+        "rule_03": 781,
+        "rule_04": 933,
+        "rule_05": 3994
+      },
+      "missing_rule_conditions": {
+        "rule_01": 0,
+        "rule_02": 0,
+        "rule_03": 0,
+        "rule_04": 0,
+        "rule_05": 0
+      },
+      "cluster_counts": {
+        "c0": 5885,
+        "c1": 408,
+        "c2": 498,
+        "c3": 4335,
+        "c4": 2872
+      }
+    },
+    "train_validation": {
+      "source_split": "train_validation",
+      "fit_scope": "train_validation",
+      "rows": 55992,
+      "membership_sha256": "9c65bc85efe63a4b48a08dc69bd5176198ca85f457926a209b87b21ac00cdc7c",
+      "csv": {
+        "path": "data/processed/readmission_final/train_validation.csv",
+        "sha256": "19c50708125d236591ac7c9c29b4ed71388cbf832e8a425b0e5b89e7ff5c0af9"
+      },
+      "arff": {
+        "path": "data/weka/readmission_final/train_validation.arff",
+        "sha256": "7fc62da2befca44ce40c904a60c41b7d683daad86a2a856e9edce860b6f73f22"
+      },
+      "class_counts": {
+        "not_readmitted": 33183,
+        "readmitted": 22809
+      },
+      "source_missing_by_column": {
+        "race": 1522,
+        "gender": 2
+      },
+      "unseen_nominal_values_by_column": {},
+      "missing_by_column": {
+        "race": 1522,
+        "gender": 2
+      },
+      "flag_1_counts": {
+        "rule_01": 4640,
+        "rule_02": 1205,
+        "rule_03": 3102,
+        "rule_04": 4082,
+        "rule_05": 16486
+      },
+      "missing_rule_conditions": {
+        "rule_01": 0,
+        "rule_02": 0,
+        "rule_03": 0,
+        "rule_04": 0,
+        "rule_05": 0
+      },
+      "cluster_counts": {
+        "c0": 23354,
+        "c1": 2004,
+        "c2": 11230,
+        "c3": 17676,
+        "c4": 1728
+      }
+    },
+    "test_for_train_validation": {
+      "source_split": "test",
+      "fit_scope": "train_validation",
+      "rows": 13998,
+      "membership_sha256": "91a796682748ea903c04a41fc078be12c2d5ff42d4775f06f6acd03e0fca32a8",
+      "csv": {
+        "path": "data/processed/readmission_final/test_for_train_validation.csv",
+        "sha256": "39b893b28c6c3d6dcba116c66f18b992bed565a89b6a8b229258a3d273113603"
+      },
+      "arff": {
+        "path": "data/weka/readmission_final/test_for_train_validation.arff",
+        "sha256": "72dc826c439e546f853464d412a9184e68484869d2886945c146a38d936006b6"
+      },
+      "class_counts": {
+        "not_readmitted": 8296,
+        "readmitted": 5702
+      },
+      "source_missing_by_column": {
+        "race": 397,
+        "gender": 1
+      },
+      "unseen_nominal_values_by_column": {
+        "chlorpropamide": {
+          "Down": 1
+        },
+        "admission_source_id": {
+          "11": 1
+        }
+      },
+      "missing_by_column": {
+        "race": 397,
+        "gender": 1,
+        "admission_source_id": 1,
+        "chlorpropamide": 1
+      },
+      "flag_1_counts": {
+        "rule_01": 1158,
+        "rule_02": 296,
+        "rule_03": 781,
+        "rule_04": 933,
+        "rule_05": 3994
+      },
+      "missing_rule_conditions": {
+        "rule_01": 0,
+        "rule_02": 0,
+        "rule_03": 0,
+        "rule_04": 0,
+        "rule_05": 0
+      },
+      "cluster_counts": {
+        "c0": 5890,
+        "c1": 502,
+        "c2": 2846,
+        "c3": 4348,
+        "c4": 412
+      }
+    }
+  },
+  "model_selection": {
+    "path": "outputs/model_training/model_selection.json",
+    "sha256": "31cde940919eb8532fe8120098421949a4c6ffb4fa6f1f75c189df591a97ec0c",
+    "development_manifest_sha256": "7666d1ac75fca16a984a7985d4091a02d44f5be158a074d8052c4c038df0ceaa"
+  }
+}

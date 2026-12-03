@@ -140,8 +140,9 @@ final class NominalProfile {
                     !entry.getKey().isEmpty() && !MEDICATION_LEVELS.contains(entry.getKey()))
                     .mapToInt(Map.Entry::getValue).sum();
             var row = new ArrayList<Object>(List.of(column));
+            int recorded = MedicationDetail.RECORDED.stream().mapToInt(level -> counts.getOrDefault(level, 0)).sum();
             int[] totals = {no, counts.getOrDefault("Steady", 0), counts.getOrDefault("Up", 0),
-                    counts.getOrDefault("Down", 0), size - no - empty, empty, other};
+                    counts.getOrDefault("Down", 0), recorded, empty, other};
             Arrays.stream(totals).forEach(value -> row.add(value));
             Arrays.stream(totals).forEach(value -> row.add(percent(value, size)));
             row.add(size);
@@ -165,9 +166,11 @@ final class NominalProfile {
             String first = row.get(indexes[0]);
             String second = row.get(indexes[1]);
             String third = row.get(indexes[2]);
-            int[] primary = totals.computeIfAbsent(first, value -> new int[4]);
-            int[] secondary = totals.computeIfAbsent(second, value -> new int[4]);
-            int[] additional = totals.computeIfAbsent(third, value -> new int[4]);
+            int mapped = countMapped(first, DIAGNOSES.get(0)) + countMapped(second, DIAGNOSES.get(1))
+                    + countMapped(third, DIAGNOSES.get(2));
+            int[] primary = totals.get(first);
+            int[] secondary = totals.get(second);
+            int[] additional = totals.get(third);
             primary[0]++;
             secondary[1]++;
             additional[2]++;
@@ -178,12 +181,9 @@ final class NominalProfile {
             if (!third.equals(first) && !third.equals(second)) {
                 additional[3]++;
             }
-            int mapped = mapped(first) + mapped(second) + mapped(third);
             mappedCounts[mapped]++;
         }
-        var ordered = new ArrayList<>(DIAGNOSIS_LEVELS);
-        totals.keySet().stream().filter(level -> !DIAGNOSIS_LEVELS.contains(level)).sorted().forEach(ordered::add);
-        for (String level : ordered) {
+        for (String level : DIAGNOSIS_LEVELS) {
             int[] group = totals.get(level);
             summary.add(level, group[0], group[1], group[2], group[3], size, percent(group[3], size));
         }
@@ -194,7 +194,7 @@ final class NominalProfile {
         tables.put("diagnosis_coverage", coverage.csv());
     }
 
-    private static int mapped(String level) {
-        return level.isEmpty() || "Missing".equals(level) || "Unmapped".equals(level) ? 0 : 1;
+    private static int countMapped(String level, String column) {
+        return mappedDiagnosisGroup(level, column) ? 1 : 0;
     }
 }

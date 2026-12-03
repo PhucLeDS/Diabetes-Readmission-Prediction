@@ -5,7 +5,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.analysis.config import validate_history_reference, validate_inpatient_groups, validate_recording_groups
+from src.analysis.config import (
+    validate_history_reference, validate_inpatient_groups, validate_recording_groups, validate_stay_groups,
+)
 from src.io_utils import read_json
 from src.paths import CONFIG_DIR, IDS_MAPPING_PATH, PROJECT_ROOT
 from src.preparation.data_cleaning import CLEANED_DATA_PATH
@@ -102,7 +104,8 @@ def load_analysis_inputs(*, project_root: Path = PROJECT_ROOT, include_context: 
     service = directions["prior_service_use"]
     validate_history_reference(service)
     validate_inpatient_groups(service["inpatient_groups"])
-    validate_recording_groups(directions["clinical_documentation"]["recording_groups"])
+    validate_stay_groups(service["stay_groups"])
+    validate_recording_groups(directions["clinical_documentation"])
 
     cohort = load_full_prepared(project_root=project_root)
     predictors = cohort.drop(columns=[*ID_COLUMNS, TARGET_COLUMN])

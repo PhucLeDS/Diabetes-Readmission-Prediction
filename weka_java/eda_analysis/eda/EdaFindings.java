@@ -27,12 +27,11 @@ final class EdaFindings {
         var values = new LinkedHashMap<String, List<String>>();
         values.put("Cohort selection", List.of(integer(total), integer(unclear)));
 
-        var olderExcluded = evidence.row("discharge_eligibility_profile", "group", "excluded", "attribute", "age", "value", "[80-90)");
-        var olderEligible = evidence.row("discharge_eligibility_profile", "group", "eligible", "attribute", "age", "value", "[80-90)");
         values.put("Discharge eligibility", List.of(
                 integer(evidence.row("discharge_patient_overlap", "group", "eligible_and_excluded").count("patients")),
                 integer(evidence.row("discharge_patient_overlap", "group", "excluded_only").count("patients")),
-                share(olderExcluded, "encounters", "group_encounters"), share(olderEligible, "encounters", "group_encounters")));
+                ageBandShare(evidence.rows("discharge_eligibility_profile"), "excluded", "[80-90)"),
+                ageBandShare(evidence.rows("discharge_eligibility_profile"), "eligible", "[80-90)")));
 
         int multiple = evidence.sum("eligible_encounters_per_patient", "patients", row -> row.count("eligible_encounters_per_patient") > 1);
         values.put("Multiple eligible encounters", List.of(share(multiple, total)));
@@ -128,6 +127,12 @@ final class EdaFindings {
         }
         tables.put("eda_findings", findings.csv());
         tables.put("eda_analysis_directions", directions.csv());
+    }
+
+    static String ageBandShare(List<TableRows.Row> profile, String group, String band) {
+        var ages = profile.stream().filter(row -> row.matches("group", group) && row.matches("attribute", "age")).toList();
+        int encounters = ages.stream().filter(row -> row.matches("value", band)).mapToInt(row -> row.count("encounters")).sum();
+        return share(encounters, ages.isEmpty() ? 0 : ages.getFirst().count("group_encounters"));
     }
 
     private static String share(TableRows.Row row, String numerator, String denominator) {
