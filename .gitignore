@@ -29,36 +29,7 @@ Thumbs.db
 
 # Patient-level data and generated datasets
 /data/raw/*
-!/data/raw/.gitkeep
 /data/interim/*
-!/data/interim/.gitkeep
 /data/processed/*
-!/data/processed/.gitkeep
 /data/weka/*
-!/data/weka/.gitkeep
-/outputs/preparation/*
-!/outputs/preparation/.gitkeep
-
-# Generated project report and phase outputs
-/outputs/index.html
-/outputs/report.css
-/outputs/eda/
-/outputs/analysis/
-
-# Legacy export locations
-/outputs/html/eda/java/
-/outputs/html/analysis/java/
-/outputs/tables/eda/*
-/outputs/tables/analysis/*
-/outputs/figures/eda/*
-/outputs/figures/analysis/*
-
-# Generated model training results
-/outputs/tables/model_training/*
-/outputs/model_training/
-
-# Generated Data Mining artifacts
-/outputs/data_mining/
-
-# Supplemental report snapshots generated locally
-/outputs/report_supplement/
+/outputs/

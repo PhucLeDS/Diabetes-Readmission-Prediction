@@ -1,0 +1,19 @@
+column,action,input_stage,output_column,reason
+weight,drop_source,grouped_cohort,,96.05% empty in the reference Train profile.
+discharge_disposition_id,drop_source,grouped_cohort,,Used for cohort eligibility. Availability at prediction time is unverified.
+payer_code,drop_source,grouped_cohort,,43.59% empty in the reference Train profile.
+medical_specialty,drop_source,grouped_cohort,,47.96% empty and many categories in the reference Train profile.
+acetohexamide,drop_source,grouped_cohort,,1 observations other than No in the reference Train profile.
+tolbutamide,drop_source,grouped_cohort,,12 observations other than No in the reference Train profile.
+miglitol,drop_source,grouped_cohort,,13 observations other than No in the reference Train profile.
+troglitazone,drop_source,grouped_cohort,,Constant No in the reference Train profile.
+tolazamide,drop_source,grouped_cohort,,18 observations other than No in the reference Train profile.
+examide,drop_source,grouped_cohort,,Constant No in the reference Train profile.
+citoglipton,drop_source,grouped_cohort,,Constant No in the reference Train profile.
+glipizide-metformin,drop_source,grouped_cohort,,4 observations other than No in the reference Train profile.
+glimepiride-pioglitazone,drop_source,grouped_cohort,,Constant No in the reference Train profile.
+metformin-rosiglitazone,drop_source,grouped_cohort,,2 observations other than No in the reference Train profile.
+metformin-pioglitazone,drop_source,grouped_cohort,,1 observations other than No in the reference Train profile.
+diag_1,replaced_diagnosis,cohort,diag_1_group,Replaced by the fixed ICD-9 grouping.
+diag_2,replaced_diagnosis,cohort,diag_2_group,Replaced by the fixed ICD-9 grouping.
+diag_3,replaced_diagnosis,cohort,diag_3_group,Replaced by the fixed ICD-9 grouping.

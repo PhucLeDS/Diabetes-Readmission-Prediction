@@ -1,0 +1,35 @@
+admission_source_id,history_group,patients,readmissions,no_recorded_readmission,cohort_size,cohort_readmissions,coverage_percent,readmission_rate_percent,share_of_readmissions_percent,small_group,reference_rate_percent,reference_small_group,reference_group,readmission_rate_difference_pp,description,lookup_status,percent_of_history_group
+1,no_recorded_prior_visits,16164,5464,10700,69990,28511,23.094727818259752,33.8035139816877,19.16453298726807,False,33.8035139816877,False,no_recorded_prior_visits,0.0,Physician Referral,mapped,31.214274679437665
+1,any_recorded_prior_visit,5585,2844,2741,69990,28511,7.979711387341049,50.92211280214861,9.975097330854759,False,33.8035139816877,False,no_recorded_prior_visits,17.11859882046091,Physician Referral,mapped,30.67669998901461
+10,no_recorded_prior_visits,6,1,5,69990,28511,0.008572653236176597,16.666666666666668,0.0035074181894707308,True,16.666666666666668,True,no_recorded_prior_visits,0.0,Transfer from critial access hospital,mapped,0.011586590452649467
+10,any_recorded_prior_visit,1,1,0,69990,28511,0.001428775539362766,100.0,0.0035074181894707308,True,16.666666666666668,True,no_recorded_prior_visits,83.33333333333333,Transfer from critial access hospital,mapped,0.0054926947160276835
+11,no_recorded_prior_visits,1,0,1,69990,28511,0.001428775539362766,0.0,0.0,True,0.0,True,no_recorded_prior_visits,0.0,Normal Delivery,mapped,0.001931098408774911
+11,any_recorded_prior_visit,0,0,0,69990,28511,0.0,,0.0,True,0.0,True,no_recorded_prior_visits,,Normal Delivery,mapped,0.0
+13,no_recorded_prior_visits,1,0,1,69990,28511,0.001428775539362766,0.0,0.0,True,0.0,True,no_recorded_prior_visits,0.0,Sick Baby,mapped,0.001931098408774911
+13,any_recorded_prior_visit,0,0,0,69990,28511,0.0,,0.0,True,0.0,True,no_recorded_prior_visits,,Sick Baby,mapped,0.0
+14,no_recorded_prior_visits,2,0,2,69990,28511,0.002857551078725532,0.0,0.0,True,0.0,True,no_recorded_prior_visits,0.0,Extramural Birth,mapped,0.003862196817549822
+14,any_recorded_prior_visit,0,0,0,69990,28511,0.0,,0.0,True,0.0,True,no_recorded_prior_visits,,Extramural Birth,mapped,0.0
+17,no_recorded_prior_visits,2845,1130,1715,69990,28511,4.0648664094870695,39.71880492091388,3.9633825541019254,False,39.71880492091388,False,no_recorded_prior_visits,0.0,NULL,unclear_description,5.493974972964622
+17,any_recorded_prior_visit,1976,1022,954,69990,28511,2.823260465780826,51.72064777327935,3.584581389639087,False,39.71880492091388,False,no_recorded_prior_visits,12.00184285236547,NULL,unclear_description,10.853564758870702
+2,no_recorded_prior_visits,704,207,497,69990,28511,1.0058579797113874,29.40340909090909,0.7260355652204412,False,29.40340909090909,False,no_recorded_prior_visits,0.0,Clinic Referral,mapped,1.3594932797775374
+2,any_recorded_prior_visit,204,109,95,69990,28511,0.2914702100300043,53.431372549019606,0.38230858265230966,False,29.40340909090909,False,no_recorded_prior_visits,24.027963458110516,Clinic Referral,mapped,1.1205097220696474
+20,no_recorded_prior_visits,103,59,44,69990,28511,0.1471638805543649,57.28155339805825,0.2069376731787731,False,57.28155339805825,False,no_recorded_prior_visits,0.0,Not Mapped,unclear_description,0.19890313610381585
+20,any_recorded_prior_visit,50,38,12,69990,28511,0.0714387769681383,76.0,0.13328189119988776,False,57.28155339805825,False,no_recorded_prior_visits,18.71844660194175,Not Mapped,unclear_description,0.27463473580138414
+22,no_recorded_prior_visits,1,0,1,69990,28511,0.001428775539362766,0.0,0.0,True,0.0,True,no_recorded_prior_visits,0.0,Transfer from hospital inpt/same fac reslt in a sep claim,mapped,0.001931098408774911
+22,any_recorded_prior_visit,3,0,3,69990,28511,0.0042863266180882984,0.0,0.0,True,0.0,True,no_recorded_prior_visits,0.0,Transfer from hospital inpt/same fac reslt in a sep claim,mapped,0.01647808414808305
+25,no_recorded_prior_visits,2,0,2,69990,28511,0.002857551078725532,0.0,0.0,True,0.0,True,no_recorded_prior_visits,0.0,Transfer from Ambulatory Surgery Center,mapped,0.003862196817549822
+25,any_recorded_prior_visit,0,0,0,69990,28511,0.0,,0.0,True,0.0,True,no_recorded_prior_visits,,Transfer from Ambulatory Surgery Center,mapped,0.0
+3,no_recorded_prior_visits,116,46,70,69990,28511,0.16573796256608087,39.6551724137931,0.16134123671565362,False,39.6551724137931,False,no_recorded_prior_visits,0.0,HMO Referral,mapped,0.22400741541788968
+3,any_recorded_prior_visit,20,13,7,69990,28511,0.028575510787255322,65.0,0.0455964364631195,True,39.6551724137931,False,no_recorded_prior_visits,25.344827586206897,HMO Referral,mapped,0.10985389432055366
+4,no_recorded_prior_visits,2079,486,1593,69990,28511,2.9704243463351907,23.376623376623378,1.7046052400827751,False,23.376623376623378,False,no_recorded_prior_visits,0.0,Transfer from a hospital,mapped,4.01475359184304
+4,any_recorded_prior_visit,451,239,212,69990,28511,0.6443777682526075,52.993348115299334,0.8382729472835047,False,23.376623376623378,False,no_recorded_prior_visits,29.616724738675956,Transfer from a hospital,mapped,2.4772053169284853
+5,no_recorded_prior_visits,341,116,225,69990,28511,0.48721245892270326,34.01759530791789,0.40686050997860473,False,34.01759530791789,False,no_recorded_prior_visits,0.0,Transfer from a Skilled Nursing Facility (SNF),mapped,0.6585045573922447
+5,any_recorded_prior_visit,171,78,93,69990,28511,0.24432061723103302,45.6140350877193,0.273578618778717,False,34.01759530791789,False,no_recorded_prior_visits,11.596439779801415,Transfer from a Skilled Nursing Facility (SNF),mapped,0.9392507964407338
+6,no_recorded_prior_visits,1626,368,1258,69990,28511,2.3231890270038575,22.63222632226322,1.290729893725229,False,22.63222632226322,False,no_recorded_prior_visits,0.0,Transfer from another health care facility,mapped,3.1399660126680056
+6,any_recorded_prior_visit,159,82,77,69990,28511,0.2271753107586798,51.57232704402516,0.2876082915365999,False,22.63222632226322,False,no_recorded_prior_visits,28.940100721761937,Transfer from another health care facility,mapped,0.8733384598484016
+7,no_recorded_prior_visits,27688,10767,16921,69990,28511,39.55993713387627,38.8868824039295,37.76437164603136,False,38.8868824039295,False,no_recorded_prior_visits,0.0,Emergency Room,mapped,53.46825274215974
+7,any_recorded_prior_visit,9585,5423,4162,69990,28511,13.694813544792114,56.57798643714137,19.02072884149977,False,38.8868824039295,False,no_recorded_prior_visits,17.69110403321187,Emergency Room,mapped,52.64747885312534
+8,no_recorded_prior_visits,10,2,8,69990,28511,0.014287755393627661,20.0,0.0070148363789414615,True,20.0,True,no_recorded_prior_visits,0.0,Court/Law Enforcement,mapped,0.019310984087749113
+8,any_recorded_prior_visit,1,0,1,69990,28511,0.001428775539362766,0.0,0.0,True,20.0,True,no_recorded_prior_visits,-20.0,Court/Law Enforcement,mapped,0.0054926947160276835
+9,no_recorded_prior_visits,95,16,79,69990,28511,0.13573367623946278,16.842105263157894,0.05611869103153169,False,16.842105263157894,False,no_recorded_prior_visits,0.0,Not Available,unclear_description,0.18345434883361655
+9,any_recorded_prior_visit,0,0,0,69990,28511,0.0,,0.0,True,16.842105263157894,False,no_recorded_prior_visits,,Not Available,unclear_description,0.0

@@ -1,0 +1,4 @@
+column,positive_count,min,q1,median,q3,p95,p99,max
+number_outpatient,9122,1,1.0,1.0,3.0,5.0,11.0,42
+number_emergency,5101,1,1.0,1.0,1.0,3.0,6.0,42
+number_inpatient,8195,1,1.0,1.0,2.0,4.0,6.0,12

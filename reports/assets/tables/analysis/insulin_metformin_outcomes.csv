@@ -1,0 +1,4 @@
+metformin_status,patients,readmissions,no_recorded_readmission,cohort_size,cohort_readmissions,coverage_percent,readmission_rate_percent,share_of_readmissions_percent,small_group,insulin_patients,percent_of_insulin_patients,reference_rate_percent,reference_small_group,reference_group,readmission_rate_difference_pp
+no_recorded_status,28424,12337,16087,69990,28511,40.61151593084726,43.40346186321418,43.271018203500404,False,35722,79.57001287721852,43.40346186321418,False,no_recorded_status,0.0
+recorded,7298,2813,4485,69990,28511,10.427203886269467,38.544806796382574,9.866367366981166,False,35722,20.42998712278148,43.40346186321418,False,no_recorded_status,-4.858655066831609
+unknown,0,0,0,69990,28511,0.0,,0.0,True,35722,0.0,43.40346186321418,False,no_recorded_status,

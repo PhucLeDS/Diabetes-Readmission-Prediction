@@ -1,0 +1,251 @@
+column,code,description,lookup_status,age,patients,group_patients,percent_of_group,small_cell
+admission_type_id,1,Emergency,Mapped,[0-10),100,35480,0.2818489289740699,False
+admission_type_id,1,Emergency,Mapped,[10-20),334,35480,0.9413754227733935,False
+admission_type_id,1,Emergency,Mapped,[20-30),585,35480,1.6488162344983088,False
+admission_type_id,1,Emergency,Mapped,[30-40),1398,35480,3.940248027057497,False
+admission_type_id,1,Emergency,Mapped,[40-50),3580,35480,10.090191657271703,False
+admission_type_id,1,Emergency,Mapped,[50-60),6096,35480,17.1815107102593,False
+admission_type_id,1,Emergency,Mapped,[60-70),7318,35480,20.625704622322434,False
+admission_type_id,1,Emergency,Mapped,[70-80),8709,35480,24.54622322435175,False
+admission_type_id,1,Emergency,Mapped,[80-90),6224,35480,17.54227733934611,False
+admission_type_id,1,Emergency,Mapped,[90-100),1136,35480,3.201803833145434,False
+admission_type_id,2,Urgent,Mapped,[0-10),24,12803,0.1874560649847692,True
+admission_type_id,2,Urgent,Mapped,[10-20),89,12803,0.6951495743185191,False
+admission_type_id,2,Urgent,Mapped,[20-30),205,12803,1.6011872217449035,False
+admission_type_id,2,Urgent,Mapped,[30-40),440,12803,3.4366945247207688,False
+admission_type_id,2,Urgent,Mapped,[40-50),1265,12803,9.88049675857221,False
+admission_type_id,2,Urgent,Mapped,[50-60),2288,12803,17.870811528547996,False
+admission_type_id,2,Urgent,Mapped,[60-70),3008,12803,23.494493478091073,False
+admission_type_id,2,Urgent,Mapped,[70-80),3188,12803,24.90041396547684,False
+admission_type_id,2,Urgent,Mapped,[80-90),2026,12803,15.824416152464266,False
+admission_type_id,2,Urgent,Mapped,[90-100),270,12803,2.1088807310786533,False
+admission_type_id,3,Elective,Mapped,[0-10),15,13787,0.10879814317835643,True
+admission_type_id,3,Elective,Mapped,[10-20),64,13787,0.4642054108943207,False
+admission_type_id,3,Elective,Mapped,[20-30),235,13787,1.7045042431275839,False
+admission_type_id,3,Elective,Mapped,[30-40),542,13787,3.9312395735112786,False
+admission_type_id,3,Elective,Mapped,[40-50),1182,13787,8.573293682454485,False
+admission_type_id,3,Elective,Mapped,[50-60),2597,13787,18.83658518894611,False
+admission_type_id,3,Elective,Mapped,[60-70),3716,13787,26.952926670051497,False
+admission_type_id,3,Elective,Mapped,[70-80),3713,13787,26.931167041415826,False
+admission_type_id,3,Elective,Mapped,[80-90),1577,13787,11.438311452817873,False
+admission_type_id,3,Elective,Mapped,[90-100),146,13787,1.0589685936026692,False
+admission_type_id,4,Newborn,Mapped,[0-10),1,9,11.11111111111111,True
+admission_type_id,4,Newborn,Mapped,[10-20),0,9,0.0,True
+admission_type_id,4,Newborn,Mapped,[20-30),0,9,0.0,True
+admission_type_id,4,Newborn,Mapped,[30-40),0,9,0.0,True
+admission_type_id,4,Newborn,Mapped,[40-50),1,9,11.11111111111111,True
+admission_type_id,4,Newborn,Mapped,[50-60),1,9,11.11111111111111,True
+admission_type_id,4,Newborn,Mapped,[60-70),2,9,22.22222222222222,True
+admission_type_id,4,Newborn,Mapped,[70-80),2,9,22.22222222222222,True
+admission_type_id,4,Newborn,Mapped,[80-90),2,9,22.22222222222222,True
+admission_type_id,4,Newborn,Mapped,[90-100),0,9,0.0,True
+admission_type_id,5,Not Available,Unclear description,[0-10),0,3086,0.0,True
+admission_type_id,5,Not Available,Unclear description,[10-20),9,3086,0.2916396629941672,True
+admission_type_id,5,Not Available,Unclear description,[20-30),36,3086,1.1665586519766689,False
+admission_type_id,5,Not Available,Unclear description,[30-40),122,3086,3.9533376539209333,False
+admission_type_id,5,Not Available,Unclear description,[40-50),332,3086,10.758263123784834,False
+admission_type_id,5,Not Available,Unclear description,[50-60),481,3086,15.58651976668827,False
+admission_type_id,5,Not Available,Unclear description,[60-70),550,3086,17.822423849643553,False
+admission_type_id,5,Not Available,Unclear description,[70-80),842,3086,27.28451069345431,False
+admission_type_id,5,Not Available,Unclear description,[80-90),603,3086,19.539857420609202,False
+admission_type_id,5,Not Available,Unclear description,[90-100),111,3086,3.5968891769280624,False
+admission_type_id,6,NULL,Unclear description,[0-10),13,4516,0.28786536758193093,True
+admission_type_id,6,NULL,Unclear description,[10-20),36,4516,0.7971656333038086,False
+admission_type_id,6,NULL,Unclear description,[20-30),56,4516,1.2400354295837024,False
+admission_type_id,6,NULL,Unclear description,[30-40),180,4516,3.9858281665190436,False
+admission_type_id,6,NULL,Unclear description,[40-50),441,4516,9.765279007971657,False
+admission_type_id,6,NULL,Unclear description,[50-60),810,4516,17.936226749335695,False
+admission_type_id,6,NULL,Unclear description,[60-70),1020,4516,22.58635961027458,False
+admission_type_id,6,NULL,Unclear description,[70-80),1224,4516,27.103631532329494,False
+admission_type_id,6,NULL,Unclear description,[80-90),644,4516,14.260407440212578,False
+admission_type_id,6,NULL,Unclear description,[90-100),92,4516,2.0372010628875112,False
+admission_type_id,7,Trauma Center,Mapped,[0-10),0,18,0.0,True
+admission_type_id,7,Trauma Center,Mapped,[10-20),1,18,5.555555555555555,True
+admission_type_id,7,Trauma Center,Mapped,[20-30),0,18,0.0,True
+admission_type_id,7,Trauma Center,Mapped,[30-40),0,18,0.0,True
+admission_type_id,7,Trauma Center,Mapped,[40-50),1,18,5.555555555555555,True
+admission_type_id,7,Trauma Center,Mapped,[50-60),7,18,38.888888888888886,True
+admission_type_id,7,Trauma Center,Mapped,[60-70),3,18,16.666666666666668,True
+admission_type_id,7,Trauma Center,Mapped,[70-80),2,18,11.11111111111111,True
+admission_type_id,7,Trauma Center,Mapped,[80-90),2,18,11.11111111111111,True
+admission_type_id,7,Trauma Center,Mapped,[90-100),2,18,11.11111111111111,True
+admission_type_id,8,Not Mapped,Unclear description,[0-10),0,291,0.0,True
+admission_type_id,8,Not Mapped,Unclear description,[10-20),1,291,0.3436426116838488,True
+admission_type_id,8,Not Mapped,Unclear description,[20-30),4,291,1.3745704467353952,True
+admission_type_id,8,Not Mapped,Unclear description,[30-40),10,291,3.4364261168384878,True
+admission_type_id,8,Not Mapped,Unclear description,[40-50),26,291,8.934707903780069,True
+admission_type_id,8,Not Mapped,Unclear description,[50-60),71,291,24.398625429553263,False
+admission_type_id,8,Not Mapped,Unclear description,[60-70),72,291,24.742268041237114,False
+admission_type_id,8,Not Mapped,Unclear description,[70-80),71,291,24.398625429553263,False
+admission_type_id,8,Not Mapped,Unclear description,[80-90),32,291,10.996563573883162,False
+admission_type_id,8,Not Mapped,Unclear description,[90-100),4,291,1.3745704467353952,True
+admission_source_id,1,Physician Referral,Mapped,[0-10),36,21749,0.16552485171732034,False
+admission_source_id,1,Physician Referral,Mapped,[10-20),139,21749,0.6391098441307647,False
+admission_source_id,1,Physician Referral,Mapped,[20-30),394,21749,1.811577543795117,False
+admission_source_id,1,Physician Referral,Mapped,[30-40),847,21749,3.8944319279047312,False
+admission_source_id,1,Physician Referral,Mapped,[40-50),2004,21749,9.214216745597499,False
+admission_source_id,1,Physician Referral,Mapped,[50-60),4029,21749,18.524989654696768,False
+admission_source_id,1,Physician Referral,Mapped,[60-70),5643,21749,25.946020506689962,False
+admission_source_id,1,Physician Referral,Mapped,[70-80),5625,21749,25.8632580808313,False
+admission_source_id,1,Physician Referral,Mapped,[80-90),2734,21749,12.57069290542094,False
+admission_source_id,1,Physician Referral,Mapped,[90-100),298,21749,1.3701779392155962,False
+admission_source_id,2,Clinic Referral,Mapped,[0-10),0,908,0.0,True
+admission_source_id,2,Clinic Referral,Mapped,[10-20),6,908,0.6607929515418502,True
+admission_source_id,2,Clinic Referral,Mapped,[20-30),21,908,2.3127753303964758,True
+admission_source_id,2,Clinic Referral,Mapped,[30-40),51,908,5.616740088105727,False
+admission_source_id,2,Clinic Referral,Mapped,[40-50),109,908,12.004405286343612,False
+admission_source_id,2,Clinic Referral,Mapped,[50-60),205,908,22.577092511013216,False
+admission_source_id,2,Clinic Referral,Mapped,[60-70),244,908,26.87224669603524,False
+admission_source_id,2,Clinic Referral,Mapped,[70-80),193,908,21.255506607929515,False
+admission_source_id,2,Clinic Referral,Mapped,[80-90),72,908,7.929515418502203,False
+admission_source_id,2,Clinic Referral,Mapped,[90-100),7,908,0.7709251101321586,True
+admission_source_id,3,HMO Referral,Mapped,[0-10),0,136,0.0,True
+admission_source_id,3,HMO Referral,Mapped,[10-20),0,136,0.0,True
+admission_source_id,3,HMO Referral,Mapped,[20-30),0,136,0.0,True
+admission_source_id,3,HMO Referral,Mapped,[30-40),0,136,0.0,True
+admission_source_id,3,HMO Referral,Mapped,[40-50),13,136,9.558823529411764,True
+admission_source_id,3,HMO Referral,Mapped,[50-60),17,136,12.5,True
+admission_source_id,3,HMO Referral,Mapped,[60-70),40,136,29.41176470588235,False
+admission_source_id,3,HMO Referral,Mapped,[70-80),49,136,36.029411764705884,False
+admission_source_id,3,HMO Referral,Mapped,[80-90),16,136,11.764705882352942,True
+admission_source_id,3,HMO Referral,Mapped,[90-100),1,136,0.7352941176470589,True
+admission_source_id,4,Transfer from a hospital,Mapped,[0-10),10,2530,0.3952569169960474,True
+admission_source_id,4,Transfer from a hospital,Mapped,[10-20),20,2530,0.7905138339920948,True
+admission_source_id,4,Transfer from a hospital,Mapped,[20-30),21,2530,0.8300395256916996,True
+admission_source_id,4,Transfer from a hospital,Mapped,[30-40),68,2530,2.6877470355731226,False
+admission_source_id,4,Transfer from a hospital,Mapped,[40-50),208,2530,8.221343873517787,False
+admission_source_id,4,Transfer from a hospital,Mapped,[50-60),467,2530,18.458498023715414,False
+admission_source_id,4,Transfer from a hospital,Mapped,[60-70),637,2530,25.177865612648223,False
+admission_source_id,4,Transfer from a hospital,Mapped,[70-80),714,2530,28.221343873517785,False
+admission_source_id,4,Transfer from a hospital,Mapped,[80-90),353,2530,13.952569169960475,False
+admission_source_id,4,Transfer from a hospital,Mapped,[90-100),32,2530,1.2648221343873518,False
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,[0-10),0,512,0.0,True
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,[10-20),0,512,0.0,True
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,[20-30),1,512,0.1953125,True
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,[30-40),3,512,0.5859375,True
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,[40-50),14,512,2.734375,True
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,[50-60),35,512,6.8359375,False
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,[60-70),74,512,14.453125,False
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,[70-80),165,512,32.2265625,False
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,[80-90),154,512,30.078125,False
+admission_source_id,5,Transfer from a Skilled Nursing Facility (SNF),Mapped,[90-100),66,512,12.890625,False
+admission_source_id,6,Transfer from another health care facility,Mapped,[0-10),0,1785,0.0,True
+admission_source_id,6,Transfer from another health care facility,Mapped,[10-20),5,1785,0.2801120448179272,True
+admission_source_id,6,Transfer from another health care facility,Mapped,[20-30),37,1785,2.0728291316526612,False
+admission_source_id,6,Transfer from another health care facility,Mapped,[30-40),67,1785,3.753501400560224,False
+admission_source_id,6,Transfer from another health care facility,Mapped,[40-50),181,1785,10.140056022408963,False
+admission_source_id,6,Transfer from another health care facility,Mapped,[50-60),282,1785,15.798319327731093,False
+admission_source_id,6,Transfer from another health care facility,Mapped,[60-70),312,1785,17.478991596638654,False
+admission_source_id,6,Transfer from another health care facility,Mapped,[70-80),455,1785,25.49019607843137,False
+admission_source_id,6,Transfer from another health care facility,Mapped,[80-90),362,1785,20.280112044817926,False
+admission_source_id,6,Transfer from another health care facility,Mapped,[90-100),84,1785,4.705882352941177,False
+admission_source_id,7,Emergency Room,Mapped,[0-10),104,37273,0.27902234861696135,False
+admission_source_id,7,Emergency Room,Mapped,[10-20),342,37273,0.9175542617980844,False
+admission_source_id,7,Emergency Room,Mapped,[20-30),591,37273,1.5855981541598476,False
+admission_source_id,7,Emergency Room,Mapped,[30-40),1475,37273,3.957288117404019,False
+admission_source_id,7,Emergency Room,Mapped,[40-50),3808,37273,10.216510610897968,False
+admission_source_id,7,Emergency Room,Mapped,[50-60),6488,37273,17.406701902181204,False
+admission_source_id,7,Emergency Room,Mapped,[60-70),7680,37273,20.6047272824833,False
+admission_source_id,7,Emergency Room,Mapped,[70-80),9098,37273,24.40908968958764,False
+admission_source_id,7,Emergency Room,Mapped,[80-90),6548,37273,17.567676334075603,False
+admission_source_id,7,Emergency Room,Mapped,[90-100),1139,37273,3.0558312987953746,False
+admission_source_id,8,Court/Law Enforcement,Mapped,[0-10),0,11,0.0,True
+admission_source_id,8,Court/Law Enforcement,Mapped,[10-20),0,11,0.0,True
+admission_source_id,8,Court/Law Enforcement,Mapped,[20-30),0,11,0.0,True
+admission_source_id,8,Court/Law Enforcement,Mapped,[30-40),2,11,18.181818181818183,True
+admission_source_id,8,Court/Law Enforcement,Mapped,[40-50),3,11,27.272727272727273,True
+admission_source_id,8,Court/Law Enforcement,Mapped,[50-60),3,11,27.272727272727273,True
+admission_source_id,8,Court/Law Enforcement,Mapped,[60-70),1,11,9.090909090909092,True
+admission_source_id,8,Court/Law Enforcement,Mapped,[70-80),0,11,0.0,True
+admission_source_id,8,Court/Law Enforcement,Mapped,[80-90),2,11,18.181818181818183,True
+admission_source_id,8,Court/Law Enforcement,Mapped,[90-100),0,11,0.0,True
+admission_source_id,9,Not Available,Unclear description,[0-10),0,95,0.0,True
+admission_source_id,9,Not Available,Unclear description,[10-20),0,95,0.0,True
+admission_source_id,9,Not Available,Unclear description,[20-30),5,95,5.2631578947368425,True
+admission_source_id,9,Not Available,Unclear description,[30-40),4,95,4.2105263157894735,True
+admission_source_id,9,Not Available,Unclear description,[40-50),12,95,12.631578947368421,True
+admission_source_id,9,Not Available,Unclear description,[50-60),24,95,25.263157894736842,True
+admission_source_id,9,Not Available,Unclear description,[60-70),14,95,14.736842105263158,True
+admission_source_id,9,Not Available,Unclear description,[70-80),28,95,29.473684210526315,True
+admission_source_id,9,Not Available,Unclear description,[80-90),8,95,8.421052631578947,True
+admission_source_id,9,Not Available,Unclear description,[90-100),0,95,0.0,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,[0-10),0,7,0.0,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,[10-20),0,7,0.0,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,[20-30),0,7,0.0,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,[30-40),0,7,0.0,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,[40-50),1,7,14.285714285714286,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,[50-60),0,7,0.0,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,[60-70),4,7,57.142857142857146,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,[70-80),2,7,28.571428571428573,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,[80-90),0,7,0.0,True
+admission_source_id,10,Transfer from critial access hospital,Mapped,[90-100),0,7,0.0,True
+admission_source_id,11,Normal Delivery,Mapped,[0-10),0,1,0.0,True
+admission_source_id,11,Normal Delivery,Mapped,[10-20),0,1,0.0,True
+admission_source_id,11,Normal Delivery,Mapped,[20-30),1,1,100.0,True
+admission_source_id,11,Normal Delivery,Mapped,[30-40),0,1,0.0,True
+admission_source_id,11,Normal Delivery,Mapped,[40-50),0,1,0.0,True
+admission_source_id,11,Normal Delivery,Mapped,[50-60),0,1,0.0,True
+admission_source_id,11,Normal Delivery,Mapped,[60-70),0,1,0.0,True
+admission_source_id,11,Normal Delivery,Mapped,[70-80),0,1,0.0,True
+admission_source_id,11,Normal Delivery,Mapped,[80-90),0,1,0.0,True
+admission_source_id,11,Normal Delivery,Mapped,[90-100),0,1,0.0,True
+admission_source_id,13,Sick Baby,Mapped,[0-10),0,1,0.0,True
+admission_source_id,13,Sick Baby,Mapped,[10-20),0,1,0.0,True
+admission_source_id,13,Sick Baby,Mapped,[20-30),0,1,0.0,True
+admission_source_id,13,Sick Baby,Mapped,[30-40),0,1,0.0,True
+admission_source_id,13,Sick Baby,Mapped,[40-50),0,1,0.0,True
+admission_source_id,13,Sick Baby,Mapped,[50-60),0,1,0.0,True
+admission_source_id,13,Sick Baby,Mapped,[60-70),0,1,0.0,True
+admission_source_id,13,Sick Baby,Mapped,[70-80),1,1,100.0,True
+admission_source_id,13,Sick Baby,Mapped,[80-90),0,1,0.0,True
+admission_source_id,13,Sick Baby,Mapped,[90-100),0,1,0.0,True
+admission_source_id,14,Extramural Birth,Mapped,[0-10),0,2,0.0,True
+admission_source_id,14,Extramural Birth,Mapped,[10-20),0,2,0.0,True
+admission_source_id,14,Extramural Birth,Mapped,[20-30),0,2,0.0,True
+admission_source_id,14,Extramural Birth,Mapped,[30-40),0,2,0.0,True
+admission_source_id,14,Extramural Birth,Mapped,[40-50),0,2,0.0,True
+admission_source_id,14,Extramural Birth,Mapped,[50-60),0,2,0.0,True
+admission_source_id,14,Extramural Birth,Mapped,[60-70),1,2,50.0,True
+admission_source_id,14,Extramural Birth,Mapped,[70-80),1,2,50.0,True
+admission_source_id,14,Extramural Birth,Mapped,[80-90),0,2,0.0,True
+admission_source_id,14,Extramural Birth,Mapped,[90-100),0,2,0.0,True
+admission_source_id,17,NULL,Unclear description,[0-10),3,4821,0.06222775357809583,True
+admission_source_id,17,NULL,Unclear description,[10-20),21,4821,0.4355942750466708,True
+admission_source_id,17,NULL,Unclear description,[20-30),50,4821,1.0371292263015972,False
+admission_source_id,17,NULL,Unclear description,[30-40),169,4821,3.5054967848993983,False
+admission_source_id,17,NULL,Unclear description,[40-50),465,4821,9.645301804604854,False
+admission_source_id,17,NULL,Unclear description,[50-60),776,4821,16.096245592200788,False
+admission_source_id,17,NULL,Unclear description,[60-70),1009,4821,20.929267786766232,False
+admission_source_id,17,NULL,Unclear description,[70-80),1359,4821,28.18917237087741,False
+admission_source_id,17,NULL,Unclear description,[80-90),837,4821,17.361543248288736,False
+admission_source_id,17,NULL,Unclear description,[90-100),132,4821,2.7380211574362168,False
+admission_source_id,20,Not Mapped,Unclear description,[0-10),0,153,0.0,True
+admission_source_id,20,Not Mapped,Unclear description,[10-20),1,153,0.6535947712418301,True
+admission_source_id,20,Not Mapped,Unclear description,[20-30),0,153,0.0,True
+admission_source_id,20,Not Mapped,Unclear description,[30-40),6,153,3.9215686274509802,True
+admission_source_id,20,Not Mapped,Unclear description,[40-50),10,153,6.5359477124183005,True
+admission_source_id,20,Not Mapped,Unclear description,[50-60),24,153,15.686274509803921,True
+admission_source_id,20,Not Mapped,Unclear description,[60-70),29,153,18.954248366013072,True
+admission_source_id,20,Not Mapped,Unclear description,[70-80),58,153,37.908496732026144,False
+admission_source_id,20,Not Mapped,Unclear description,[80-90),23,153,15.032679738562091,True
+admission_source_id,20,Not Mapped,Unclear description,[90-100),2,153,1.3071895424836601,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,[0-10),0,4,0.0,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,[10-20),0,4,0.0,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,[20-30),0,4,0.0,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,[30-40),0,4,0.0,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,[40-50),0,4,0.0,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,[50-60),1,4,25.0,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,[60-70),1,4,25.0,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,[70-80),2,4,50.0,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,[80-90),0,4,0.0,True
+admission_source_id,22,Transfer from hospital inpt/same fac reslt in a sep claim,Mapped,[90-100),0,4,0.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,[0-10),0,2,0.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,[10-20),0,2,0.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,[20-30),0,2,0.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,[30-40),0,2,0.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,[40-50),0,2,0.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,[50-60),0,2,0.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,[60-70),0,2,0.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,[70-80),1,2,50.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,[80-90),1,2,50.0,True
+admission_source_id,25,Transfer from Ambulatory Surgery Center,Mapped,[90-100),0,2,0.0,True

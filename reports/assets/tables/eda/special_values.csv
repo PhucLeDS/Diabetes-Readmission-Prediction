@@ -1,0 +1,17 @@
+column,category,patients,cohort_size,percent
+A1Cresult,None,57144,69990,81.6459494213459
+A1Cresult,Recorded result,12846,69990,18.354050578654093
+max_glu_serum,None,66641,69990,95.2150307186741
+max_glu_serum,Recorded result,3349,69990,4.784969281325903
+diag_1_group,Missing,10,69990,0.014287755393627661
+diag_1_group,Unmapped,0,69990,0.0
+diag_2_group,Missing,293,69990,0.4186312330332905
+diag_2_group,Unmapped,0,69990,0.0
+diag_3_group,Missing,1224,69990,1.7488212601800257
+diag_3_group,Unmapped,0,69990,0.0
+admission_type_id,Mapped,62097,69990,88.72267466780968
+admission_type_id,Unclear description,7893,69990,11.277325332190314
+admission_type_id,Unmapped code,0,69990,0.0
+admission_source_id,Mapped,64921,69990,92.75753679097014
+admission_source_id,Unclear description,5069,69990,7.242463209029862
+admission_source_id,Unmapped code,0,69990,0.0

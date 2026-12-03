@@ -1,0 +1,12 @@
+source_flag,measure,flag_value,retained_status,patients,flag_group_size,cohort_size,percent_of_flag_group,percent_of_cohort
+diabetesMed,Retained medications with a recorded non-No status,No,0,16686,16686,69990,100.0,23.840548649807115
+diabetesMed,Retained medications with a recorded non-No status,Yes,0,34,53304,69990,0.06378508179498724,0.048578368338334045
+diabetesMed,Retained medications with a recorded non-No status,Yes,1,31141,53304,69990,58.42150682875582,44.4934990712959
+diabetesMed,Retained medications with a recorded non-No status,Yes,2,15419,53304,69990,28.926534594026716,22.03029004143449
+diabetesMed,Retained medications with a recorded non-No status,Yes,3,5662,53304,69990,10.622092150682876,8.089727103871981
+diabetesMed,Retained medications with a recorded non-No status,Yes,4,995,53304,69990,1.8666516584121267,1.4216316616659523
+diabetesMed,Retained medications with a recorded non-No status,Yes,5,50,53304,69990,0.09380159087498124,0.0714387769681383
+diabetesMed,Retained medications with a recorded non-No status,Yes,6,3,53304,69990,0.005628095452498875,0.0042863266180882984
+change,"Any retained medication with Up or Down (0 = no, 1 = yes)",Ch,0,14247,31497,69990,45.23287932184017,20.355765109301327
+change,"Any retained medication with Up or Down (0 = no, 1 = yes)",Ch,1,17250,31497,69990,54.76712067815983,24.646378054007716
+change,"Any retained medication with Up or Down (0 = no, 1 = yes)",No,0,38493,38493,69990,100.0,54.99785683669096

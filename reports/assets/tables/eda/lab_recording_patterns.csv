@@ -1,0 +1,5 @@
+a1c_result_recorded,glucose_result_recorded,patients,cohort_size,percent
+True,True,246,69990,0.35147878268324045
+True,False,12600,69990,18.00257179597085
+False,True,3103,69990,4.433490498642663
+False,False,54041,69990,77.21245892270325

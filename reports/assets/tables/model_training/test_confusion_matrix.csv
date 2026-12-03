@@ -1,0 +1,5 @@
+actual_class,predicted_class,rows
+readmitted,readmitted,5217
+not_readmitted,readmitted,6569
+readmitted,not_readmitted,485
+not_readmitted,not_readmitted,1727

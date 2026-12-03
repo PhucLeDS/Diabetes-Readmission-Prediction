@@ -1,0 +1,11 @@
+split,rule_id,rows,flag_1_count,flag_0_count,missing_condition_rows
+train,rule_01,44794,3705,41089,0
+train,rule_02,44794,995,43799,0
+train,rule_03,44794,2497,42297,0
+train,rule_04,44794,3223,41571,0
+train,rule_05,44794,13202,31592,0
+validation,rule_01,11198,935,10263,0
+validation,rule_02,11198,210,10988,0
+validation,rule_03,11198,605,10593,0
+validation,rule_04,11198,859,10339,0
+validation,rule_05,11198,3284,7914,0

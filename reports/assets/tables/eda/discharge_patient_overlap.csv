@@ -1,0 +1,4 @@
+group,patients,cleaned_patients,percent_of_cleaned_patients,small_cell
+eligible_only,69119,71518,96.64559970916413,False
+eligible_and_excluded,871,71518,1.2178752202242793,False
+excluded_only,1528,71518,2.136525070611594,False

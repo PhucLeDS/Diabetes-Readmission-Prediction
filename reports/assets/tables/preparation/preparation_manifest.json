@@ -1,0 +1,298 @@
+{
+  "artifact_sha256": {
+    "data/interim/cleaned.csv": "10c18d5a54b096738e73333b2437fc4a8e73818b8504639866c084a063fca5d6",
+    "data/interim/cohort.csv": "dcc3255202fe4bf8c7bfefdd2d328b83a1004a009e8f0f37c30c44a01c4055f8",
+    "data/processed/full_prepared.csv": "0207daf2cb4f83700cf71337d39519aef7c7683e910a7ba6511216e6601a787f",
+    "outputs/preparation/cleaning_audit.csv": "ab90c9f009a79e084a779f47bd9527b62f4ad71b7378dfdeb8e93bf5e326d97b",
+    "outputs/preparation/cohort_audit.csv": "52831f4683d79a4997df5afb541b107a8b46c6619e407eb8bcd61bef504fa5b0",
+    "outputs/preparation/feature_audit.csv": "8f5dcb3095fa86ede92044ba7fedc7d8da03b6d5bd6a91647904d7b4e1aecfc5"
+  },
+  "cohort": {
+    "excluded_by_discharge_code": {
+      "11": 1642,
+      "13": 399,
+      "14": 372,
+      "19": 8,
+      "20": 2,
+      "21": 0
+    },
+    "flow": [
+      {
+        "<30": 11357,
+        ">30": 35545,
+        "NO": 54864,
+        "encounters": 101766,
+        "patients": 71518,
+        "removed": 0,
+        "stage": "Cleaned"
+      },
+      {
+        "<30": 11314,
+        ">30": 35502,
+        "NO": 52527,
+        "encounters": 99343,
+        "patients": 69990,
+        "removed": 2423,
+        "stage": "Eligible"
+      },
+      {
+        "<30": 6285,
+        ">30": 22226,
+        "NO": 41479,
+        "encounters": 69990,
+        "patients": 69990,
+        "removed": 29353,
+        "stage": "Cohort"
+      }
+    ],
+    "unclear_discharge_retained": {
+      "18": 2474,
+      "25": 778
+    }
+  },
+  "configuration": {
+    "path": "config/preparation.json",
+    "sha256": "934a90354d1a6b21971ec3bd85eacde0e661a7065bbeffea084b65aee9f2312d"
+  },
+  "dataset": "full_prepared",
+  "dataset_path": "data/processed/full_prepared.csv",
+  "manifest_version": 1,
+  "raw_sha256": {
+    "data/raw/IDS_mapping.csv": "f1bb82b471cb34649352597572c9b1fb00bd27f77b9f5a22a03dc3eb1039749e",
+    "data/raw/diabetic_data.csv": "0689e7ec031237dc63031b938805c48377748761a3b26acab621567afa24df97"
+  },
+  "runtime": {
+    "python": "3.13.5"
+  },
+  "schema": [
+    {
+      "logical_type": "identifier",
+      "name": "encounter_id",
+      "role": "identifier"
+    },
+    {
+      "logical_type": "identifier",
+      "name": "patient_nbr",
+      "role": "identifier"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "race",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "gender",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "age",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "admission_type_id",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "admission_source_id",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "numeric",
+      "name": "time_in_hospital",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "numeric",
+      "name": "num_lab_procedures",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "numeric",
+      "name": "num_procedures",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "numeric",
+      "name": "num_medications",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "numeric",
+      "name": "number_outpatient",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "numeric",
+      "name": "number_emergency",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "numeric",
+      "name": "number_inpatient",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "numeric",
+      "name": "number_diagnoses",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "max_glu_serum",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "A1Cresult",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "metformin",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "repaglinide",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "nateglinide",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "chlorpropamide",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "glimepiride",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "glipizide",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "glyburide",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "pioglitazone",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "rosiglitazone",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "acarbose",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "insulin",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "glyburide-metformin",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "change",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "diabetesMed",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "diag_1_group",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "diag_2_group",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "nominal",
+      "name": "diag_3_group",
+      "role": "predictor"
+    },
+    {
+      "logical_type": "target",
+      "name": "readmitted",
+      "role": "target"
+    }
+  ],
+  "statistics": {
+    "columns": 35,
+    "empty_cells_by_column": {
+      "A1Cresult": 0,
+      "acarbose": 0,
+      "admission_source_id": 0,
+      "admission_type_id": 0,
+      "age": 0,
+      "change": 0,
+      "chlorpropamide": 0,
+      "diabetesMed": 0,
+      "diag_1_group": 0,
+      "diag_2_group": 0,
+      "diag_3_group": 0,
+      "encounter_id": 0,
+      "gender": 3,
+      "glimepiride": 0,
+      "glipizide": 0,
+      "glyburide": 0,
+      "glyburide-metformin": 0,
+      "insulin": 0,
+      "max_glu_serum": 0,
+      "metformin": 0,
+      "nateglinide": 0,
+      "num_lab_procedures": 0,
+      "num_medications": 0,
+      "num_procedures": 0,
+      "number_diagnoses": 0,
+      "number_emergency": 0,
+      "number_inpatient": 0,
+      "number_outpatient": 0,
+      "patient_nbr": 0,
+      "pioglitazone": 0,
+      "race": 1919,
+      "readmitted": 0,
+      "repaglinide": 0,
+      "rosiglitazone": 0,
+      "time_in_hospital": 0
+    },
+    "rows": 69990,
+    "rows_with_empty_fields": 1920,
+    "target_counts": {
+      "<30": 6285,
+      ">30": 22226,
+      "NO": 41479
+    }
+  },
+  "validation": {
+    "csv_round_trip": "passed",
+    "ordered_schema": "passed",
+    "raw_checksums": "passed",
+    "unique_identifiers": "passed",
+    "values_and_labels_against_cohort": "passed"
+  }
+}

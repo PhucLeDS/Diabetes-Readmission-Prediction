@@ -1,187 +1,108 @@
 # Diabetes Readmission Prediction
 
-This project uses the Diabetes 130-US Hospitals dataset to study whether a patient has a recorded hospital readmission after an eligible inpatient encounter. The workflow uses Python and Jupyter for data preparation, exploration, and analysis, and Weka for data mining and model evaluation. [Data Preparation Report](reports/01_data_preparation.md) · [EDA Report](reports/02_eda.md) · [Analysis Report](reports/03_analysis.md)
+This project studies whether a patient with diabetes has a recorded hospital readmission after an eligible inpatient encounter. The intended prediction point is near discharge. The workflow constructs a cohort from historical US hospital data, describes the records, analyzes outcomes, mines rules, clusters service-use profiles and evaluates a model.
 
-## Contents
+Each patient contributes one representative encounter. The positive class `readmitted` combines the source labels `<30` and `>30`. `not_readmitted` maps from `NO`. The labels describe what the source recorded within its observation coverage.
 
-- [Research Objective](#research-objective)
-- [Dataset](#dataset)
-- [Data Preparation](#data-preparation)
-- [Exploratory Data Analysis](#exploratory-data-analysis)
-- [Readmission Analysis](#readmission-analysis)
-- [Data Mining and Modeling](#data-mining-and-modeling)
-- [Repository Structure](#repository-structure)
-- [Installation and Usage](#installation-and-usage)
-- [Reproducibility and Validation](#reproducibility-and-validation)
-- [Limitations](#limitations)
+## Research questions
 
-## Research Objective
+- Who remains after eligibility filtering and representative encounter selection? Which fields are incomplete or selectively recorded?
+- How do readmission rates and case counts differ across service history, laboratory and medication documentation, and diagnosis groups?
+- Which conditions can be expressed as rules, and what service-use profiles are represented by clusters?
+- With five rule flags and a cluster added to the original predictors, how many cases does the model detect and how many alerts does it produce?
 
-Predict whether a patient has a recorded readmission following an eligible inpatient encounter. The intended prediction point is near discharge. The analysis uses one representative encounter per patient.
+## Data and population
 
-| Original `readmitted` value | Model class | Meaning |
+The [Diabetes 130-US Hospitals for Years 1999–2008](https://archive.ics.uci.edu/dataset/296/diabetes-130-us-hospitals-for-years-1999-2008) source contains 101,766 encounters from 71,518 patients and 50 columns. The project uses `diabetic_data.csv` and `IDS_mapping.csv`. After normalization and exclusion of 2,423 encounters by discharge code, 99,343 eligible encounters remain. Selecting the smallest numeric encounter ID per patient produces a cohort of 69,990.
+
+The cohort contains 28,511 recorded readmissions (40.74%). It includes 3,252 patients whose discharge description is unclear. Encounter IDs do not establish clinical chronology, and exact follow-up time per patient is unavailable.
+
+| Source label | Model class | Patients |
+| --- | --- | ---: |
+| NO | not_readmitted | 41,479 |
+| &lt;30 | readmitted | 6,285 |
+| &gt;30 | readmitted | 22,226 |
+
+## From source data to results
+
+1. **Preparation** normalizes markers, applies eligibility, groups three ICD-9 fields and selects 32 predictors. Patients are assigned to Train, Validation and Test.
+2. **EDA** describes all 69,990 patients, including cohort composition, completeness, distributions and documentation.
+3. **Analysis** compares within-group readmission rates and case coverage across history, admission context, clinical records and diagnosis coding.
+4. **Discretization and Pattern Mining** fit cuts on Train, mine on Train and confirm on Validation. Five selected conditions become numeric 0/1 flags.
+5. **Clustering** fits standardization and K=5 clusters using eight original numeric fields from the relevant training scope.
+6. **Final Dataset** combines 32 original predictors, five flags and one cluster. Each 38-predictor split is available in CSV and ARFF.
+7. **Model Training** compares 14 settings from five families on Validation, locks one setting and threshold, refits on Train + Validation and evaluates the matching Test file.
+
+Feature Selection is an exploratory branch. It ranks the 32 original predictors by Symmetrical Uncertainty and marks the top 20. The model-ready dataset keeps all 32 original predictors.
+
+## Selected findings
+
+No prior outpatient, emergency or inpatient visit is recorded for 51,784 patients. This group contains 18,662 recorded readmissions, or 65.46% of all cases. Patients with at least one prior visit have a higher within-group readmission rate, 54.10% versus 36.04%, while accounting for fewer cases. [Readmission Analysis](reports/analysis.md)
+
+Patients with both HbA1c and glucose results have a 55.69% readmission rate across 246 patients, but account for only 137/28,511 cases. Admission type code 6 contains 215/246 patients with both results. Within code 6, 215/4,516 have both. The lookup description for that code is `NULL`. [Laboratory documentation](reports/analysis.md)
+
+Validation selects RandomForest with 200 trees and minLeaf 100. After threshold 0.395 is locked and the classifier is refitted on Train + Validation, Final Test PR-AUC is 0.5588, recall is 91.49% and specificity is 20.82%. The model makes 11,786 alerts for 13,998 patients, including 6,569 false positives. [Model Evaluation](reports/model_evaluation.md)
+
+## Read the results
+
+Each report explains its purpose, scope, methods, tables, figures and limits. Complete aggregate CSVs are included with the report snapshot.
+
+| Report | Contents |
+| --- | --- |
+| [Data Preparation](reports/preparation.md) | Source, cohort, ICD-9 groups, predictors, labels and splits |
+| [EDA](reports/eda.md) | Composition, documentation, 42 tables and 14 figures |
+| [Readmission Analysis](reports/analysis.md) | Outcome rates, case coverage and context |
+| [Discretization](reports/discretization.md) | Cut points, intervals and bin counts |
+| [Pattern Mining](reports/pattern_mining.md) | Selected rules, candidates, extensions and diagnosis groups |
+| [Clustering](reports/clustering.md) | Eight inputs, K=5, fitting scopes and profiles |
+| [Feature Selection](reports/feature_selection.md) | Symmetrical Uncertainty ranking of 32 predictors |
+| [Final Dataset](reports/final_dataset.md) | 38 predictors, five splits, two scopes and two formats |
+| [Model Evaluation](reports/model_evaluation.md) | Validation selection, Final Test and group errors |
+
+The [glossary](reports/glossary.md) defines fields, denominators and metrics. The report assets are snapshots from the verified workflow, included so that the Markdown figures and tables remain readable in a clone. Locally generated datasets and outputs are kept in the project’s ignored `data/` and `outputs/` locations.
+
+## Training and evaluation scopes
+
+The patient split uses seed 42. Train contains 44,794 patients, Validation 11,198 and Test 13,998. Validation confirmed rules and selected the model and threshold. EDA and Analysis describe the full cohort, including Test patients.
+
+| Transformation fit | Model training file | Compatible evaluation files |
 | --- | --- | --- |
-| `NO` | `not_readmitted` | No readmission recorded |
-| `<30` | `readmitted` | Readmission recorded |
-| `>30` | `readmitted` | Readmission recorded |
+| Train | train | validation or test |
+| Train + Validation | train_validation | test_for_train_validation |
 
-The positive class is `readmitted`. A negative label reflects the dataset's observation coverage.
+The two Test files represent the same patients and labels. Cluster values can differ because they come from separate fits. CSV schemas and ARFF headers follow the matching fitting scope.
 
-## Dataset
+## Reading the measures
 
-The source contains historical inpatient encounters from 130 US hospitals and healthcare networks from 1999 through 2008. It is available under CC BY 4.0. [UCI Diabetes 130-US Hospitals for Years 1999–2008](https://archive.ics.uci.edu/dataset/296/diabetes-130-us-hospitals-for-years-1999-2008)
+A readmission rate divides the cases in a group by the patients in that group. A group’s share of readmissions divides its cases by all cohort cases. Rule confidence uses antecedent matches as the denominator. Rule support uses all patients in the split. Model precision uses all alerts, recall uses all positive cases and specificity uses all negative cases.
 
-| Source file | Contents |
+PR-AUC summarizes precision and recall across thresholds. The threshold 0.395 is selected by Validation F1. Counts and denominators should be considered with rates, especially in small groups.
+
+## Repository structure
+
+| Location | Purpose |
 | --- | --- |
-| `diabetic_data.csv` | 101,766 encounters, 71,518 patients, and 50 columns |
-| `IDS_mapping.csv` | Descriptions of admission type, admission source, and discharge disposition codes |
+| data/raw/ | Two source files, supplied locally |
+| data/interim and data/processed | Cleaned cohort, CSVs and schemas |
+| data/weka | Weka ARFF files and discretized splits |
+| [config](config/) | Cohort, features, outcomes, split, analysis and rule policies |
+| [src/preparation](src/preparation/), [src/eda](src/eda/) and [src/analysis](src/analysis/) | Python logic |
+| [notebooks](notebooks/) | Python entry points from loading through Analysis |
+| [weka_java/eda_analysis](weka_java/eda_analysis/) | Java EDA and Analysis |
+| [weka_java/data_mining](weka_java/data_mining/) | Discretization, Pattern Mining, Clustering, Feature Selection and final dataset |
+| [weka_java/model_training](weka_java/model_training/) | Model development and evaluation |
+| outputs/preparation, outputs/eda and outputs/analysis | Generated audits, tables and figures |
+| outputs/data_mining and outputs/model_training | Generated mining results, manifests and model metrics |
+| outputs/index.html | Generated offline project report |
+| [reports](reports/) | Detailed results and aggregate snapshots |
+| [docs](docs/) | Stage-specific run guides |
 
-The loader verifies each source file by SHA-256. Laboratory `None` values remain nominal categories. The [source audit](reports/01_data_preparation.md#1-data-loading) records the exact file sizes, checksums, and raw value counts.
+## Run the workflow
 
-## Data Preparation
+The [workflow guides](docs/README.md) list prerequisites, execution order and commands for each stage. A complete environment setup guide will be added in the setup step. The two raw input files must be supplied locally before running Preparation.
 
-The pipeline validates the source, normalizes approved missing markers, and excludes encounters with the specified death and hospice discharge codes. It selects the eligible encounter with the smallest numeric `encounter_id` for each patient. It then groups three ICD-9 fields and applies the configured baseline of 32 predictors, consisting of 8 numeric and 24 nominal attributes. The saved cohort contains 69,990 encounters and 1,922 empty predictor fields across `race` and `gender`. [Preparation policy](config/preparation.json)
+## Limits
 
-| Dataset | Encounters | Recorded readmissions |
-| --- | ---: | ---: |
-| Raw | 101,766 | 46,902 |
-| Eligible | 99,343 | 46,816 |
-| Prepared cohort | 69,990 | 28,511 |
-| Train | 44,794 | 18,247 |
-| Validation | 11,198 | 4,562 |
-| Test | 13,998 | 5,702 |
-| Train + Validation | 55,992 | 22,809 |
+The availability of every predictor at the intended near-discharge prediction point has not been fully verified. EDA and Analysis comparisons are descriptive. Differences across laboratory and medication groups do not establish treatment effects. Diagnosis groups describe the three supplied ICD-9 positions in a cohort of patients with diabetes.
 
-Train, Validation, and Test account for approximately 64%, 16%, and 20% of the cohort. The split uses seed `42`, deterministic SHA-256 ranking, and stratification by the three original outcome labels. The combined training file appends Validation to Train. [Split policy](config/split.json)
-
-### Data Products
-
-| Files | Contents |
-| --- | --- |
-| `data/interim/cleaned.csv`, `data/interim/cohort.csv` | Cleaned encounters and the selected patient cohort |
-| `data/processed/full_prepared.csv` | 35 columns with two IDs, 32 predictors, and the original outcome |
-| `data/processed/train.csv`, `validation.csv`, `test.csv`, `train_validation.csv` | Four CSVs with 32 predictors and the binary `class` |
-| `data/weka/full_prepared.arff` | Cohort exploration file with the original outcome |
-| `data/weka/train.arff`, `validation.arff`, `test.arff` | Development datasets sharing nominal domains learned from Train |
-| `data/weka/train_validation.arff`, `test_for_train_validation.arff` | Final training and holdout datasets sharing domains learned from Train + Validation |
-| `outputs/preparation/` | Cleaning, cohort, feature, and ARFF audits plus the preparation and split manifests |
-
-Both Test ARFFs represent the same held-out encounters. The exporter uses `?` for missing values and unseen nominal predictor values, whose counts and tokens are recorded in the ARFF audit.
-
-## Exploratory Data Analysis
-
-The [EDA notebook](notebooks/03_eda.ipynb) describes the full cohort of **69,990 patients**, including all 8 numeric predictors, 24 nominal predictors, cohort selection, diagnosis coverage, medication records, and the Any Readmission outcome distribution. It summarizes **18 findings** and four directions for an integrated readmission analysis. The [EDA Report](reports/02_eda.md) explains their evidence, denominators, and limits.
-
-EDA uses the entire prepared cohort, including patients assigned to Test. Record any influence of full-cohort exploration on later modeling decisions when interpreting the final evaluation.
-
-## Readmission Analysis
-
-The Analysis notebook follows four directions from EDA across **69,990 patients**. It describes cohort composition, compares prior service use within admission contexts, measures laboratory and treatment documentation, and examines diagnosis burden and coding coverage. A fixed alert based on any recorded prior visit identifies **9,849/28,511 positive cases (34.54%)** and misses **18,662 cases**. The generated `analysis_evaluation_map.csv` connects the four directions to evidence, metrics, and comparisons on the same evaluation patients in Weka. [Analysis notebook](notebooks/04_analysis.ipynb) · [Analysis Report](reports/03_analysis.md)
-
-The descriptive analysis includes patients assigned to Test. Record any influence of the full-cohort results on development choices and disclose it when interpreting the final evaluation.
-
-## Data Mining and Modeling
-
-Develop rules and models on Train. Fit data-dependent transforms on Train or within each training fold, and use Validation to compare approaches. Once the approach is selected, fit again on Train + Validation and evaluate on the matching Test export. The Weka model training pipeline in `weka_java/model_training/` implements this protocol for five classifiers. [Model training guide](weka_java/model_training/README.md)
-
-## Repository Structure
-
-| Directory | Purpose |
-| --- | --- |
-| `data/` | Source files, intermediate data, and generated CSV and ARFF datasets |
-| `src/` | Data preparation, EDA, Analysis, I/O, and validation logic |
-| `notebooks/` | Workflow entry points and displayed results |
-| `config/` | Cleaning, cohort, predictor, target, split, and Analysis policies |
-| `outputs/preparation/` | Generated audits and manifests |
-| `outputs/eda/{python,java}/` | EDA tables, figures and manifests |
-| `outputs/analysis/{python,java}/` | Analysis tables, figures and manifests |
-| `outputs/data_mining/` | Discretization, rules, clusters, feature ranking and dataset manifests |
-| `outputs/model_training/` | Validation comparison, selected model and Final Test evaluation |
-| `outputs/index.html` | Offline project report with all results and dataset links |
-
-## Installation and Usage
-
-### Set up Python
-
-Use Python 3.13. The workflow was verified on Python 3.13.5. On Windows, run these commands from the repository root in Git Bash.
-
-```bash
-py -3.13 -m venv .venv
-source .venv/Scripts/activate
-python -m pip install -r requirements.txt
-python -m ipykernel install --sys-prefix --name diabetes-readmission \
-  --display-name "Python (Diabetes Readmission)"
-```
-
-The pinned packages provide the notebook environment and pandas for data preparation, EDA, and Analysis. Preparation uses pandas for table processing and CSV export. EDA and Analysis also use the declared libraries for statistics and figures. [Python requirements](requirements.txt)
-
-### Place the raw inputs
-
-Download the original `diabetic_data.csv` and `IDS_mapping.csv` from the UCI dataset and place both CSVs directly in [data/raw/](data/raw/). Keep the source bytes intact so the checksum verification succeeds.
-
-### Generate the datasets
-
-Run the notebooks in order. In a Jupyter-compatible editor, select the **Python (Diabetes Readmission)** kernel and run every cell in each notebook.
-
-| Notebook | Result |
-| --- | --- |
-| [00_data_loading.ipynb](notebooks/00_data_loading.ipynb) | Verify the sources and display their structure, missing markers, and outcome counts |
-| [01_data_preparation.ipynb](notebooks/01_data_preparation.ipynb) | Write the intermediate data, full prepared CSV, and preparation audits |
-| [02_split_export.ipynb](notebooks/02_split_export.ipynb) | Write four model CSVs, six ARFFs, the split manifest, and the ARFF audit |
-
-The same workflow runs from Git Bash with the environment active.
-
-```bash
-jupyter execute --kernel_name=diabetes-readmission --timeout=180 \
-  notebooks/00_data_loading.ipynb \
-  notebooks/01_data_preparation.ipynb \
-  notebooks/02_split_export.ipynb
-```
-
-This command executes the notebooks without saving cell outputs to their source files. Data and preparation artifacts are local. The writers protect existing artifacts from conflicting content. If an older artifact blocks a run, archive the affected generated files and their audit or manifest before rerunning the corresponding notebooks. Keep both raw inputs in place. [Git ignore rules](.gitignore)
-
-### Explore the Prepared Cohort
-
-After running the data-loading and preparation notebooks, open [03_eda.ipynb](notebooks/03_eda.ipynb), select the **Python (Diabetes Readmission)** kernel, and run every cell. The EDA reads the prepared cohort, cleaned and selected source encounters, admission lookup, configuration, and preparation audit. From the repository root with the project environment active, generate the local tables, figures, and manifest:
-
-```bash
-python -m src.eda.export
-```
-
-The command creates **42 CSV tables, 14 PNG figures, and one manifest**, including `eda_findings.csv` and `eda_analysis_directions.csv`. Use `--output-dir` to export to a separate location. The exporter reuses identical existing files and stops if an existing artifact differs. Use `--overwrite` to replace differing local EDA artifacts after reviewing the change. Generated EDA tables and figures are ignored by Git and can be recreated with this command.
-
-The Java Weka export presents the same EDA results in the EDA section of `outputs/index.html`. [Java Weka build and export guide](weka_java/eda_analysis/README.md)
-
-### Analyze Readmission
-
-Run the Preparation notebooks to generate the cleaned encounters, source cohort, prepared CSV, cohort audit, and Preparation manifest. Open [04_analysis.ipynb](notebooks/04_analysis.ipynb), select the **Python (Diabetes Readmission)** kernel, and run every cell. From the repository root with the environment active, generate the Analysis outputs with the following command.
-
-```bash
-python -m src.analysis.export
-```
-
-The command creates **29 CSV tables, 5 PNG figures, and one manifest** in the Analysis output directories. These files are generated locally and ignored by Git. Use `--output-dir` for a separate destination and `--overwrite` to replace files with different contents after reviewing the change.
-
-The Java Weka export presents the same Analysis tables and chart measures in the Analysis section of `outputs/index.html`. [Java Weka build and export guide](weka_java/eda_analysis/README.md)
-
-### Use the ARFF files in Weka
-
-Open the relevant ARFF in Weka Explorer under **Preprocess**. For a modeling file, set the last attribute, `class`, as the class and identify the positive value by name, `readmitted`. Pair Train with the development schema exports and Train + Validation with `test_for_train_validation.arff`. Successful loading and header compatibility were verified in Weka 3.9.7. [Dataset export checks](reports/01_data_preparation.md#9-dataset-export)
-
-## Reproducibility and Validation
-
-Run the suite from the repository root with the project environment active.
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-The tests cover source integrity, attribute order, partition membership, CSV and ARFF values, checksums, reconciliation across tables, and output protection. Integration tests require the corresponding input data. [Data Preparation validation](reports/01_data_preparation.md#10-final-validation) · [EDA validation](reports/02_eda.md#9-reproduction-and-validation) · [Analysis validation](reports/03_analysis.md#reproduction-and-validation)
-
-To reproduce the cross-language check, export both implementations into one verification directory and run the comparison tool. It checks every cell of the 71 EDA and Analysis tables, the input and output checksums, and the HTML links to all 19 Java figures. [Python–Java verification instructions](weka_java/eda_analysis/README.md#verify-python-and-java-results)
-
-Two independent Preparation runs reproduced **19 files** byte for byte against the pre-refactor baseline and each other. Both raw files retained their approved checksums. Weka **3.9.7** loaded all six ARFF files and verified compatible headers for each training stage. [Data Preparation validation](reports/01_data_preparation.md#10-final-validation)
-
-## Limitations
-
-The encounter ID supports deterministic selection. Establishing chronology, confirming predictor availability at discharge, and verifying outcomes outside the dataset's observation coverage require additional evidence. The cohort retains 3,252 encounters with unclear discharge codes. The current holdout comes from the historical source cohort. Temporal, hospital-level, and external validation remain pending. [Methodological limitations](reports/01_data_preparation.md#11-methodological-limitations)
+Final Test is an internal evaluation on the same historical source. Generalization to other hospitals, periods or patient groups needs separate evaluation. A controlled comparison on the same splits is needed to quantify the separate contribution of the five flags and cluster beyond the 32 original predictors.

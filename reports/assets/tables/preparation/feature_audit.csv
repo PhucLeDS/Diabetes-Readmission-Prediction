@@ -1,0 +1,54 @@
+column,action,logical_type,input_stage,reason,output_column,output_position,rows_before,rows_after,empty_before,empty_after,missing_rate_before,missing_rate_after
+encounter_id,retain_identifier,identifier,grouped_cohort,Integrity checks and split tracking.,encounter_id,1,69990,69990,0,0,0.0,0.0
+patient_nbr,retain_identifier,identifier,grouped_cohort,Integrity checks and split tracking.,patient_nbr,2,69990,69990,0,0,0.0,0.0
+race,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,race,3,69990,69990,1919,1919,0.02741820260037148,0.02741820260037148
+gender,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,gender,4,69990,69990,3,3,4.2863266180882985e-05,4.2863266180882985e-05
+age,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,age,5,69990,69990,0,0,0.0,0.0
+weight,drop_source,nominal,grouped_cohort,96.05% empty in the reference Train profile.,,,69990,,67202,,0.9601657379625661,
+admission_type_id,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,admission_type_id,6,69990,69990,0,0,0.0,0.0
+discharge_disposition_id,drop_source,nominal,grouped_cohort,Used for cohort eligibility. Availability at prediction time is unverified.,,,69990,,0,,0.0,
+admission_source_id,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,admission_source_id,7,69990,69990,0,0,0.0,0.0
+time_in_hospital,retain_predictor,numeric,grouped_cohort,Included in the approved baseline.,time_in_hospital,8,69990,69990,0,0,0.0,0.0
+payer_code,drop_source,nominal,grouped_cohort,43.59% empty in the reference Train profile.,,,69990,,30416,,0.43457636805257893,
+medical_specialty,drop_source,nominal,grouped_cohort,47.96% empty and many categories in the reference Train profile.,,,69990,,33654,,0.4808401200171453,
+num_lab_procedures,retain_predictor,numeric,grouped_cohort,Included in the approved baseline.,num_lab_procedures,9,69990,69990,0,0,0.0,0.0
+num_procedures,retain_predictor,numeric,grouped_cohort,Included in the approved baseline.,num_procedures,10,69990,69990,0,0,0.0,0.0
+num_medications,retain_predictor,numeric,grouped_cohort,Included in the approved baseline.,num_medications,11,69990,69990,0,0,0.0,0.0
+number_outpatient,retain_predictor,numeric,grouped_cohort,Included in the approved baseline.,number_outpatient,12,69990,69990,0,0,0.0,0.0
+number_emergency,retain_predictor,numeric,grouped_cohort,Included in the approved baseline.,number_emergency,13,69990,69990,0,0,0.0,0.0
+number_inpatient,retain_predictor,numeric,grouped_cohort,Included in the approved baseline.,number_inpatient,14,69990,69990,0,0,0.0,0.0
+diag_1_group,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,diag_1_group,32,69990,69990,0,0,0.0,0.0
+diag_2_group,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,diag_2_group,33,69990,69990,0,0,0.0,0.0
+diag_3_group,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,diag_3_group,34,69990,69990,0,0,0.0,0.0
+number_diagnoses,retain_predictor,numeric,grouped_cohort,Included in the approved baseline.,number_diagnoses,15,69990,69990,0,0,0.0,0.0
+max_glu_serum,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,max_glu_serum,16,69990,69990,0,0,0.0,0.0
+A1Cresult,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,A1Cresult,17,69990,69990,0,0,0.0,0.0
+metformin,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,metformin,18,69990,69990,0,0,0.0,0.0
+repaglinide,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,repaglinide,19,69990,69990,0,0,0.0,0.0
+nateglinide,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,nateglinide,20,69990,69990,0,0,0.0,0.0
+chlorpropamide,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,chlorpropamide,21,69990,69990,0,0,0.0,0.0
+glimepiride,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,glimepiride,22,69990,69990,0,0,0.0,0.0
+acetohexamide,drop_source,nominal,grouped_cohort,1 observations other than No in the reference Train profile.,,,69990,,0,,0.0,
+glipizide,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,glipizide,23,69990,69990,0,0,0.0,0.0
+glyburide,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,glyburide,24,69990,69990,0,0,0.0,0.0
+tolbutamide,drop_source,nominal,grouped_cohort,12 observations other than No in the reference Train profile.,,,69990,,0,,0.0,
+pioglitazone,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,pioglitazone,25,69990,69990,0,0,0.0,0.0
+rosiglitazone,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,rosiglitazone,26,69990,69990,0,0,0.0,0.0
+acarbose,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,acarbose,27,69990,69990,0,0,0.0,0.0
+miglitol,drop_source,nominal,grouped_cohort,13 observations other than No in the reference Train profile.,,,69990,,0,,0.0,
+troglitazone,drop_source,nominal,grouped_cohort,Constant No in the reference Train profile.,,,69990,,0,,0.0,
+tolazamide,drop_source,nominal,grouped_cohort,18 observations other than No in the reference Train profile.,,,69990,,0,,0.0,
+examide,drop_source,nominal,grouped_cohort,Constant No in the reference Train profile.,,,69990,,0,,0.0,
+citoglipton,drop_source,nominal,grouped_cohort,Constant No in the reference Train profile.,,,69990,,0,,0.0,
+insulin,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,insulin,28,69990,69990,0,0,0.0,0.0
+glyburide-metformin,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,glyburide-metformin,29,69990,69990,0,0,0.0,0.0
+glipizide-metformin,drop_source,nominal,grouped_cohort,4 observations other than No in the reference Train profile.,,,69990,,0,,0.0,
+glimepiride-pioglitazone,drop_source,nominal,grouped_cohort,Constant No in the reference Train profile.,,,69990,,0,,0.0,
+metformin-rosiglitazone,drop_source,nominal,grouped_cohort,2 observations other than No in the reference Train profile.,,,69990,,0,,0.0,
+metformin-pioglitazone,drop_source,nominal,grouped_cohort,1 observations other than No in the reference Train profile.,,,69990,,0,,0.0,
+change,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,change,30,69990,69990,0,0,0.0,0.0
+diabetesMed,retain_predictor,nominal,grouped_cohort,Included in the approved baseline.,diabetesMed,31,69990,69990,0,0,0.0,0.0
+readmitted,retain_target,target,grouped_cohort,Preserve the original three labels.,readmitted,35,69990,69990,0,0,0.0,0.0
+diag_1,replaced_diagnosis,nominal,cohort,Replaced by the fixed ICD-9 grouping.,diag_1_group,,69990,,10,,0.00014287755393627662,
+diag_2,replaced_diagnosis,nominal,cohort,Replaced by the fixed ICD-9 grouping.,diag_2_group,,69990,,293,,0.0041863123303329045,
+diag_3,replaced_diagnosis,nominal,cohort,Replaced by the fixed ICD-9 grouping.,diag_3_group,,69990,,1224,,0.01748821260180026,

@@ -1,0 +1,7 @@
+source_flag,flag_value,retained_criterion,flag_group_patients,comparison_patients,excluded_status,patients,percent_of_comparison_group,matching_excluded_columns,patients_with_unknown_retained_status,patients_with_unknown_excluded_status,small_cell
+diabetesMed,Yes,no recorded non-No status,53304,34,matching_status_recorded,34,100.0,"tolbutamide, miglitol, tolazamide, glipizide-metformin",0,0,False
+diabetesMed,Yes,no recorded non-No status,53304,34,no_matching_status_recorded,0,0.0,,0,0,True
+diabetesMed,Yes,no recorded non-No status,53304,34,unknown,0,0.0,,0,0,True
+change,Ch,no recorded Up or Down status,31497,14247,matching_status_recorded,1,0.007019021548396153,miglitol,0,0,True
+change,Ch,no recorded Up or Down status,31497,14247,no_matching_status_recorded,14246,99.9929809784516,,0,0,False
+change,Ch,no recorded Up or Down status,31497,14247,unknown,0,0.0,,0,0,True
