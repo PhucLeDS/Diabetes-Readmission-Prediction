@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Random;
 import java.util.stream.Stream;
 
@@ -20,7 +21,6 @@ import benchmarking.Tuner.Tuned;
 import model.DataLoader;
 import model.DataLoader.Data;
 import model.DataLoader.Development;
-import model.DataLoader.FinalPair;
 import model.Encoder;
 import model.Trainer;
 import model.Trainer.Candidate;
@@ -65,8 +65,8 @@ public class PipelineTest {
         tests.put("train: class balancing does not change the caller's train data", PipelineTest::balancingLeavesTrainUntouched);
         tests.put("tune: uses only train and validation", PipelineTest::tuneUsesOnlyTrainAndValidation);
         tests.put("tune: keeps the setting with the best validation PR-AUC", PipelineTest::tuneKeepsBestPr);
-        tests.put("evaluate: uses only train_validation and the holdout", PipelineTest::evaluateUsesOnlyFinalPair);
-        tests.put("benchmark: selects one Validation winner across all model families", PipelineTest::benchmarkEndToEnd);
+        tests.put("benchmark: accuracy cutoff is the first with the most correct rows", PipelineTest::benchmarkCutoff);
+        tests.put("benchmark: selects the family with the best validation PR-AUC", PipelineTest::benchmarkSelects);
 
         int failed = 0;
         for (Map.Entry<String, Check> t : tests.entrySet()) {
@@ -87,12 +87,16 @@ public class PipelineTest {
 
     /** 6 rows with known p(positive): tp=2 fp=1 fn=1 tn=2 at threshold 0.5. */
     static Evaluation knownPredictions() throws Exception {
+        return Metrics.predict(new FixedProbability(), knownRows());
+    }
+
+    static Instances knownRows() {
         double[][] rows = {{0.9, 1}, {0.8, 1}, {0.7, 0}, {0.4, 1}, {0.2, 0}, {0.1, 0}};
         ArrayList<Attribute> atts = new ArrayList<>(List.of(new Attribute("p"), new Attribute("class", List.of("not_readmitted", POS))));
         Instances d = new Instances("known", atts, rows.length);
         d.setClassIndex(1);
         for (double[] r : rows) d.add(new DenseInstance(1.0, r));
-        return Metrics.predict(new FixedProbability(), d);
+        return d;
     }
 
     static void metricsKnownValues() throws Exception {
@@ -219,30 +223,22 @@ public class PipelineTest {
         close(t.val().pr(), bestPr, "tuned validation PR-AUC equals the best in the grid");
     }
 
-    // ---------- evaluate ----------
+    // ---------- benchmark ----------
 
-    static void evaluateUsesOnlyFinalPair() throws Exception {
-        Data full = DataLoader.load(dataset("T10_EVAL"), POS);
-        Tuned t = Tuner.tune(development(full), Trainer.models().get("Logistic"));
-        FinalPair finalOnly = new FinalPair(full.trainVal(), full.test(), full.pos(), "synthetic");
-        var evaluated = Benchmark.evaluate(t.cand(), t.threshold(), finalOnly);
-        check(Arrays.stream(evaluated.confusion()).sum() == full.test().numInstances(),
-                "confusion counts cover all holdout rows");
-        Scores s = evaluated.scores();
-        check(s.roc() > 0.7, "refit model learns the synthetic signal, holdout ROC = " + s.roc());
+    static void benchmarkCutoff() throws Exception {
+        // p > 0.2 gets 5 of the 6 rows right, and no lower cutoff does
+        close(Benchmark.cutoff(new FixedProbability(), knownRows(), 1), 0.2, "accuracy cutoff");
     }
 
-    // ---------- whole pipeline ----------
-
-    static void benchmarkEndToEnd() throws Exception {
-        var data = development(DataLoader.load(dataset("T11_FULL"), POS));
-        var validation = Benchmark.tune(data);
-        check(validation.candidates().size() == Trainer.models().size(), "one candidate per model family");
-        check(validation.candidates().stream().map(t -> t.cand().model()).distinct().count()
-                == Trainer.models().size(), "all model families are represented");
-        double bestPr = validation.candidates().stream().mapToDouble(candidate -> candidate.val().pr()).max().orElseThrow();
-        close(validation.selected().val().pr(), bestPr, "selected the best Validation PR-AUC across families");
-        check(validation.selected().threshold() > 0 && validation.selected().threshold() < 1, "locked threshold is valid");
+    static void benchmarkSelects() throws Exception {
+        Data d = DataLoader.load(dataset("T10_BENCH"), POS);
+        Properties lock = Benchmark.select(d.train(), d.val(), d.pos());
+        double best = Stream.of("J48", "RandomForest", "NaiveBayes", "Logistic", "LogitBoost")
+                .mapToDouble(m -> Double.parseDouble(lock.getProperty(m + ".validation_pr_auc"))).max().orElseThrow();
+        String selected = lock.getProperty("selected");
+        close(Double.parseDouble(lock.getProperty(selected + ".validation_pr_auc")), best, "selected the best Validation PR-AUC");
+        double cutoff = Double.parseDouble(lock.getProperty(selected + ".cutoff"));
+        check(cutoff > 0 && cutoff < 1, "locked cutoff is valid: " + cutoff);
     }
 
     private static Development development(Data data) {

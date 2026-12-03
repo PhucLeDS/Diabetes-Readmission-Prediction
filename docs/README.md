@@ -18,9 +18,8 @@ Create the data/raw directory and supply diabetic_data.csv and IDS_mapping.csv b
 | Clustering | [Clustering](java/clustering.md) | Verified original Preparation Train and Validation. Produces cluster profiles. |
 | Feature Selection | [Feature Selection](java/feature_selection.md) | Verified Preparation Train. Produces an exploratory ranking. |
 | Development dataset | [Development export](java/final_dataset.md#development-dataset) | Preparation splits and selected-rule configuration. Produces model-ready Train and Validation. |
-| Validation selection | [Compare and lock Validation](java/model_training.md#compare-and-lock-validation) | Development dataset. Locks the model and threshold. |
-| Final dataset | [Final export](java/final_dataset.md#final-dataset) | Preparation, Development and the Validation lock. Produces the final fit and matching Test representations. |
-| Final evaluation | [Refit and evaluate](java/model_training.md#refit-and-evaluate) | Final dataset and Validation lock. Produces Test metrics. |
+| Benchmark | [Run the benchmark](java/model_training.md#run-the-benchmark) | Train, Validation and Test ARFFs. Selects settings and cutoffs on Validation and produces Test metrics. Does not write the Validation lock. |
+| Final dataset | [Final export](java/final_dataset.md#final-dataset) | Preparation, Development and a Validation lock, which no current command produces. Produces the final fit and matching Test representations. |
 | Project report | [Offline project report](project_report.md) | Phase exports and locked model results. Creates and verifies the integrated HTML report. |
 
 Before a Java stage, follow [Java build and classpath](java/README.md). Each stage can also run independently once the inputs listed in its guide are available. Discretization feeds Pattern Mining. Clustering and Feature Selection use the original Preparation splits. EDA and Analysis describe the full cohort, including Test patients.
@@ -42,7 +41,7 @@ Before a Java stage, follow [Java build and classpath](java/README.md). Each sta
 | [Clustering](java/clustering.md) | Fit K=5 and export cluster profiles. |
 | [Feature Selection](java/feature_selection.md) | Explore the Train predictor ranking. |
 | [Final Dataset](java/final_dataset.md) | Export Development and Final CSV/ARFF datasets. |
-| [Model Training](java/model_training.md) | Lock Validation selection and evaluate Final Test. |
+| [Model Training](java/model_training.md) | Run the accuracy-cutoff benchmark. |
 | [Project Report](project_report.md) | Generate and verify the offline HTML and supplemental tables. |
 
 ## Reports map

@@ -26,7 +26,7 @@ The verifier compares Python and Java tables and manifests, checks figures and l
 
 ## Reproduce the supplemental report tables
 
-After [locking the model on Validation](java/model_training.md#compare-and-lock-validation), run:
+This needs an existing Validation lock in `outputs/model_training`, which the current [benchmark](java/model_training.md#run-the-benchmark) does not write. With a lock present, run:
 
 ~~~bash
 java -Xmx1536m "-Djava.awt.headless=true" --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" shared.ReportSupplement

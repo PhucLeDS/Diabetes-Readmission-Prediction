@@ -18,7 +18,7 @@ The CSV directory `data/processed/readmission_final` receives `train.csv`, `vali
 
 The exporter protects published files. If Development changes, dependent Validation selection and Final outputs must be recomputed in a consistent clean run. The [Final Dataset report](../../reports/final_dataset.md) explains the schema and fitting scopes.
 
-Continue with [Validation selection](model_training.md#compare-and-lock-validation). After selection is locked, return here to export the Final dataset.
+The Final export below needs a Validation lock in `outputs/model_training`. The current [benchmark](model_training.md#run-the-benchmark) does not write it.
 
 ## Final dataset
 
@@ -27,6 +27,3 @@ java -Xmx1536m --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" data_mining
 ~~~
 
 The command verifies Development and the Validation evidence before reading Test. It refits transformations on Train + Validation and publishes five CSV/ARFF pairs with `final_dataset_manifest.json`. The two Test files contain the same patients and use different transformation fits.
-
-
-Continue with [Final model evaluation](model_training.md#refit-and-evaluate).
