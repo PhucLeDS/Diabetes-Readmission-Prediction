@@ -9,7 +9,7 @@ Complete [Python Preparation](../python/preparation.md). Cleaned encounters, the
 ## Export
 
 ~~~bash
-java -Djava.awt.headless=true --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" eda.EdaExport
+java "-Djava.awt.headless=true" --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" eda.EdaExport
 ~~~
 
 `outputs/eda/java` receives 42 CSVs, 14 PNGs and a manifest. The [EDA report](../../reports/eda.md) explains the results. The [Python EDA guide](../python/eda.md) covers the Python export.

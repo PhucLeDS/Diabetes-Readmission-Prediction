@@ -9,7 +9,7 @@ Complete [Python Preparation](../python/preparation.md). Cleaned encounters, the
 ## Export
 
 ~~~bash
-java -Djava.awt.headless=true --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" analysis.AnalysisExport
+java "-Djava.awt.headless=true" --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" analysis.AnalysisExport
 ~~~
 
 `outputs/analysis/java` receives 29 CSVs, five PNGs and a manifest. The [Analysis report](../../reports/analysis.md) explains the results. The [Python Analysis guide](../python/analysis.md) covers the Python export.

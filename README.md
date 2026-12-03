@@ -99,7 +99,7 @@ PR-AUC summarizes precision and recall across thresholds. The threshold 0.395 is
 
 ## Run the workflow
 
-The [workflow guides](docs/README.md) list prerequisites, execution order and commands for each stage. A complete environment setup guide will be added in the setup step. The two raw input files must be supplied locally before running Preparation.
+Follow the [environment setup guide](docs/setup.md) to prepare Python and Java. The [workflow guides](docs/README.md) provide the execution order, data requirements and commands for each stage.
 
 ## Limits
 

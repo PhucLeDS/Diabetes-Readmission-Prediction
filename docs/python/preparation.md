@@ -4,11 +4,18 @@ Preparation reads the two source files, creates the cohort and exports split CSV
 
 ## Inputs
 
-Place the source files at `data/raw/diabetic_data.csv` and `data/raw/IDS_mapping.csv`. The notebooks use `config/preparation.json`, `config/target_mapping.json` and `config/split.json`. The loader checks the source contents and expected checksums.
+Download and extract the archive from the [UCI dataset page](https://archive.ics.uci.edu/dataset/296/diabetes-130-us-hospitals-for-years-1999-2008). Create `data/raw/` and place `diabetic_data.csv` and `IDS_mapping.csv` in it. The loader verifies their SHA-256 checksums:
+
+| File | SHA-256 |
+| --- | --- |
+| `diabetic_data.csv` | `0689e7ec031237dc63031b938805c48377748761a3b26acab621567afa24df97` |
+| `IDS_mapping.csv` | `f1bb82b471cb34649352597572c9b1fb00bd27f77b9f5a22a03dc3eb1039749e` |
+
+The notebooks use `config/preparation.json`, `config/target_mapping.json` and `config/split.json`.
 
 ## Run the notebooks
 
-Open each notebook in Jupyter or VS Code, select the project kernel and run every cell. Complete each notebook before running the next.
+Start JupyterLab from the repository root with `python -m jupyterlab`, or open the notebooks in VS Code. Select the project kernel and run every cell. Complete each notebook before running the next.
 
 1. [Data loading](../../notebooks/00_data_loading.ipynb) reads the source, checks its schema and describes the initial data.
 2. [Data preparation](../../notebooks/01_data_preparation.ipynb) creates the cleaned encounters, representative cohort, full prepared CSV and preparation audits.

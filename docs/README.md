@@ -2,7 +2,7 @@
 
 Use this page to find the input requirements and commands for each stage. The [project README](../README.md) introduces the study, results and limitations. The [reports](../reports/) explain the published findings.
 
-These commands assume an existing Python environment, Jupyter kernel, JDK, Maven and Weka installation. A complete environment setup guide is planned separately. Commands in the stage guides use Git Bash on Windows from the repository root. The Java guides explain the classpath for other platforms.
+Start with the [environment setup guide](setup.md) to prepare Python and Java. Commands in the stage guides use Git Bash on Windows from the repository root. The Java build guide also gives the Windows PowerShell classpath.
 
 Create the data/raw directory and supply diabetic_data.csv and IDS_mapping.csv before running Preparation. Generated data and outputs are local. The aggregate snapshots in reports/assets support reading the reports after cloning.
 
@@ -30,6 +30,7 @@ Before a Java stage, follow [Java build and classpath](java/README.md). Each sta
 | Location | Purpose |
 | --- | --- |
 | [Project README](../README.md) | Study, data, workflow overview, selected findings and limits. |
+| [Environment setup](setup.md) | Python dependencies, notebook kernel and Java prerequisites. |
 | [Python Preparation](python/preparation.md) | Notebook sequence, inputs and exported cohort and split files. |
 | [Python EDA](python/eda.md) | Python notebook and descriptive exports. |
 | [Python Analysis](python/analysis.md) | Python notebook and outcome comparison exports. |

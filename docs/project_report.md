@@ -9,7 +9,7 @@ Preparation, the Data Mining tables and their manifests, `final_dataset_manifest
 ## Generate the report
 
 ~~~bash
-java -Xmx1536m -Djava.awt.headless=true --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" shared.ProjectReport
+java -Xmx1536m "-Djava.awt.headless=true" --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" shared.ProjectReport
 ~~~
 
 Open `outputs/index.html`. The page uses `outputs/report.css`, tables and figures under `outputs`, and linked datasets under `data`. Use `--output-dir <directory>` for a separate destination on the same filesystem root. Add `--overwrite` after reviewing an intended replacement.
@@ -29,7 +29,7 @@ The verifier compares Python and Java tables and manifests, checks figures and l
 After [locking the model on Validation](java/model_training.md#compare-and-lock-validation), run:
 
 ~~~bash
-java -Xmx1536m -Djava.awt.headless=true --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" shared.ReportSupplement
+java -Xmx1536m "-Djava.awt.headless=true" --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" shared.ReportSupplement
 ~~~
 
 The command verifies the lock, fits its selected setting on Train and aggregates Validation predictions at the locked threshold. It also fits the optional clustering profiles for Train + Validation. The standard mining tables, locked selection, and Final Test outputs are unchanged. The command writes three CSVs below `outputs/report_supplement/` with the same relative paths as their counterparts in `reports/assets/tables/`.
