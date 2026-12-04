@@ -1,12 +1,15 @@
 package model;
 
+import benchmarking.Metrics;
 import com.google.gson.JsonObject;
 import data_mining.FinalDatasetExport;
 import java.io.IOException;
+import java.util.HashSet;
 import java.util.List;
 import shared.CsvTable;
 import shared.InputFiles;
 import shared.ReadmissionTarget;
+import shared.TableRows;
 
 /** Checks the Development manifest and the Validation evidence for a locked model. */
 public final class ValidationLock {
@@ -61,7 +64,25 @@ public final class ValidationLock {
     private static void verifyWinner(CsvTable table, JsonObject development, JsonObject lock, String model,
                                      String parameters, double threshold) throws IOException {
         var validation = development.getAsJsonObject("splits").getAsJsonObject("validation");
-        var rows = shared.TableRows.of(table);
+        var rows = TableRows.of(table);
+        var families = Trainer.models();
+        var seen = new HashSet<String>();
+        for (var row : rows) {
+            String family = row.text("model");
+            var settings = families.get(family);
+            if (settings == null || !seen.add(family)) {
+                throw new IOException("Unexpected or duplicate Validation model family: " + family);
+            }
+            if (settings.stream().noneMatch(candidate -> row.matches("parameters", candidate.params()))) {
+                throw new IOException("Unknown Validation setting for " + family + ": " + row.text("parameters"));
+            }
+            if (!Metrics.isAccuracyThreshold(row.number("threshold"))) {
+                throw new IOException("Validation threshold is outside the accuracy search grid for " + family + ".");
+            }
+        }
+        if (!seen.equals(families.keySet())) {
+            throw new IOException("Validation comparison must contain one result for each model family.");
+        }
         var winners = rows.stream().filter(row -> row.matches("selected", "True")).toList();
         if (winners.size() != 1) {
             throw new IOException("Validation comparison must have one selected model.");

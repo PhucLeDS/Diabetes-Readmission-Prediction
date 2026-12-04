@@ -41,7 +41,7 @@ No prior outpatient, emergency or inpatient visit is recorded for 51,784 patient
 
 Patients with both HbA1c and glucose results have a 55.69% readmission rate across 246 patients, but account for only 137/28,511 cases. Admission type code 6 contains 215/246 patients with both results. Within code 6, 215/4,516 have both. The lookup description for that code is `NULL`. [Laboratory documentation](reports/analysis.md)
 
-Validation selects RandomForest with 200 trees and minLeaf 100. After threshold 0.395 is locked and the classifier is refitted on Train + Validation, Final Test PR-AUC is 0.5588, recall is 91.49% and specificity is 20.82%. The model makes 11,786 alerts for 13,998 patients, including 6,569 false positives. [Model Evaluation](reports/model_evaluation.md)
+Validation selects RandomForest with 200 trees and `minLeaf=100` and locks a threshold of 0.560. After refitting on Train + Validation, Final Test PR-AUC is 0.5588, accuracy is 63.19%, recall is 32.13% and specificity is 84.53%. The model flags 3,115 of 13,998 patients, including 1,283 false positives. [Model Evaluation](reports/model_evaluation.md)
 
 ## Read the results
 
@@ -76,7 +76,7 @@ The two Test files represent the same patients and labels. Cluster values can di
 
 A readmission rate divides the cases in a group by the patients in that group. A group’s share of readmissions divides its cases by all cohort cases. Rule confidence uses antecedent matches as the denominator. Rule support uses all patients in the split. Model precision uses all alerts, recall uses all positive cases and specificity uses all negative cases.
 
-PR-AUC summarizes precision and recall across thresholds. The threshold 0.395 is selected by Validation F1. Counts and denominators should be considered with rates, especially in small groups.
+PR-AUC summarizes precision and recall across thresholds. Validation PR-AUC selects the model setting. Validation accuracy selects the decision threshold. Counts and denominators should be considered with rates, especially in small groups.
 
 ## Repository structure
 

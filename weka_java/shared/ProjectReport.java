@@ -135,7 +135,7 @@ public final class ProjectReport {
         sections.put("model-training", heading("Model Training", "Validation for selection · Final Test after refit")
                 + modelSelection(model) + modelFinding(evaluation)
                 + table("Validation comparison", "model_training/validation_results.csv", evaluation.validationResults(), "model", "parameters",
-                "rows", "threshold", "pr_auc", "roc_auc", "precision", "recall", "f1", "selected")
+                "rows", "threshold", "pr_auc", "roc_auc", "precision", "recall", "f1", "accuracy", "selected")
                 + table("Final Test results", "model_training/test_results.csv", evaluation.testResults())
                 + table("Final Test confusion matrix", "model_training/test_confusion_matrix.csv", evaluation.confusionMatrix())
                 + sources("model_training", "model_selection.json", "model_evaluation_manifest.json"));
@@ -186,7 +186,7 @@ public final class ProjectReport {
 
     private String modelSelection(JsonObject model) {
         return """
-                <p>Validation PR-AUC selected <strong>%s</strong>. Validation accuracy selected threshold <strong>%s</strong>.
+                <p id="model-selection-summary">Validation PR-AUC selected <strong>%s</strong>. Validation accuracy selected threshold <strong>%s</strong>.
                 The final classifier was refit on Train + Validation.</p>
                 """.formatted(escape(model.get("model").getAsString()), escape(model.get("threshold").getAsString()));
     }

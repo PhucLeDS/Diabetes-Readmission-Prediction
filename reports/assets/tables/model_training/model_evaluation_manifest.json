@@ -3,10 +3,10 @@
   "dataset": "readmission_final",
   "evaluation_file": "test_for_train_validation",
   "development_manifest_sha256": "7666d1ac75fca16a984a7985d4091a02d44f5be158a074d8052c4c038df0ceaa",
-  "final_manifest_sha256": "546e0b43a458897d66a027b2d3659948688ee73dc6f853c1dffeaefab07adde1",
-  "model_selection_sha256": "31cde940919eb8532fe8120098421949a4c6ffb4fa6f1f75c189df591a97ec0c",
-  "test_results_sha256": "67f501d25402dad14e8bf36e3e92444268b3d8653816907da2aacbc684c51ef6",
-  "test_confusion_matrix_sha256": "beec5463b0bf04a164ea02475a60fc03a9981d4a997e4b7fc03c210c3a359515",
+  "final_manifest_sha256": "24f60fe171ba921792839f41b45a77900e0f1f4375b8218bbd1b04b5f5322eb0",
+  "model_selection_sha256": "f81c75bc3f7a59d5000d8cfb1846588814ea07c8f0f387c87036e22421c78ea6",
+  "test_results_sha256": "8bc654def72fb1b602fba269839187e70155ef56463932ec9a9bac6b1895cf27",
+  "test_confusion_matrix_sha256": "2a89c29997880b644ddf2bf2382556ebaa632d2039c62232c592d176d46aff26",
   "validation_also_confirmed_rules": true,
   "full_cohort_eda_analysis_included_test": true
 }

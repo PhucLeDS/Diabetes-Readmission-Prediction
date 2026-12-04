@@ -15,7 +15,6 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Random;
 import model.DataLoader;
 import model.DataLoader.Development;
 import model.DataLoader.FinalPair;
@@ -25,14 +24,9 @@ import model.ValidationLock;
 import model.ValidationLock.Verified;
 import shared.ArtifactBundle;
 import shared.InputFiles;
-import shared.CsvTable;
 import shared.ProfileTable;
 import shared.ReadmissionTarget;
-import shared.TableRows;
-import weka.classifiers.Classifier;
 import weka.classifiers.Evaluation;
-import weka.classifiers.rules.ZeroR;
-import weka.core.Instance;
 import weka.core.Instances;
 
 /** Uses Validation to lock one classifier, then evaluates its refit on Final Test. */
@@ -45,7 +39,6 @@ public final class Benchmark {
     private static final String[] SCORE_COLUMNS = {"dataset", "split", "fit_scope", "rows", "positive_rows",
             "positive_class", "base_rate", "model", "parameters", "threshold",
             "pr_auc", "roc_auc", "precision", "recall", "f1", "accuracy", "brier"};
-    private static final String[] REPORT_ORDER = {"ZeroR", "J48", "RandomForest", "NaiveBayes", "Logistic", "LogitBoost"};
 
     public record Validation(List<Tuned> candidates, Tuned selected) {}
     public record Result(Scores scores, int[] confusion) {}
@@ -72,7 +65,8 @@ public final class Benchmark {
         Path root = projectRoot.toAbsolutePath().normalize();
         if (Files.exists(root.resolve(REPORT))) {
             var published = EvaluationRelease.verify(root);
-            report(DataLoader.loadDevelopment(root), DataLoader.loadFinal(root), published.validationResults(),
+            BenchmarkReport.print(System.out, DataLoader.loadDevelopment(root), DataLoader.loadFinal(root),
+                    published.validationResults(),
                     published.modelSelection().get("model").getAsString());
             return root.resolve(REPORT);
         }
@@ -85,10 +79,12 @@ public final class Benchmark {
             FinalDatasetExport.exportFinal(root);
         }
         FinalPair finalData = DataLoader.loadFinal(root);
-        Result result = evaluate(selected.candidate(), selected.threshold(), finalData);
+        Evaluation predictions = predictFinal(selected.candidate(), finalData);
+        Result result = scoreFinal(predictions, finalData.pos(), selected.threshold());
         publishTest(root, selected.developmentSha256(), selected, finalData, result);
         EvaluationRelease.verify(root);
-        report(DataLoader.loadDevelopment(root), finalData, selected.validationResults(), selected.candidate().model());
+        BenchmarkReport.print(System.out, DataLoader.loadDevelopment(root), finalData, selected.validationResults(),
+                selected.candidate().model(), new BenchmarkReport.FinalPredictions(selected.candidate(), predictions));
         return root.resolve(REPORT);
     }
 
@@ -106,6 +102,10 @@ public final class Benchmark {
     }
 
     public static Result evaluate(Candidate candidate, double threshold, FinalPair data) throws Exception {
+        return scoreFinal(predictFinal(candidate, data), data.pos(), threshold);
+    }
+
+    private static Evaluation predictFinal(Candidate candidate, FinalPair data) throws Exception {
         System.err.printf("[Final Test] %s %s%n", candidate.model(), candidate.params());
         long start = System.nanoTime();
         var fitted = Trainer.trainWithData(candidate, data.trainVal());
@@ -115,105 +115,11 @@ public final class Benchmark {
         ExplorerConsole.printEvaluation(System.out, fitted.classifier(),
                 Metrics.forExplorer(fitted.trainingData(), data.test(), predictions),
                 Duration.ofNanos(built - start), Duration.ofNanos(tested - built));
-        return new Result(Metrics.score(predictions, data.pos(), threshold),
-                Metrics.confusion(predictions, data.pos(), threshold));
+        return predictions;
     }
 
-    /**
-     * Prints Weka blocks for ZeroR and every model family at its Validation setting and threshold:
-     * Training and 10-fold CV on Development Train, Test fitted on Train + Validation. The derived
-     * features were fitted or confirmed on these rows, so the CV figures are somewhat optimistic. Writes nothing.
-     */
-    public static void report(Development development, FinalPair finalData, CsvTable validationResults,
-            String selected) throws Exception {
-        Instances train = development.train();
-        int pos = development.pos();
-        var summary = new ArrayList<String>();
-        for (String name : REPORT_ORDER) {
-            String params = "none";
-            double threshold = 0;
-            Candidate candidate;
-            if (name.equals("ZeroR")) {
-                candidate = new Candidate(name, params, ZeroR::new, false, false);
-            } else {
-                var row = TableRows.of(validationResults).stream()
-                        .filter(r -> r.matches("model", name)).findFirst().orElseThrow();
-                params = row.text("parameters");
-                threshold = row.number("threshold");
-                candidate = Trainer.find(name, params).orElseThrow();
-            }
-            System.out.println("==================== " + name + " " + params + " (threshold " + threshold + ") ====================");
-            print("Training data using " + name + "\nEvaluation results:",
-                    evaluated(Trainer.train(candidate, train), train, train, threshold, pos), pos);
-            print("10-fold cross validation evaluation results:", crossValidated(candidate, train, threshold, pos), pos);
-            var test = evaluated(Trainer.train(candidate, finalData.trainVal()),
-                    finalData.trainVal(), finalData.test(), threshold, pos);
-            print("Test data evaluation results, fitted on Train + Validation:", test, pos);
-            summary.add(String.format(Locale.ROOT, "%-13s %-24s %9.3f %7.2f%% %6.3f %6.3f %6.3f %6.3f %s",
-                    name, params, threshold, test.decided().pctCorrect(), test.scored().areaUnderROC(pos),
-                    test.scored().areaUnderPRC(pos), test.decided().precision(pos), test.decided().recall(pos),
-                    name.equals(selected) ? "<-- selected" : ""));
-        }
-        System.out.println("==================== Summary (Test, fitted on Train + Validation) ====================");
-        System.out.println(String.format("%-13s %-24s %9s %8s %6s %6s %6s %6s",
-                "model", "setting", "threshold", "accuracy", "roc", "pr", "prec", "recall"));
-        summary.forEach(System.out::println);
-    }
-
-    /** One set of predictions seen twice: as decisions at the threshold and as probabilities. */
-    public record Views(Evaluation decided, Evaluation scored) {}
-
-    /** Scores a fitted model once. A row is positive when p >= threshold; threshold 0 keeps the probabilities. */
-    public static Views evaluated(Classifier fitted, Instances priors, Instances data, double threshold, int pos)
-            throws Exception {
-        var views = new Views(new Evaluation(priors), new Evaluation(priors));
-        record(views, fitted, data, threshold, pos);
-        return views;
-    }
-
-    /** The folds of Weka's crossValidateModel with seed 1, fitting each fold once through Trainer. */
-    public static Views crossValidated(Candidate candidate, Instances train, double threshold, int pos)
-            throws Exception {
-        var random = new Random(1);
-        var data = new Instances(train);
-        data.randomize(random);
-        data.stratify(10);
-        var views = new Views(new Evaluation(train), new Evaluation(train));
-        for (int fold = 0; fold < 10; fold++) {
-            Instances fit = data.trainCV(10, fold, random);
-            views.decided().setPriors(fit);
-            views.scored().setPriors(fit);
-            record(views, Trainer.train(candidate, fit), data.testCV(10, fold), threshold, pos);
-        }
-        return views;
-    }
-
-    private static void record(Views views, Classifier fitted, Instances data, double threshold, int pos)
-            throws Exception {
-        for (Instance row : data) {
-            var unlabelled = (Instance) row.copy();
-            unlabelled.setDataset(data);
-            unlabelled.setClassMissing();
-            double[] p = fitted.distributionForInstance(unlabelled);
-            views.scored().evaluateModelOnceAndRecordPrediction(p.clone(), row);
-            double[] decision = p.clone();
-            if (threshold > 0) {
-                decision = new double[p.length];
-                decision[p[pos] >= threshold ? pos : 1 - pos] = 1;
-            }
-            views.decided().evaluateModelOnceAndRecordPrediction(decision, row);
-        }
-    }
-
-    private static void print(String title, Views views, int pos) throws Exception {
-        Evaluation decided = views.decided();
-        System.out.println(title + "\n");
-        System.out.println(decided.toSummaryString());
-        System.out.println(decided.toClassDetailsString("=== Detailed Accuracy By Class ===\n"));
-        System.out.println(decided.toMatrixString("=== Confusion Matrix ===\n"));
-        System.out.printf(Locale.ROOT, "Positive class from probabilities: ROC area %.3f, PRC area %.3f%n"
-                + "(the ROC/PRC columns above come from the decisions at the threshold; quote this line)%n%n",
-                views.scored().areaUnderROC(pos), views.scored().areaUnderPRC(pos));
+    private static Result scoreFinal(Evaluation predictions, int pos, double threshold) {
+        return new Result(Metrics.score(predictions, pos, threshold), Metrics.confusion(predictions, pos, threshold));
     }
 
     private static void lock(Path root, Development data, Validation validation) throws IOException {

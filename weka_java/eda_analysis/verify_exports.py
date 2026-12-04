@@ -30,6 +30,7 @@ DISCRETIZATION_TABLES = {
 RULE_FLAGS = tuple(f"rule_{i:02d}" for i in range(1, 6))
 REPORT_FINDINGS = {
     "validation-bin-readmission": "discretization",
+    "model-selection-summary": "model-training",
     "final-test-summary": "model-training",
 }
 
@@ -432,10 +433,19 @@ def verify_model_tables(parser, repo):
     verify_digest(repo / f"{folder}/model_selection.json", evaluation["model_selection_sha256"])
     verify_digest(repo / "outputs/data_mining/final_dataset_manifest.json", evaluation["final_manifest_sha256"])
     model = load_json(repo, f"{folder}/model_selection.json")
+    metrics = {"validation_pr_auc": "Validation PR-AUC", "validation_accuracy": "Validation accuracy"}
+    expected_selection = (
+        f"{metrics[model['model_selection_metric']]} selected {model['model']}. "
+        f"{metrics[model['threshold_selection_metric']]} selected threshold {model['threshold']}. "
+        "The final classifier was refit on Train + Validation."
+    )
+    check(parser.findings.get("model-selection-summary") == expected_selection,
+          "Model selection summary differs from the Validation lock")
     verified_records = {}
     for caption, filename, digest, columns in (
         ("Validation comparison", "validation_results.csv", model["validation_results_sha256"],
-         ["model", "parameters", "rows", "threshold", "pr_auc", "roc_auc", "precision", "recall", "f1", "selected"]),
+         ["model", "parameters", "rows", "threshold", "pr_auc", "roc_auc", "precision", "recall", "f1", "accuracy",
+          "selected"]),
         ("Final Test results", "test_results.csv", evaluation["test_results_sha256"], None),
         ("Final Test confusion matrix", "test_confusion_matrix.csv", evaluation["test_confusion_matrix_sha256"], None),
     ):
