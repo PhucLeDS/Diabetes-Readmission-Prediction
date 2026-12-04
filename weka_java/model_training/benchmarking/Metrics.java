@@ -14,6 +14,10 @@ import weka.core.Instances;
  */
 public final class Metrics {
 
+    private static final int FIRST_ACCURACY_STEP = 10;
+    private static final int LAST_ACCURACY_STEP = 189;
+    private static final double ACCURACY_STEPS_PER_UNIT = 200.0;
+
     /** Scores on one split. */
     public record Scores(double accuracy, double roc, double pr, double prec, double rec, double f1, double brier) {}
 
@@ -104,12 +108,19 @@ public final class Metrics {
         return sum / ev.predictions().size();
     }
 
+    /** Whether this value is one of the thresholds searched on Validation. */
+    public static boolean isAccuracyThreshold(double threshold) {
+        long step = Math.round(threshold * ACCURACY_STEPS_PER_UNIT);
+        return step >= FIRST_ACCURACY_STEP && step <= LAST_ACCURACY_STEP
+                && threshold == step / ACCURACY_STEPS_PER_UNIT;
+    }
+
     /** Threshold (0.05 to 0.945 in steps of 0.005) with the highest accuracy on the given predictions. */
     public static double bestAccuracyThreshold(Evaluation ev, int pos) {
         double bestT = 0.5;
         int bestCorrect = -1;
-        for (int i = 10; i < 190; i++) {
-            double t = i / 200.0;
+        for (int i = FIRST_ACCURACY_STEP; i <= LAST_ACCURACY_STEP; i++) {
+            double t = i / ACCURACY_STEPS_PER_UNIT;
             int[] c = confusion(ev, pos, t);
             int correct = c[0] + c[3];
             if (correct > bestCorrect) { bestCorrect = correct; bestT = t; }

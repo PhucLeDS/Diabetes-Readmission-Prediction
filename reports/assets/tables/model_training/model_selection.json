@@ -1,13 +1,13 @@
 {
   "model": "RandomForest",
   "parameters": "trees\u003d200;minLeaf\u003d100",
-  "threshold": 0.395,
+  "threshold": 0.56,
   "model_selection_metric": "validation_pr_auc",
-  "threshold_selection_metric": "validation_f1",
+  "threshold_selection_metric": "validation_accuracy",
   "validation_pr_auc": 0.551733765165042,
-  "validation_f1": 0.6002859185132238,
+  "validation_f1": 0.4021347180152892,
   "development_manifest_sha256": "7666d1ac75fca16a984a7985d4091a02d44f5be158a074d8052c4c038df0ceaa",
-  "validation_results_sha256": "ba10b8e78c8d8041d000f7baba8cdaf84f38b32d24a12ddd18736dde4e2a65ac",
+  "validation_results_sha256": "60eee35ff646082f51d44b0a3d332dad267c96563e64c7087f845f8f0b6a1a59",
   "positive_class": "readmitted",
   "validation_also_confirmed_rules": true,
   "full_cohort_eda_analysis_included_test": true

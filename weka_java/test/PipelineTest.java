@@ -283,6 +283,9 @@ public class PipelineTest {
         for (String model : List.of("ZeroR", "J48", "RandomForest", "NaiveBayes", "Logistic", "LogitBoost")) {
             check(text.contains("Training data using " + model), "report covers " + model);
         }
+        check(text.contains("ZeroR none (Weka default)"), "ZeroR heading names the Weka decision rule");
+        check(text.lines().anyMatch(line -> line.startsWith("ZeroR ") && line.contains("none")
+                && line.contains("default")), "ZeroR summary names the default decision");
         check(text.contains("<-- selected"), "summary marks the selected model");
     }
 

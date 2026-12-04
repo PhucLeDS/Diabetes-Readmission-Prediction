@@ -55,7 +55,8 @@ public final class BenchmarkReport {
             String params = "none";
             double threshold = 0;
             Candidate candidate;
-            if (name.equals("ZeroR")) {
+            boolean usesWekaDefault = name.equals("ZeroR");
+            if (usesWekaDefault) {
                 candidate = new Candidate(name, params, ZeroR::new, false, false);
             } else {
                 var row = rowsByModel.get(name);
@@ -67,7 +68,8 @@ public final class BenchmarkReport {
                 candidate = Trainer.find(name, params).orElseThrow();
             }
 
-            out.println("==================== " + name + " " + params + " (threshold " + threshold + ") ====================");
+            String thresholdLabel = usesWekaDefault ? "Weka default" : "threshold " + threshold;
+            out.println("==================== " + name + " " + params + " (" + thresholdLabel + ") ====================");
             printStatistics(out, "Training data using " + name + "\nEvaluation results:",
                     evaluated(Trainer.train(candidate, train), train, train, threshold, pos), pos);
             printStatistics(out, "10-fold cross validation evaluation results:",
@@ -81,8 +83,9 @@ public final class BenchmarkReport {
             }
             Views test = evaluated(predictions, finalData.trainVal(), finalData.test(), threshold, pos);
             printStatistics(out, "Test data evaluation results, fitted on Train + Validation:", test, pos);
-            summary.add(String.format(Locale.ROOT, "%-13s %-24s %9.3f %7.2f%% %6.3f %6.3f %6.3f %6.3f %s",
-                    name, params, threshold, test.decided().pctCorrect(), test.scored().areaUnderROC(pos),
+            String thresholdCell = usesWekaDefault ? "default" : String.format(Locale.ROOT, "%.3f", threshold);
+            summary.add(String.format(Locale.ROOT, "%-13s %-24s %9s %7.2f%% %6.3f %6.3f %6.3f %6.3f %s",
+                    name, params, thresholdCell, test.decided().pctCorrect(), test.scored().areaUnderROC(pos),
                     test.scored().areaUnderPRC(pos), test.decided().precision(pos), test.decided().recall(pos),
                     name.equals(selected) ? "<-- selected" : ""));
         }
