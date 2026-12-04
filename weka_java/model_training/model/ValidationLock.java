@@ -33,7 +33,7 @@ public final class ValidationLock {
                 || !ReadmissionTarget.POSITIVE.equals(lock.get("positive_class").getAsString())
                 || !hasExpectedScope(lock)
                 || !"validation_pr_auc".equals(lock.get("model_selection_metric").getAsString())
-                || !"validation_f1".equals(lock.get("threshold_selection_metric").getAsString())
+                || !"validation_accuracy".equals(lock.get("threshold_selection_metric").getAsString())
                 || !Double.isFinite(threshold) || threshold <= 0 || threshold >= 1) {
             throw new IOException("Model selection or Validation comparison differs from its lock.");
         }
@@ -42,9 +42,8 @@ public final class ValidationLock {
         String parameters = lock.get("parameters").getAsString();
         var table = CsvTable.parse(InputFiles.text(comparison), VALIDATION_RESULTS);
         verifyWinner(table, development, lock, model, parameters, threshold);
-        var candidate = Trainer.models().getOrDefault(model, List.of()).stream()
-                .filter(option -> option.params().equals(parameters))
-                .findFirst().orElseThrow(() -> new IOException("Locked model setting is unavailable: " + model + " " + parameters));
+        var candidate = Trainer.find(model, parameters)
+                .orElseThrow(() -> new IOException("Locked model setting is unavailable: " + model + " " + parameters));
         return new Verified(development, developmentSha, candidate, threshold, InputFiles.sha256(lockBytes), lock, table);
     }
 

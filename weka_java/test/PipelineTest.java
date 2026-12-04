@@ -1,6 +1,8 @@
 package test;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -24,6 +26,7 @@ import model.DataLoader.FinalPair;
 import model.Encoder;
 import model.Trainer;
 import model.Trainer.Candidate;
+import shared.CsvTable;
 import weka.classifiers.AbstractClassifier;
 import weka.classifiers.Classifier;
 import weka.classifiers.Evaluation;
@@ -53,7 +56,7 @@ public class PipelineTest {
         tmp = Files.createTempDirectory("weka_model_training_test");
         Map<String, Check> tests = new LinkedHashMap<>();
         tests.put("metrics: known confusion, accuracy, precision, recall, F1, Brier, ROC", PipelineTest::metricsKnownValues);
-        tests.put("metrics: best-F1 threshold is the expected one", PipelineTest::bestThreshold);
+        tests.put("metrics: best-accuracy threshold is the expected one", PipelineTest::bestThreshold);
         tests.put("metrics: F1 is 0 when nothing is predicted positive", PipelineTest::f1ZeroWhenNoPositives);
         tests.put("load: reads the four files and finds the positive label", PipelineTest::loadReadsFiles);
         tests.put("load: unknown positive label is rejected", PipelineTest::loadRejectsUnknownPositive);
@@ -67,6 +70,7 @@ public class PipelineTest {
         tests.put("tune: keeps the setting with the best validation PR-AUC", PipelineTest::tuneKeepsBestPr);
         tests.put("evaluate: uses only train_validation and the holdout", PipelineTest::evaluateUsesOnlyFinalPair);
         tests.put("benchmark: selects one Validation winner across all model families", PipelineTest::benchmarkEndToEnd);
+        tests.put("report: prints all six models and agrees with the Test result", PipelineTest::reportAllModels);
 
         int failed = 0;
         for (Map.Entry<String, Check> t : tests.entrySet()) {
@@ -110,8 +114,8 @@ public class PipelineTest {
     }
 
     static void bestThreshold() throws Exception {
-        // F1 peaks (6/7) when the 4 highest are positive: first threshold above 0.2 is 0.205
-        close(Metrics.bestF1Threshold(knownPredictions(), 1), 0.205, "best threshold");
+        // 5 of 6 rows are right when the 4 highest are positive: first threshold above 0.2 is 0.205
+        close(Metrics.bestAccuracyThreshold(knownPredictions(), 1), 0.205, "best threshold");
     }
 
     static void f1ZeroWhenNoPositives() {
@@ -243,6 +247,44 @@ public class PipelineTest {
         double bestPr = validation.candidates().stream().mapToDouble(candidate -> candidate.val().pr()).max().orElseThrow();
         close(validation.selected().val().pr(), bestPr, "selected the best Validation PR-AUC across families");
         check(validation.selected().threshold() > 0 && validation.selected().threshold() < 1, "locked threshold is valid");
+    }
+
+    static void reportAllModels() throws Exception {
+        Data full = DataLoader.load(dataset("T12_REPORT"), POS);
+        var validation = Benchmark.tune(development(full));
+        FinalPair finalPair = new FinalPair(full.trainVal(), full.test(), full.pos(), "synthetic");
+        var rows = validation.candidates().stream()
+                .map(t -> List.of(t.cand().model(), t.cand().params(), Double.toString(t.threshold()))).toList();
+        var table = new CsvTable(List.of("model", "parameters", "threshold"), rows);
+
+        Tuned winner = validation.selected();
+        Evaluation shown = Benchmark.evaluated(Trainer.train(winner.cand(), full.trainVal()),
+                full.trainVal(), full.test(), winner.threshold(), full.pos()).decided();
+        int[] published = Benchmark.evaluate(winner.cand(), winner.threshold(), finalPair).confusion();
+        check(shown.numTruePositives(full.pos()) == published[0] && shown.numFalsePositives(full.pos()) == published[1],
+                "console decisions equal the Test confusion matrix");
+
+        Candidate bayes = Trainer.models().get("NaiveBayes").getFirst();
+        Evaluation ours = Benchmark.crossValidated(bayes, full.train(), 0, full.pos()).scored();
+        Evaluation weka = new Evaluation(full.train());
+        weka.crossValidateModel(Trainer.train(bayes, full.train()), full.train(), 10, new Random(1));
+        close(ours.pctCorrect(), weka.pctCorrect(), "cross-validation accuracy equals Weka's");
+        close(ours.areaUnderPRC(full.pos()), weka.areaUnderPRC(full.pos()), "cross-validation PR-AUC equals Weka's");
+        close(ours.relativeAbsoluteError(), weka.relativeAbsoluteError(), "cross-validation relative error equals Weka's");
+
+        var console = System.out;
+        var captured = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(captured, true));
+        try {
+            Benchmark.report(development(full), finalPair, table, winner.cand().model());
+        } finally {
+            System.setOut(console);
+        }
+        String text = captured.toString();
+        for (String model : List.of("ZeroR", "J48", "RandomForest", "NaiveBayes", "Logistic", "LogitBoost")) {
+            check(text.contains("Training data using " + model), "report covers " + model);
+        }
+        check(text.contains("<-- selected"), "summary marks the selected model");
     }
 
     private static Development development(Data data) {

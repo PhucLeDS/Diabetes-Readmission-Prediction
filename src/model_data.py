@@ -108,7 +108,7 @@ def _verify_validation_lock(root: Path, final: dict) -> None:
         or final["schemas"]["train"] != dev["schemas"]["train"]
         or lock["positive_class"] != "readmitted"
         or lock["model_selection_metric"] != "validation_pr_auc"
-        or lock["threshold_selection_metric"] != "validation_f1"
+        or lock["threshold_selection_metric"] != "validation_accuracy"
         or not 0 < lock["threshold"] < 1
     ):
         raise ValueError("Final release does not match the locked Development release.")

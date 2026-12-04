@@ -20,7 +20,7 @@ public final class Tuner {
     /**
      * Train every setting of one model on train, keep the one with the best validation PR-AUC
      * for Any Readmission, then pick the threshold with the best
-     * validation F1. Test data is never touched here.
+     * validation accuracy. Test data is never touched here.
      */
     public static Tuned tune(Development d, List<Candidate> grid) throws Exception {
         Tuned best = null;
@@ -34,7 +34,7 @@ public final class Tuner {
             ExplorerConsole.printEvaluation(System.out, fitted.classifier(),
                     Metrics.forExplorer(fitted.trainingData(), d.val(), ev),
                     Duration.ofNanos(built - start), Duration.ofNanos(tested - built));
-            double threshold = Metrics.bestF1Threshold(ev, d.pos());
+            double threshold = Metrics.bestAccuracyThreshold(ev, d.pos());
             Scores s = Metrics.score(ev, d.pos(), threshold);
             if (Double.isFinite(s.pr()) && (best == null || s.pr() > best.val().pr())) {
                 best = new Tuned(c, threshold, s);

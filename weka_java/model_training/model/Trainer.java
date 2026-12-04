@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 import weka.classifiers.Classifier;
@@ -78,6 +79,11 @@ public final class Trainer {
         }
         m.put("LogitBoost", lb);
         return m;
+    }
+
+    /** The listed setting with this model name and parameter text, if there is one. */
+    public static Optional<Candidate> find(String model, String params) {
+        return models().getOrDefault(model, List.of()).stream().filter(c -> c.params().equals(params)).findFirst();
     }
 
     /** Fit one setting on the training split. Class balancing, if on, reweights a copy of train only. */

@@ -39,7 +39,7 @@ class MetricsTest {
         assertThrows(IllegalArgumentException.class, () -> Metrics.confusion(unchecked, 1, 0.5));
         assertThrows(IllegalArgumentException.class, () -> Metrics.score(unchecked, 1, 0.5));
         assertThrows(IllegalArgumentException.class, () -> Metrics.brier(unchecked, 1));
-        assertThrows(IllegalArgumentException.class, () -> Metrics.bestF1Threshold(unchecked, 1));
+        assertThrows(IllegalArgumentException.class, () -> Metrics.bestAccuracyThreshold(unchecked, 1));
 
         data.deleteWithMissingClass();
         var verified = Metrics.predict(model, data);
