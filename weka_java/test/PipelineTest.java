@@ -15,6 +15,7 @@ import java.util.Random;
 import java.util.stream.Stream;
 
 import benchmarking.Benchmark;
+import benchmarking.BenchmarkReport;
 import benchmarking.Metrics;
 import benchmarking.Metrics.Scores;
 import benchmarking.Tuner;
@@ -258,27 +259,25 @@ public class PipelineTest {
         var table = new CsvTable(List.of("model", "parameters", "threshold"), rows);
 
         Tuned winner = validation.selected();
-        Evaluation shown = Benchmark.evaluated(Trainer.train(winner.cand(), full.trainVal()),
+        Evaluation shown = BenchmarkReport.evaluated(Trainer.train(winner.cand(), full.trainVal()),
                 full.trainVal(), full.test(), winner.threshold(), full.pos()).decided();
         int[] published = Benchmark.evaluate(winner.cand(), winner.threshold(), finalPair).confusion();
-        check(shown.numTruePositives(full.pos()) == published[0] && shown.numFalsePositives(full.pos()) == published[1],
+        check(shown.numTruePositives(full.pos()) == published[0] && shown.numFalsePositives(full.pos()) == published[1]
+                        && shown.numFalseNegatives(full.pos()) == published[2]
+                        && shown.numTrueNegatives(full.pos()) == published[3],
                 "console decisions equal the Test confusion matrix");
 
         Candidate bayes = Trainer.models().get("NaiveBayes").getFirst();
-        Evaluation ours = Benchmark.crossValidated(bayes, full.train(), 0, full.pos()).scored();
+        Evaluation ours = BenchmarkReport.crossValidated(bayes, full.train(), 0, full.pos()).scored();
         Evaluation weka = new Evaluation(full.train());
         weka.crossValidateModel(Trainer.train(bayes, full.train()), full.train(), 10, new Random(1));
         close(ours.pctCorrect(), weka.pctCorrect(), "cross-validation accuracy equals Weka's");
         close(ours.areaUnderPRC(full.pos()), weka.areaUnderPRC(full.pos()), "cross-validation PR-AUC equals Weka's");
         close(ours.relativeAbsoluteError(), weka.relativeAbsoluteError(), "cross-validation relative error equals Weka's");
 
-        var console = System.out;
         var captured = new ByteArrayOutputStream();
-        System.setOut(new PrintStream(captured, true));
-        try {
-            Benchmark.report(development(full), finalPair, table, winner.cand().model());
-        } finally {
-            System.setOut(console);
+        try (var out = new PrintStream(captured, true)) {
+            BenchmarkReport.print(out, development(full), finalPair, table, winner.cand().model());
         }
         String text = captured.toString();
         for (String model : List.of("ZeroR", "J48", "RandomForest", "NaiveBayes", "Logistic", "LogitBoost")) {

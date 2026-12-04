@@ -19,7 +19,11 @@ final class ExplorerConsole {
         out.print("=== Evaluation on test set ===\n");
         out.printf("%nTime taken to test model on supplied test set: %s seconds%n%n",
                 Utils.doubleToString(testTime.toNanos() / 1_000_000_000.0, 2));
-        out.println(evaluation.toSummaryString(false));
+        printStatistics(out, evaluation, true);
+    }
+
+    static void printStatistics(PrintStream out, Evaluation evaluation, boolean summaryHeading) throws Exception {
+        out.println(summaryHeading ? evaluation.toSummaryString(false) : evaluation.toSummaryString());
         out.println(evaluation.toClassDetailsString());
         out.println(evaluation.toMatrixString());
     }
