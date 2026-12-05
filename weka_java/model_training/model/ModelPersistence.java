@@ -32,9 +32,11 @@ public final class ModelPersistence {
 
     public record Loaded(Classifier classifier, Instances header, Settings settings) {}
 
+    public record ReleaseEvidence(String validationLockSha256, String finalManifestSha256) {}
+
     private record Metadata(int formatVersion, Settings settings, String positiveClass, String classAttribute,
                             String fitScope, String wekaVersion, String javaVersion,
-                            String trainSha256, String modelSha256) {}
+                            String trainSha256, String modelSha256, ReleaseEvidence release) {}
 
     private ModelPersistence() {}
 
@@ -61,13 +63,19 @@ public final class ModelPersistence {
     public static Map<Path, byte[]> artifacts(Path model, Classifier classifier, Instances training,
                                                Settings settings, String fitScope, String trainSha256)
             throws Exception {
+        return artifacts(model, classifier, training, settings, fitScope, trainSha256, null);
+    }
+
+    public static Map<Path, byte[]> artifacts(Path model, Classifier classifier, Instances training,
+                                               Settings settings, String fitScope, String trainSha256,
+                                               ReleaseEvidence release) throws Exception {
         requireReadmissionClass(training);
         var output = new ByteArrayOutputStream();
         SerializationHelper.writeAll(output, new Object[]{classifier, new Instances(training, 0)});
         byte[] binary = output.toByteArray();
         var metadata = new Metadata(FORMAT_VERSION, settings, ReadmissionTarget.POSITIVE,
                 ReadmissionTarget.COLUMN, fitScope, Version.VERSION, Runtime.version().toString(),
-                trainSha256, InputFiles.sha256(binary));
+                trainSha256, InputFiles.sha256(binary), release);
         var artifacts = new LinkedHashMap<Path, byte[]>();
         artifacts.put(model, binary);
         artifacts.put(metadataPath(model), (JSON.toJson(metadata) + "\n").getBytes(StandardCharsets.UTF_8));
@@ -75,11 +83,15 @@ public final class ModelPersistence {
     }
 
     public static Loaded load(Path model, InputFiles inputs) throws Exception {
+        return decode(model, inputs.read(model.toString()), inputs.read(metadataPath(model).toString()));
+    }
+
+    /** Reads the same binary and metadata format from disk or before publication. */
+    public static Loaded decode(Path model, byte[] binary, byte[] metadataBytes) throws Exception {
         Path sidecar = metadataPath(model);
         Metadata metadata;
         try {
-            byte[] content = inputs.read(sidecar.toString());
-            var json = InputFiles.json(content);
+            var json = InputFiles.json(metadataBytes);
             var settings = json.getAsJsonObject("settings");
             if (settings == null || !settings.has("threshold") || settings.get("threshold").isJsonNull()) {
                 throw new IOException("Missing decision threshold in model metadata: " + sidecar);
@@ -96,7 +108,6 @@ public final class ModelPersistence {
                 || Trainer.find(metadata.settings().algorithm(), metadata.settings().parameters()).isEmpty()) {
             throw new IOException("Unsupported model metadata: " + sidecar);
         }
-        byte[] binary = inputs.read(model.toString());
         if (!InputFiles.sha256(binary).equals(metadata.modelSha256())) {
             throw new IOException("Model binary checksum mismatch: " + model);
         }
