@@ -1,6 +1,5 @@
 package benchmarking;
 
-import data_mining.FinalDatasetExport;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -10,10 +9,8 @@ import java.util.Locale;
 import model.DataLoader;
 import model.ModelPersistence;
 import model.Trainer;
-import model.ValidationLock;
 import shared.ArffFiles;
 import shared.ArtifactBundle;
-import shared.InputFiles;
 import shared.ProfileTable;
 import shared.TableRows;
 import weka.classifiers.Evaluation;
@@ -40,19 +37,11 @@ public final class LockedModelExport {
     }
 
     private static void export(Path root, boolean overwrite) throws Exception {
-        var inputs = new InputFiles(root);
-        var validation = ValidationLock.verify(inputs);
-        byte[] finalManifest = inputs.read(FinalDatasetExport.FINAL_MANIFEST);
-        String finalDigest = InputFiles.sha256(finalManifest);
-        var data = DataLoader.loadFinal(root);
-        if (!finalDigest.equals(data.manifestSha256())) {
-            throw new IOException("Final dataset manifest changed while loading the release.");
-        }
-        var splits = InputFiles.json(finalManifest).getAsJsonObject("splits");
-        String trainDigest = verifyArff(inputs, splits.getAsJsonObject(EvaluationRelease.FIT_SCOPE)
-                .getAsJsonObject("arff"));
-        verifyArff(inputs, splits.getAsJsonObject(EvaluationRelease.EVALUATION_SPLIT).getAsJsonObject("arff"));
-        var evidence = new ModelPersistence.ReleaseEvidence(validation.sha256(), finalDigest);
+        var release = DataLoader.loadFinalRelease(root);
+        var data = release.data();
+        var validation = release.validation();
+        String trainDigest = release.trainSha256();
+        var evidence = new ModelPersistence.ReleaseEvidence(validation.sha256(), data.manifestSha256());
         var artifacts = new LinkedHashMap<Path, byte[]>();
         var table = new ProfileTable("model", "parameters", "threshold", "binary", "test_rows",
                 "max_probability_delta", "accuracy", "pr_auc", "roc_auc", "precision", "recall", "f1",
@@ -90,19 +79,9 @@ public final class LockedModelExport {
         }
         Path summary = root.resolve(VERIFICATION);
         artifacts.put(summary, table.csv().toCsv().getBytes(StandardCharsets.UTF_8));
-        inputs.requireSeparateOutputs(artifacts.keySet());
-        inputs.verifyUnchanged();
+        release.verifyBeforePublishing(artifacts.keySet());
         ArtifactBundle.writeFiles(artifacts, overwrite);
         System.out.println("Export verification: " + summary);
-    }
-
-    private static String verifyArff(InputFiles files, com.google.gson.JsonObject artifact) throws IOException {
-        String path = artifact.get("path").getAsString();
-        String actual = InputFiles.sha256(files.read(path));
-        if (!actual.equals(artifact.get("sha256").getAsString())) {
-            throw new IOException("ARFF differs from the Final dataset release: " + path);
-        }
-        return actual;
     }
 
     private static double verifyPredictions(Evaluation before, Evaluation after, int pos, double threshold, Path model)

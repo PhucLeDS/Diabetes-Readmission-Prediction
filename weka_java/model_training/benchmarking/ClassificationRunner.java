@@ -70,12 +70,23 @@ public final class ClassificationRunner {
         Path model = directory.resolve(name);
         Path predictionsPath = directory.resolve(name.replace(".model", "-predictions.csv"));
         var inputs = new InputFiles(Path.of("."));
+        requireArffFile(trainPath);
+        requireArffFile(testPath);
+        if (Files.isSameFile(trainPath, testPath)) {
+            throw new IOException("Train and Test must be different files: " + trainPath + " and " + testPath);
+        }
         Instances train = readArff(inputs, trainPath);
         Instances test = readArff(inputs, testPath);
         int positive = ModelPersistence.requireReadmissionClass(train);
         ArffFiles.requireSameHeader(train, test, testPath.toString());
         requireKnownClass(train, trainPath);
         requireKnownClass(test, testPath);
+        for (int index = 0; index < test.numInstances(); index++) {
+            if (test.instance(index).weight() != 1.0) {
+                throw new IllegalArgumentException("Test rows must have weight 1 for patient-level evaluation. "
+                        + "Found weight " + test.instance(index).weight() + " at row " + (index + 1) + " in " + testPath);
+            }
+        }
         inputs.requireSeparateOutputs(
                 Set.of(model, ModelPersistence.metadataPath(model), predictionsPath));
 
@@ -119,6 +130,7 @@ public final class ClassificationRunner {
         Path model = path(options, "model");
         Path dataPath = path(options, "input");
         var fit = ModelPersistence.load(model, inputs);
+        requireArffFile(dataPath);
         Instances data = readArff(inputs, dataPath);
         ArffFiles.requireSameHeader(fit.header(), data, dataPath.toString());
         inputs.requireSeparateOutputs(Set.of(destination));
@@ -136,10 +148,13 @@ public final class ClassificationRunner {
         out.printf("Predicted %d rows: %s%n", data.numInstances(), destination);
     }
 
-    private static Instances readArff(InputFiles inputs, Path path) throws IOException {
+    private static void requireArffFile(Path path) throws IOException {
         if (!Files.isRegularFile(path)) {
             throw new IOException("ARFF file does not exist or is not a regular file: " + path);
         }
+    }
+
+    private static Instances readArff(InputFiles inputs, Path path) throws IOException {
         return ArffFiles.readClassified(new StringReader(InputFiles.text(inputs.read(path.toString()))), path.toString());
     }
 

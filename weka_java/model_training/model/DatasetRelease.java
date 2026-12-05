@@ -27,7 +27,7 @@ final class DatasetRelease {
     private final InputFiles files;
     private final JsonObject manifest;
     private final String digest;
-    private final String developmentDigest;
+    private final ValidationLock.Verified validation;
     private final List<String> expectedNames;
     private final InputFiles preparationFiles;
     private final PreparationSplits preparation;
@@ -54,7 +54,7 @@ final class DatasetRelease {
                 || !expectedSplits.equals(manifest.getAsJsonObject("splits").keySet())) {
             throw new IOException("Unexpected readmission dataset manifest: " + manifestPath);
         }
-        developmentDigest = finalStage ? checkModelSelection() : digest;
+        validation = finalStage ? checkModelSelection() : null;
         preparationFiles = new InputFiles(root);
         preparation = new PreparationSplits(preparationFiles);
         var recordedInputs = manifest.getAsJsonObject("input_sha256");
@@ -76,7 +76,7 @@ final class DatasetRelease {
         expectedNames = List.copyOf(columns);
     }
 
-    private String checkModelSelection() throws IOException {
+    private ValidationLock.Verified checkModelSelection() throws IOException {
         var evidence = ValidationLock.verify(files);
         var dev = evidence.development();
         var lock = manifest.getAsJsonObject("model_selection");
@@ -89,7 +89,7 @@ final class DatasetRelease {
                         .equals(dev.getAsJsonObject("schemas").getAsJsonObject("train"))) {
             throw new IOException("Final release does not match the locked Development release.");
         }
-        return evidence.developmentSha256();
+        return evidence;
     }
 
     Instances load(String name, String source, String fitScope) throws IOException {
@@ -163,7 +163,7 @@ final class DatasetRelease {
             throw new IOException("Unexpected artifact path in release manifest: " + path);
         }
         byte[] bytes = files.read(path);
-        if (!InputFiles.sha256(bytes).equals(entry.get("sha256").getAsString())) {
+        if (!files.checksums().get(path).equals(entry.get("sha256").getAsString())) {
             throw new IOException("Artifact checksum differs: " + path);
         }
         return bytes;
@@ -178,7 +178,19 @@ final class DatasetRelease {
     }
 
     String manifestSha256() { return digest; }
-    String developmentSha256() { return developmentDigest; }
+    String developmentSha256() { return validation == null ? digest : validation.developmentSha256(); }
+    ValidationLock.Verified validation() { return validation; }
+
+    String arffSha256(String split) {
+        return files.checksums().get(ARFFS + split + ".arff");
+    }
+
+    void verifyBeforePublishing(Iterable<Path> destinations) throws IOException {
+        files.requireSeparateOutputs(destinations);
+        preparationFiles.requireSeparateOutputs(destinations);
+        verifyUnchanged();
+    }
+
     void verifyUnchanged() throws IOException {
         files.verifyUnchanged();
         preparationFiles.verifyUnchanged();

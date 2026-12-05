@@ -46,7 +46,7 @@ The command takes an optional project-root path. It verifies the Validation lock
 | Logistic | `LOGISTIC.model` |
 | LogitBoost | `LOGITBOOST.model` |
 
-Each binary contains the fitted classifier and an empty training header. Its same-name JSON file records the setting, decision threshold, class, training ARFF checksum, and the checksums of the Validation lock and Final manifest. Keep each pair together and load binaries from trusted sources. The export records the Test row count, maximum probability difference, and verified metrics in `outputs/model_training/model_export_verification.csv`.
+Each version 2 binary contains the fitted classifier, an empty training header, and the model setting and threshold. Prediction checks that the setting and threshold in the binary match the JSON. Its same-name JSON file records the setting, decision threshold, class, training ARFF checksum, and the checksums of the Validation lock and Final manifest. Keep each pair together and load binaries from trusted sources. The loader rejects version 1 bundles. Run the export again with `--overwrite` to replace locked version 1 models, or rerun `train-evaluate --overwrite` to recreate a model from supplied files. The export records the Test row count, maximum probability difference, and verified metrics in `outputs/model_training/model_export_verification.csv`.
 
 ## Load a binary and predict
 
@@ -56,7 +56,7 @@ Use the published model with a compatible model-ready ARFF. The ARFF must use th
 java -Xmx3g --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" benchmarking.ClassificationRunner predict --model "outputs/model_training/models/RANDOMFOREST.model" --input "data/weka/readmission_final/test_for_train_validation.arff" --output "outputs/model_training/predictions.csv"
 ~~~
 
-The CSV records the one-based input row number, probability of `readmitted`, and class assigned by the stored threshold. To train and evaluate a single model on supplied files, use `train-evaluate` with separate Train and Test paths. Resolve relative paths from the command's working directory and quote paths that contain spaces.
+The CSV records the one-based input row number, probability of `readmitted`, and class assigned by the stored threshold. To train and evaluate a single model on supplied files, use `train-evaluate` with separate Train and Test paths. Resolve relative paths from the command's working directory and quote paths that contain spaces. The paths must point to different files. Each Test row must have weight 1 so all reported evaluation metrics use the same patient counts.
 
 ~~~bash
 java -Xmx3g --add-opens java.base/java.lang=ALL-UNNAMED -cp "$CP" benchmarking.ClassificationRunner train-evaluate --train "data/weka/readmission_final/train_validation.arff" --test "/absolute/path/to/test_for_train_validation.arff" --algorithm RandomForest --setting "trees=200;minLeaf=100" --threshold 0.560 --out-dir "outputs/model_training/supplied"

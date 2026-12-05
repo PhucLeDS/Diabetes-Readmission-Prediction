@@ -6,6 +6,7 @@ import com.google.gson.JsonParseException;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -19,10 +20,12 @@ import weka.core.Version;
 
 /** Encodes and loads Weka classifier bundles produced by this project. */
 public final class ModelPersistence {
-    private static final int FORMAT_VERSION = 1;
+    private static final int FORMAT_VERSION = 2;
     private static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
 
-    public record Settings(String algorithm, String parameters, double threshold) {
+    public record Settings(String algorithm, String parameters, double threshold) implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         public Settings {
             if (!Double.isFinite(threshold) || threshold < 0 || threshold > 1) {
                 throw new IllegalArgumentException("Threshold must be a finite number from 0 to 1.");
@@ -71,7 +74,7 @@ public final class ModelPersistence {
                                                ReleaseEvidence release) throws Exception {
         requireReadmissionClass(training);
         var output = new ByteArrayOutputStream();
-        SerializationHelper.writeAll(output, new Object[]{classifier, new Instances(training, 0)});
+        SerializationHelper.writeAll(output, new Object[]{classifier, new Instances(training, 0), settings});
         byte[] binary = output.toByteArray();
         var metadata = new Metadata(FORMAT_VERSION, settings, ReadmissionTarget.POSITIVE,
                 ReadmissionTarget.COLUMN, fitScope, Version.VERSION, Runtime.version().toString(),
@@ -100,12 +103,15 @@ public final class ModelPersistence {
         } catch (JsonParseException | IllegalStateException error) {
             throw new IOException("Invalid model metadata: " + sidecar, error);
         }
+        if (metadata != null && metadata.formatVersion() == 1) {
+            throw new IOException("Model bundle version 1 does not bind the decision settings to the binary. "
+                    + "Re-export the locked model or rerun train-evaluate: " + sidecar);
+        }
         if (metadata == null || metadata.formatVersion() != FORMAT_VERSION
                 || !Version.VERSION.equals(metadata.wekaVersion())
                 || !ReadmissionTarget.POSITIVE.equals(metadata.positiveClass())
                 || !ReadmissionTarget.COLUMN.equals(metadata.classAttribute())
-                || metadata.settings() == null || metadata.settings().algorithm() == null
-                || Trainer.find(metadata.settings().algorithm(), metadata.settings().parameters()).isEmpty()) {
+                || metadata.settings() == null) {
             throw new IOException("Unsupported model metadata: " + sidecar);
         }
         if (!InputFiles.sha256(binary).equals(metadata.modelSha256())) {
@@ -113,12 +119,19 @@ public final class ModelPersistence {
         }
         // Weka models use Java serialization. Load bundles from a trusted source.
         Object[] payload = SerializationHelper.readAll(new ByteArrayInputStream(binary));
-        if (payload.length != 2 || !(payload[0] instanceof Classifier classifier)
-                || !(payload[1] instanceof Instances header) || header.numInstances() != 0) {
-            throw new IOException("Expected a fitted classifier and an empty header in: " + model);
+        if (payload.length != 3 || !(payload[0] instanceof Classifier classifier)
+                || !(payload[1] instanceof Instances header) || header.numInstances() != 0
+                || !(payload[2] instanceof Settings settings)) {
+            throw new IOException("Expected a fitted classifier, an empty header and decision settings in: " + model);
+        }
+        if (!settings.equals(metadata.settings())) {
+            throw new IOException("Decision settings differ between the model binary and metadata: " + sidecar);
+        }
+        if (settings.algorithm() == null || Trainer.find(settings.algorithm(), settings.parameters()).isEmpty()) {
+            throw new IOException("Unsupported decision settings in: " + model);
         }
         requireReadmissionClass(header);
-        return new Loaded(classifier, header, metadata.settings());
+        return new Loaded(classifier, header, settings);
     }
 
     /** Validates the binary class contract and returns the index of readmitted. */

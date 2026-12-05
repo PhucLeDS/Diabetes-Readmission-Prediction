@@ -1,5 +1,7 @@
 package benchmarking;
 
+import com.google.gson.JsonObject;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -119,6 +121,60 @@ class ClassificationRunnerTest {
         assertFalse(Files.exists(destination));
     }
 
+    @Test
+    void rejectsRelativeAndAbsolutePathsToTheSameFile() throws Exception {
+        Path train = training();
+        Path output = root.resolve("same file");
+        var result = cliProcess("train-evaluate", "--train", root.relativize(train).toString(),
+                "--test", train.toString(), "--algorithm", "J48", "--setting", "minNumObj=50;laplace",
+                "--threshold", "0.5", "--out-dir", output.toString());
+        assertEquals(1, result.exitCode(), result.output());
+        assertTrue(result.output().contains("Train and Test must be different files"), result.output());
+        assertFalse(Files.exists(output));
+    }
+
+    @Test
+    void rejectsWeightedTestAndAcceptsWeightedTraining() throws Exception {
+        Path train = write("weighted train.arff", HEADER
+                + "0,a,not_readmitted,{9}\n1,a,not_readmitted\n9,b,readmitted\n10,b,readmitted\n");
+        Path weightedTest = testing("0,a,not_readmitted,{9}\n10,b,readmitted\n");
+        Path output = root.resolve("models");
+        var error = assertThrows(IllegalArgumentException.class,
+                () -> fit(train, weightedTest, output, "J48", "minNumObj=50;laplace", "0.5"));
+        assertTrue(error.getMessage().contains("Test rows must have weight 1"));
+        assertTrue(error.getMessage().contains("at row 1"));
+        assertFalse(Files.exists(output));
+        Path test = testing("0,a,not_readmitted\n10,b,readmitted\n");
+        fit(train, test, output, "J48", "minNumObj=50;laplace", "0.5");
+        assertTrue(Files.exists(output.resolve("DECISIONTREE.model")));
+    }
+
+    @Test
+    void rejectsDecisionSettingsEditedInTheSidecar() throws Exception {
+        Path output = root.resolve("models");
+        Path test = testing("0,a,not_readmitted\n10,b,readmitted\n");
+        fit(training(), test, output, "J48", "minNumObj=50;laplace", "0.5");
+        Path model = output.resolve("DECISIONTREE.model");
+        Path metadata = ModelPersistence.metadataPath(model);
+        JsonObject original = InputFiles.json(Files.readAllBytes(metadata));
+        Path predictions = output.resolve("predictions.csv");
+
+        for (String field : List.of("algorithm", "parameters", "threshold")) {
+            JsonObject modified = original.deepCopy();
+            JsonObject settings = modified.getAsJsonObject("settings");
+            switch (field) {
+                case "algorithm" -> settings.addProperty(field, "RandomForest");
+                case "parameters" -> settings.addProperty(field, "minNumObj=200;laplace");
+                case "threshold" -> settings.addProperty(field, 0.0);
+                default -> throw new AssertionError(field);
+            }
+            Files.writeString(metadata, modified.toString());
+            var error = assertThrows(IOException.class, () -> predict(model, test, predictions), field);
+            assertTrue(error.getMessage().contains("Decision settings differ"), error.getMessage());
+            assertFalse(Files.exists(predictions));
+        }
+    }
+
     private Path training() throws IOException {
         return write("training data/train.arff", HEADER
                 + "0,a,not_readmitted\n1,a,not_readmitted\n?,b,not_readmitted\n"
@@ -149,7 +205,15 @@ class ClassificationRunnerTest {
         run(args.toArray(String[]::new));
     }
 
+    private record CliResult(int exitCode, String output) {}
+
     private String cli(String... args) throws Exception {
+        var result = cliProcess(args);
+        assertEquals(0, result.exitCode(), result.output());
+        return result.output();
+    }
+
+    private CliResult cliProcess(String... args) throws Exception {
         Path java = Path.of(System.getProperty("java.home"), "bin", "java");
         if (!Files.isRegularFile(java)) {
             java = java.resolveSibling("java.exe");
@@ -160,8 +224,7 @@ class ClassificationRunnerTest {
         command.addAll(List.of(args));
         Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true).start();
         String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        assertEquals(0, process.waitFor(), output);
-        return output;
+        return new CliResult(process.waitFor(), output);
     }
 
     private static String run(String... args) throws Exception {
