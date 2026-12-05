@@ -87,7 +87,7 @@ public final class Metrics {
         return new int[]{tp, fp, fn, tn};
     }
 
-    private static boolean predictsPositive(double probability, double threshold) {
+    static boolean predictsPositive(double probability, double threshold) {
         return probability >= threshold;
     }
 
