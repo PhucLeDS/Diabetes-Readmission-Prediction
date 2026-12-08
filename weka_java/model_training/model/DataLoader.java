@@ -21,6 +21,25 @@ public final class DataLoader {
     public record Development(Instances train, Instances val, int pos, String manifestSha256) {}
     public record FinalPair(Instances trainVal, Instances test, int pos, String manifestSha256) {}
 
+    /** Keeps the verified input checksums available until the exported models are published. */
+    public static final class FinalRelease {
+        private final DatasetRelease release;
+        private final FinalPair data;
+
+        private FinalRelease(DatasetRelease release, FinalPair data) {
+            this.release = release;
+            this.data = data;
+        }
+
+        public FinalPair data() { return data; }
+        public ValidationLock.Verified validation() { return release.validation(); }
+        public String trainSha256() { return release.arffSha256("train_validation"); }
+
+        public void verifyBeforePublishing(Iterable<Path> destinations) throws IOException {
+            release.verifyBeforePublishing(destinations);
+        }
+    }
+
     private DataLoader() {}
 
     public static Development loadDevelopment(Path projectRoot) throws IOException {
@@ -33,12 +52,18 @@ public final class DataLoader {
     }
 
     public static FinalPair loadFinal(Path projectRoot) throws IOException {
+        var verified = loadFinalRelease(projectRoot);
+        verified.release.verifyUnchanged();
+        return verified.data();
+    }
+
+    public static FinalRelease loadFinalRelease(Path projectRoot) throws IOException {
         var release = new DatasetRelease(projectRoot, FinalDatasetExport.FINAL_MANIFEST, "final");
         Instances trainVal = release.load("train_validation", "train_validation", "train_validation");
         Instances test = release.load("test_for_train_validation", "test", "train_validation");
         ArffFiles.requireSameHeader(trainVal, test, "Final Test");
-        release.verifyUnchanged();
-        return new FinalPair(trainVal, test, positiveIndex(trainVal), release.manifestSha256());
+        return new FinalRelease(release, new FinalPair(trainVal, test, positiveIndex(trainVal),
+                release.manifestSha256()));
     }
 
     /** Loads Test prepared for the Train fit. Use it only with the Development header. */
